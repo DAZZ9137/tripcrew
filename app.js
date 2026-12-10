@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.6.2', APP_BUILD='2026-12-10';
+const APP_VER='0.6.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -37,8 +37,8 @@ const TRIP_COLORS=['#15803d','#c026d3','#ca8a04','#7c3aed','#0d9488','#be185d','
 const RB_MAP={'#1d4ed8':'#ca8a04','#2563eb':'#ca8a04','#b91c1c':'#c026d3','#dc2626':'#c026d3','#0f766e':'#0d9488'};
 const DAY_COLORS=['#0f766e','#2563eb','#dc2626','#7c3aed','#ea580c','#0891b2','#ca8a04','#db2777'];
 const MENUS=[['home','홈','🏠'],['explore','탐색','🧭'],['plan','계획','🗓️'],['prep','준비','🎒'],['go','여행 중','✈️'],['review','정리','📒']];
-const SUBS_P={explore:[['hol','① 언제 · 연휴'],['month','② 어디 · 추천지'],['ai','③ 🤖 AI로 계획']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도'],['bud','예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['share','가이드북·공유']]};
-const SUBS_J={explore:[['hol','① 언제 · 연휴 목록'],['month','② 어디 · 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기'],['trips','후보 여행 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도·동선'],['bud','예산 계획'],['save','저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['share','가이드북·공유']]};
+const SUBS_P={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도'],['bud','예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['share','가이드북·공유']]};
+const SUBS_J={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기'],['trips','후보 여행 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도·동선'],['bud','예산 계획'],['save','저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['share','가이드북·공유']]};
 const isJ=()=>cfg.mode==='J';
 const SUBSF=()=>isJ()?SUBS_J:SUBS_P;
 const SUBS={
