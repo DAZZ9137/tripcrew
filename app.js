@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.0', APP_BUILD='2026-12-10';
+const APP_VER='0.3.1', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -416,11 +416,12 @@ function calCard(opt){
 function viewHome(){
   const up=upcoming();
   let h='<h2 class="pt">여행크루 J&amp;P <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
+  h+=sampleBanner();
   if(!trips().length)return h+noTrip()+calCard();
   const f=ui.homeF||[],sel=homeTrips(),upS=up.filter(t=>sel.indexOf(t)>=0);
   h+='<div class="tripbar"><button class="'+(f.length?'':'on')+'" data-act="homeF" data-v="">전체 보기</button>'+trips().map(x=>'<button class="'+(f.indexOf(x.id)>=0?'on':'')+'" data-act="homeF" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'</div>';
   h+='<div class="cols c3">'+(upS.length?upS:sel).map(t=>{const b=budgetSum(t),st=tripStatus(t),todo=lst(t,'todos'),need=lst(t,'res').filter(r=>r.status==='예약필요').length;
-    return '<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div><div class="sm" style="margin-top:8px">현재 예산 '+man(b.budget)+' · 준비 '+todo.filter(x=>x.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div>'+(t.miles?'<div class="sm">🎫 '+esc(t.miles)+'</div>':'')+'</div>'}).join('')+'</div><div style="height:12px"></div>';
+    return '<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div><div class="sm" style="margin-top:8px">현재 예산 '+man(b.budget)+' · 준비 '+todo.filter(x=>x.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div>'+(t.miles?'<div class="sm">🎫 '+esc(t.miles)+'</div>':'')+'</div>'}).join('')+'</div><div style="height:12px"></div>';
   h+='<div class="cols c2"><div>'+calCard()+'</div><div>';
   const fx=cache.fx&&cache.fx.v;
   h+='<div class="card"><h3>💱 관심 환율 <button class="btn ghost sm" data-act="goRate" style="margin-left:auto">전체</button></h3>'+(S.prefs.fxFocus||[]).map(c=>'<div class="srow"><span>'+FX_NAME[c]+' '+c+(fxUnit(c)>1?' '+fxUnit(c):'')+'</span><span><b style="color:var(--tx)">'+(fx&&fx.rates[c]?(fx.rates[c]*fxUnit(c)).toLocaleString('ko-KR',{maximumFractionDigits:2})+'원':'-')+'</b></span></div>').join('')+'<div class="note">'+(fx?'기준 '+dtStr(fx.upd):'환율을 불러오는 중이거나 네트워크 오류입니다')+'</div></div>';
@@ -444,7 +445,7 @@ function overviewDays(t){
 }
 function viewTripOv(t){
   const b=budgetSum(t),st=tripStatus(t),todos=lst(t,'todos'),tdn=todos.filter(x=>x.done).length,pl=packList(t).filter(x=>x.st.inc),pkn=pl.filter(x=>x.st.packed).length,rs=lst(t,'res').filter(r=>r.status!=='취소');
-  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button></div></div>';
+  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button></div></div>';
   h+='<div class="cols c2"><div class="card"><h3>🗓️ 전체 일정 한눈에 <button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="sch">일정표</button></h3>'+overviewDays(t)+'</div><div>';
   h+='<div class="card"><div class="grid4"><div class="kv"><div class="k">최초 예산</div><div class="v">'+man(b.budget0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+man(b.budget)+'</div></div><div class="kv"><div class="k">지출+예약 예정</div><div class="v">'+man(b.spent+b.pending)+'</div></div><div class="kv"><div class="k">잔여</div><div class="v '+(b.left<0?'neg':'')+'">'+man(b.left)+'</div></div></div><div style="margin-top:10px">'+prog(b.spent+b.pending,b.budget,b.spent+b.pending>b.budget)+'</div></div>';
   h+='<div class="card"><h3>준비 현황</h3><div class="srow"><span>할 일</span><span>'+tdn+' / '+todos.length+'</span></div>'+prog(tdn,todos.length)+'<div class="srow" style="margin-top:8px"><span>준비물</span><span>'+pkn+' / '+pl.length+'</span></div>'+prog(pkn,pl.length)+'<div class="srow" style="margin-top:8px"><span>예약 완료</span><span>'+rs.filter(r=>r.status==='예약완료').length+' / '+rs.length+'</span></div>'+prog(rs.filter(r=>r.status==='예약완료').length,rs.length)+'</div></div></div><div style="height:12px"></div>';
@@ -938,14 +939,16 @@ function nextActions(only){
   });
   return out.sort((a,b)=>a.d.localeCompare(b.d));
 }
+function sampleBanner(){const n=Object.values(S.trips||{}).filter(t=>t.sample).length;if(!n||cfg.sampleTip)return'';return '<div class="smpb"><span>👀 지금 보이는 여행 <b>'+n+'개</b>는 둘러보기용 <b>샘플</b>입니다. 필요 없으면 지우고 내 여행을 만들어 보세요.</span><span class="btns"><button class="btn sm danger" data-act="delSample">샘플 모두 지우기</button><button class="btn ghost sm" data-act="hideSampleTip">그대로 두기</button></span></div>'}
 function viewHomeP(){
   const t=T();
   let h='<h2 class="pt">안녕하세요 👋 <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
+  h+=sampleBanner();
   if(!t&&IS_DALA)return h+noTrip();
   if(!t)return h+'<div class="card"><h3>다음 여행이 아직 없어요</h3><div class="btns"><button class="btn" data-act="goAI">🤖 AI로 계획 세우기</button><button class="btn ghost" data-act="newTrip">직접 만들기</button></div></div>';
   const b=budgetSum(t);
   h+=tripChips(t,'openTripKeep');
-  h+='<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+tripStatus(t).txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end):'')+' · 남은 예산 '+man(b.left)+'</div></div>';
+  h+='<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+tripStatus(t).txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end):'')+' · 남은 예산 '+man(b.left)+'</div></div>';
   const acts=nextActions(t).slice(0,3);
   h+='<div class="card"><h3>✅ 지금 할 일</h3>'+(acts.length?acts.map(a=>'<div class="row"><button class="cb" data-act="'+a.act+'" data-t="'+a.t.id+'" data-k="'+(a.k||'')+'" data-id="'+(a.id||'')+'" data-f="done">✓</button><div class="grow"><div class="ti">'+esc(a.txt)+'</div><div class="sub">'+esc(a.t.name)+(a.d<'9990'?' · '+md(a.d)+' '+dday(a.d):'')+'</div></div></div>').join(''):'<div class="note">급한 일이 없어요. 여유롭게!</div>')+'</div>';
   h+='<div class="qgrid" style="grid-template-columns:repeat(4,1fr)"><button data-act="quickExp">💸<b>지출 기록</b></button><button data-act="goSch">🗓️<b>일정 보기</b></button><button data-act="goPack">🎒<b>준비 체크</b></button><button data-act="goAI">🤖<b>AI로 계획</b></button></div>';
@@ -1126,7 +1129,8 @@ const A={
     ui.aiParsed=null;ui.aiText='';if(ids[0])cfg.cur=ids[0];render();refreshData();toast('여행 '+ids.length+'개를 반영했습니다')},
   settings(){openSettings()},closeModal(){closeModal()},
   loadSample(){loadSamples(true)},
-  delSample(){if(!confirm('샘플 여행 4개를 삭제할까요?'))return;closeModal();Object.keys(S.trips).filter(id=>S.trips[id].sample).forEach(id=>put('trips/'+id,null,true));Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>put('events/'+id,null,true));put('aiRuns/run-sample',null,true);cfg.cur=null;render()},
+  delSample(){const n=Object.values(S.trips).filter(t=>t.sample).length;if(!n){toast('지울 샘플이 없습니다');return}if(!confirm('샘플 여행 '+n+'개와 샘플 일정을 모두 지울까요? 직접 만든 여행은 그대로 남습니다.'))return;closeModal();Object.keys(S.trips).filter(id=>S.trips[id].sample).forEach(id=>put('trips/'+id,null,true));Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>put('events/'+id,null,true));put('aiRuns/run-sample',null,true);cfg.cur=null;cfg.sampleTip=true;saveCfg();render();toast('샘플을 지웠습니다. 설정에서 언제든 다시 넣을 수 있어요')},
+  hideSampleTip(){cfg.sampleTip=true;saveCfg();render()},
   delTrip(){const t=T();if(t&&confirm('"'+t.name+'" 여행의 모든 기록을 삭제할까요?')){closeModal();cfg.cur=null;put('trips/'+t.id,null)}},
   tickToggle(){cfg.tickOff=!cfg.tickOff;saveCfg();renderTicker();openSettings()},
   aiSave(){cfg.aiKey=($('#aiKey').value||'').trim();cfg.aiModel=($('#aiModel').value||'').trim();saveCfg();toast('저장했습니다');closeModal()},
