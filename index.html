@@ -996,7 +996,7 @@ function focusAdd(sel){setTimeout(()=>{const x=document.querySelector(sel);if(x)
 /* ---- 계획 수립 ---- */
 function viewMonth(){
   const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'};
-  return '<div class="note" style="margin-bottom:10px">일반적인 기후·시즌 경향 기준 참고표입니다. 확정 전 예보와 항공 가격을 확인하세요.</div><div class="mrec">'+MONTHREC.map(r=>'<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+r[1].map(p=>'<div class="mp2"><b>'+p[0]+'</b><span>'+p[1]+'</span></div>').join('')+'<div class="mw">⚠ '+r[2]+'</div></div>').join('')+'</div>';
+  return '<div class="note" style="margin-bottom:10px">일반적인 기후·시즌 경향 기준 참고표입니다. 확정 전 예보와 항공 가격을 확인하세요.</div><div class="mrec">'+MONTHREC.slice(cm-1).concat(MONTHREC.slice(0,cm-1)).map(r=>'<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+r[1].map(p=>'<div class="mp2"><b>'+p[0]+'</b><span>'+p[1]+'</span></div>').join('')+'<div class="mw">⚠ '+r[2]+'</div></div>').join('')+'</div>';
 }
 function viewTripsCmp(){
   const ts=trips();if(!ts.length)return noTrip();
