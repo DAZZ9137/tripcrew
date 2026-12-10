@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.5.0', APP_BUILD='2026-12-10';
+const APP_VER='0.5.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -149,7 +149,7 @@ function put(path,val,quiet){
   if(!quiet)render();
 }
 
-const trips=()=>Object.values(S.trips).sort((a,b)=>(a.start||'9999').localeCompare(b.start||'9999'));
+const trips=()=>Object.values(S.trips).sort((a,b)=>((a.ord!=null?a.ord:1e9)-(b.ord!=null?b.ord:1e9))||(a.start||'9999').localeCompare(b.start||'9999'));
 const T=()=>S.trips[cfg.cur]||trips().find(t=>t.end>=today())||trips()[0]||null;
 const lst=(t,k)=>Object.values((t&&t[k])||{});
 const members=t=>(t.members||'').split(',').map(s=>s.trim()).filter(Boolean);
@@ -379,7 +379,7 @@ const empty=(msg,btn,act)=>'<div class="empty">'+msg+(btn?'<br><br><button class
 const prog=(a,b,over)=>b?'<div class="bar'+(over?' over':'')+'"><i style="width:'+Math.min(100,Math.max(0,a/b*100))+'%"></i></div>':'';
 const noTrip=()=>IS_DALA?'<div class="empty">🧳<br>이 기기에는 아직 DALA 가족 데이터가 없습니다<br><br><button class="btn" data-act="importJson">백업 파일(JSON) 가져오기</button> <button class="btn ghost" data-act="settings">부부 공유 연결</button> <button class="btn ghost" data-act="newTrip">새 여행 만들기</button><div class="note" style="margin-top:10px">다른 기기에서 설정 → 백업 → JSON 내보내기로 받은 파일을 가져오거나, 공유 코드로 연결하세요.</div></div>':'<div class="empty">🧳<br>여행을 먼저 만들어 주세요<br><br><button class="btn" data-act="ntAI">✨ AI로 계획 세우기</button> <button class="btn ghost" data-act="ntManual">직접 만들기</button> <button class="btn ghost" data-act="loadSample">샘플 3개 여행 불러오기</button></div>';
 const tripHead=t=>'<h2 class="pt"><span style="width:10px;height:10px;border-radius:50%;background:'+tColor(t)+';display:inline-block"></span>'+esc(t.name)+(t.src==='ai'?' <span class="chip">🤖 AI 계획</span>':'')+' <small>'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+tripStatus(t).txt:'날짜 미설정')+' · '+(t.scope||'')+'</small></h2>';
-const tripChips=(cur,act,cls)=>'<div class="tripbar '+(cls||'')+'">'+trips().map(x=>'<button class="'+(cur&&x.id===cur.id?'on':'')+'" data-act="'+act+'" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>';
+const tripChips=(cur,act,cls)=>'<div class="tripbar '+(cls||'')+'">'+trips().map(x=>'<button class="'+(cur&&x.id===cur.id?'on':'')+'" data-act="'+act+'" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button><button class="tedit" data-act="tripEdit">✏️ 편집</button></div>';
 const addBar=(label,act,extra)=>'<div class="btns" style="margin:0 0 10px">'+'<button class="btn" data-act="'+act+'">＋ '+label+'</button>'+(extra||'')+'</div>';
 
 /* ---- 달력 ---- */
@@ -420,7 +420,7 @@ function viewHome(){
   h+=sampleBanner()+homeStageCards()+homeCta();
   if(!trips().length)return h+noTrip()+calCard();
   const f=ui.homeF||[],sel=homeTrips(),upS=up.filter(t=>sel.indexOf(t)>=0);
-  h+='<div class="tripbar"><button class="'+(f.length?'':'on')+'" data-act="homeF" data-v="">전체 보기</button>'+trips().map(x=>'<button class="'+(f.indexOf(x.id)>=0?'on':'')+'" data-act="homeF" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'</div>';
+  h+='<div class="tripbar"><button class="'+(f.length?'':'on')+'" data-act="homeF" data-v="">전체 보기</button>'+trips().map(x=>'<button class="'+(f.indexOf(x.id)>=0?'on':'')+'" data-act="homeF" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button class="tedit" data-act="tripEdit">✏️ 편집</button></div>';
   h+='<div class="cols c3">'+(upS.length?upS:sel).map(t=>{const b=budgetSum(t),st=tripStatus(t),todo=lst(t,'todos'),need=lst(t,'res').filter(r=>r.status==='예약필요').length;
     return '<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+stageChip(t)+' '+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div><div class="sm" style="margin-top:8px">현재 예산 '+man(b.budget)+' · 준비 '+todo.filter(x=>x.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div>'+(t.miles?'<div class="sm">🎫 '+esc(t.miles)+'</div>':'')+'</div>'}).join('')+'</div><div style="height:12px"></div>';
   h+='<div class="cols c2"><div>'+calCard()+'</div><div>';
@@ -1014,6 +1014,10 @@ function homeStageCards(){
   return h;
 }
 function startScreen(){return '<div class="start"><div class="st-h">'+PLANE+'<div><b>여행크루 J&amp;P</b><span>어디 갈지부터 다녀온 뒤 정리까지</span></div></div><button class="stb ai" data-act="ntAI"><span>✨</span><b>어디 갈지 정하기</b><small>인원·기간·스타일만 고르면 AI가 후보와 일정·예산까지</small></button><button class="stb" data-act="ntManual"><span>✏️</span><b>이미 정했어요</b><small>여행지와 날짜를 바로 입력</small></button>'+(IS_DALA?'<button class="stb" data-act="importJson"><span>📥</span><b>백업 파일 가져오기</b><small>다른 기기에서 내보낸 JSON</small></button>':'<button class="stb" data-act="loadSample"><span>👀</span><b>샘플 둘러보기</b><small>제주·도쿄·이탈리아 예시</small></button>')+'</div>'}
+function tripEditSheet(){
+  const ts=trips();
+  openSheet('✏️ 여행 편집','<div class="note" style="margin-bottom:8px">▲▼로 순서를 바꾸면 홈·메뉴·달력의 여행 순서가 함께 바뀝니다. 🗑로 여행을 지울 수 있습니다(일정·예약·지출 모두 삭제).</div><div class="tel">'+ts.map((t,i)=>'<div class="ter"><i style="background:'+tColor(t)+'"></i><div class="grow"><b>'+esc(t.name)+(t.sample?' <em class="smpt2">샘플</em>':'')+'</b><div class="sub">'+(t.start?md(t.start)+' ~ '+md(t.end):'날짜 미정')+' · '+tripStage(t)[0]+'</div></div><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="위로">▲</button><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="1"'+(i===ts.length-1?' disabled':'')+' aria-label="아래로">▼</button><button class="btn ghost sm" data-act="tripDel" data-v="'+t.id+'" aria-label="삭제" style="color:var(--bad)">🗑</button></div>').join('')+'</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="tripOrdReset">출발 날짜순으로 되돌리기</button><button class="btn" data-act="closeModal">완료</button></div>');
+}
 function viewHomeP(){
   const t=T();
   let h='';
@@ -1059,7 +1063,7 @@ function navOpen(m){const o=(ui.navOpen||{})[m];return o!=null?o:(ui.menu===m)}
 function navHtml(){const t=T();return MENUS.map(m=>{const sb=SUBSF()[m[0]],hasSub=sb&&sb.length>1,canOpen=hasSub,op=canOpen&&navOpen(m[0]);
   let h='<button class="nm '+(ui.menu===m[0]?'on':'')+'" data-act="navMenu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+(canOpen?'<i class="car'+(op?' op':'')+'" data-act="navTog" data-v="'+m[0]+'" role="button" aria-label="'+(op?'접기':'펼치기')+'">▸</i>':'')+'</button>';
   if(op&&hasSub)h+='<div class="navtrips navsub">'+sb.map(x=>'<button class="'+(ui.menu===m[0]&&sub()===x[0]?'on':'')+'" data-act="navSub" data-m="'+m[0]+'" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
-  if(m[0]==='home'&&trips().length)h+='<div class="navtrips"><div class="navlab">여행 선택</div>'+trips().map(x=>'<button class="'+(t&&x.id===t.id&&TRIP_MENUS.indexOf(ui.menu)>=0?'on':'')+'" data-act="openTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>';
+  if(m[0]==='home'&&trips().length)h+='<div class="navtrips"><div class="navlab">여행 선택</div>'+trips().map(x=>'<button class="'+(t&&x.id===t.id&&TRIP_MENUS.indexOf(ui.menu)>=0?'on':'')+'" data-act="openTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button><button class="tedit" data-act="tripEdit">✏️ 편집</button></div>';
   return h}).join('')}
 function footHtml(){return '여행크루 J&amp;P'+(IS_DALA?' · DALA 가족용':' · 공개용')+' <b>v'+APP_VER+'</b> ('+APP_BUILD+' 빌드) · '+(isJ()?'꼼꼼J모드':'간편P모드')+' · 데이터 최종 업데이트 <b>'+dtStr(S.meta.updated)+'</b> · '+esc(sync.msg)+'<br><span>환율 open.er-api·Frankfurter · 날씨 Open-Meteo · 지도 Google·OpenStreetMap · 뉴스 Google News</span>'}
 const FAB={plan:{sch:'plan',place:'places',save:'deps'},prep:{res:'res',todo:'todos',fx:'fxb'},go:{today:'exp',exp:'exp',quick:'exp'},home:{_:'event'},explore:{docs:'doc'}};
@@ -1118,6 +1122,10 @@ const A={
   phPack(d){const t=T(),have=lst(t,'phrases').map(p=>p.ko);let n=0;PHRASE_PACK[d.v].forEach(p=>{if(have.indexOf(p[1])>=0)return;const id=uid();put('trips/'+t.id+'/phrases/'+id,{id,sit:p[0],ko:p[1],local:p[2],pron:p[3],ts:Date.now()+n++},true)});render();toast(d.v+' 회화 '+n+'개를 넣었습니다')},
   phAdd(){phraseForm(T())},noteAdd(){noteForm(T())},
   editT(d){const t=S.trips[d.t],x=t&&t[d.k]&&t[d.k][d.id];if(x)FORMS[d.k](t,x)},
+  tripEdit(){tripEditSheet()},
+  tripMove(d){const ts=trips(),i=ts.findIndex(t=>t.id===d.v),j=i+(+d.d);if(i<0||j<0||j>=ts.length)return;const a=ts.slice();[a[i],a[j]]=[a[j],a[i]];a.forEach((t,k)=>put('trips/'+t.id+'/ord',k,true));render();tripEditSheet()},
+  tripDel(d){const t=S.trips[d.v];if(!t||!confirm('"'+t.name+'" 여행을 삭제할까요?\n일정·예약·지출·준비물이 모두 지워지며 되돌릴 수 없습니다.'))return;put('trips/'+t.id,null,true);if(cfg.cur===t.id)cfg.cur=null;ui.homeF=(ui.homeF||[]).filter(x=>x!==t.id);saveCfg();render();toast('"'+t.name+'" 여행을 삭제했습니다');if(trips().length)tripEditSheet();else closeModal()},
+  tripOrdReset(){trips().forEach(t=>put('trips/'+t.id+'/ord',null,true));render();tripEditSheet();toast('출발 날짜순으로 되돌렸습니다')},
   ntAI(){closeModal();ui.menu='explore';ui.sub.explore='ai';ui.aiStep=1;render();window.scrollTo(0,0)},ntManual(){closeModal();tripForm()},editTrip(){closeModal();tripForm(T())},
   day(d){ui.day=d.v;render()},eday(d){ui.eday=d.v;render()},
   plf(d){ui.plf=d.v;render()},pst(d){ui.pst=d.v;render()},pkf(d){ui.pkf=d.v;render()},
@@ -1319,7 +1327,7 @@ function viewShop(){
 function openSettings(){
   const t=T(),on=cfg.fb&&cfg.room;
   openSheet('설정',
-  (t?'<div class="set"><h4>현재 여행: '+esc(t.name)+'</h4><button class="btn ghost" data-act="editTrip">여행 정보 수정</button><button class="btn ghost" data-act="shareSheet">📤 HTML로 공유</button><button class="btn danger" data-act="delTrip">여행 삭제</button></div>':'')+
+  ''+
   (IS_DALA?'':'<div class="set"><h4>샘플 데이터</h4><button class="btn ghost" data-act="loadSample">샘플 3개 여행 다시 넣기</button><button class="btn danger" data-act="delSample">샘플 삭제</button></div>')+
   '<div class="set"><h4>상단 티커</h4><button class="btn ghost" data-act="tickToggle">'+(cfg.tickOff?'티커 켜기':'티커 끄기')+'</button></div>'+
   '<div class="set"><h4>구글 지도</h4><div class="note">내 구글 지도(My Maps) 연동은 여행 → 지도·동선 탭의 ⚙️에서 여행별로 설정합니다.</div><input class="inp" id="gkey" value="'+esc(cfg.gkey||'')+'" placeholder="Google Maps Embed API 키 (선택)" autocomplete="off" style="margin-top:6px"><div class="btns"><button class="btn ghost" data-act="gkeySave">키 저장</button></div></div>'+

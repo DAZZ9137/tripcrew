@@ -441,3 +441,5 @@ html[data-theme=dark] .smpmini{background:#2b2108;color:#fde68a;border-color:#a1
 .row.tdy .tm{width:46px;flex:none;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums}.row.tdy.nx{background:var(--ac2);border-radius:10px}
 .stc{border-left:5px solid var(--tc);border-radius:0 12px 12px 0}
 @media(max-width:1023px){#nav > button{font-size:12.5px;padding-left:8px;padding-right:8px}}
+.tripbar .tedit{border-style:dashed!important;color:var(--sub)}
+.ter{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}.ter>i{width:10px;height:10px;border-radius:50%;flex:none}.ter .btn{padding:4px 9px}.ter .btn[disabled]{opacity:.3}
