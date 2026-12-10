@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.12', APP_BUILD='2026-12-10';
+const APP_VER='0.3.13', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1313,6 +1313,7 @@ function connect(){
   }
   if(!S.meta.updated){S.meta.updated=Date.now();persist()}
   importFromHash();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL(IS_DALA?'../sw.js':'sw.js',location.href).href).catch(()=>{});
   window.addEventListener('hashchange',()=>{if(/^#import=/.test(location.hash)){importFromHash();render()}});
   render();refreshData();connect();setInterval(refreshData,30*60e3);
 })();
