@@ -206,6 +206,15 @@ footer b{color:var(--tx)}
 .rk{font-weight:800;color:var(--ac);text-align:center}
 
 /* v2.1 */
+.pscope{font-weight:800;font-size:15px;margin:14px 0 8px;padding:6px 12px;border-radius:8px;background:var(--tx);color:var(--card);display:inline-block}
+.pgrid{columns:3 270px;column-gap:10px}
+.pcard{break-inside:avoid;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pcard .pch{padding:8px 12px;font-weight:800;color:var(--ac);background:var(--ac2)}
+table.pm th{position:static;background:transparent;color:var(--sub);font-size:11px;padding:4px 4px;border-bottom:1px solid var(--line)}
+table.pm td.nm{padding-left:6px;min-width:0}
+table.pm .tg{min-width:44px;padding:4px 6px}
+table.pm .sug{margin-left:2px}
+
 .mrec{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .mc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
 .mc.now{border:2px solid var(--ac);background:linear-gradient(180deg,var(--ac2),var(--card) 60%)}
@@ -931,17 +940,16 @@ function viewStat(t){
 const tgb=(on,label,act,id,f,cls,dis)=>'<button class="tg kg '+(on?'on ':'')+(cls||'')+'" data-act="'+act+'" data-id="'+id+'" data-f="'+f+'"'+(dis?' disabled':'')+'>'+label+'</button>';
 function viewMaster(){
   const items=Object.values(S.master||{}).sort((a,b)=>(a.ord||0)-(b.ord||0));
-  let rows='';
+  let h='<div class="note" style="margin-bottom:10px">모든 여행이 함께 쓰는 원본 목록입니다. 품목·수량 칸을 눌러 바로 고치고(자동 저장), 각 분류 맨 아래 칸에서 Enter로 추가합니다. <span class="sug">추가 제안</span>은 앱이 보탠 항목이니 필요 없으면 ✕로 지우세요.</div>';
   SCOPES.forEach(sc=>{
-    rows+='<tr class="g1"><td colspan="4">'+(sc==='공통'?'공통 (국내·해외 모두)':sc==='국내'?'국내 여행 전용 (차량·물놀이·캠핑형)':'해외 여행 전용')+'</td></tr>';
+    h+='<div class="pscope">'+(sc==='공통'?'공통 (국내·해외 모두)':sc==='국내'?'국내 여행 전용 (차량·물놀이·캠핑형)':'해외 여행 전용')+'</div><div class="pgrid">';
     PACK_CATS[sc].forEach(c=>{
       const g=items.filter(x=>x.scope===sc&&x.cat===c);
-      rows+='<tr class="g2"><td colspan="4">'+c+' <span class="note">'+g.length+'</span></td></tr>';
-      rows+=g.map(x=>'<tr><td class="nm"><input value="'+esc(x.name)+'" data-mf="name" data-id="'+x.id+'" aria-label="품목">'+(x.sug?'<span class="sug">추가 제안</span>':'')+'</td><td class="tc"><input class="qi" value="'+esc(x.qty||'')+'" data-mf="qty" data-id="'+x.id+'" aria-label="수량" placeholder="-"></td><td class="tc">'+tgb(x.day,'당일확인','mDay',x.id,'day','d')+'</td><td class="tc"><button class="xbtn" data-act="mDel" data-id="'+x.id+'" aria-label="삭제">✕</button></td></tr>').join('');
-      rows+='<tr class="addrow"><td class="nm" colspan="4"><input placeholder="＋ '+c+'에 품목 추가 후 Enter" data-madd="'+sc+'|'+c+'"></td></tr>';
+      h+='<div class="pcard"><div class="pch">'+c+' <span class="note">'+g.length+'</span></div><table class="pt pm"><thead><tr><th>품목</th><th>수량</th><th>당일</th><th></th></tr></thead><tbody>'+g.map(x=>'<tr><td class="nm"><input value="'+esc(x.name)+'" data-mf="name" data-id="'+x.id+'" aria-label="품목">'+(x.sug?'<span class="sug">제안</span>':'')+'</td><td class="tc"><input class="qi" value="'+esc(x.qty||'')+'" data-mf="qty" data-id="'+x.id+'" aria-label="수량" placeholder="-"></td><td class="tc">'+tgb(x.day,'당일','mDay',x.id,'day','d')+'</td><td class="tc"><button class="xbtn" data-act="mDel" data-id="'+x.id+'" aria-label="삭제">✕</button></td></tr>').join('')+'<tr class="addrow"><td class="nm" colspan="4"><input placeholder="＋ 추가 후 Enter" data-madd="'+sc+'|'+c+'"></td></tr></tbody></table></div>';
     });
+    h+='</div>';
   });
-  return '<div class="notebox ok">모든 여행이 함께 쓰는 원본 목록입니다. 칸을 눌러 바로 고치고(자동 저장), 각 분류 맨 아래 줄에서 Enter로 추가합니다. <span class="sug">추가 제안</span>은 보내주신 국내 물놀이 목록 외에 앱이 보탠 항목이니 필요 없으면 ✕로 지우세요.</div><div class="tw"><table class="pt"><thead><tr><th>품목</th><th>수량</th><th>당일확인</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="btns"><button class="btn ghost" data-act="masterReset">기본 목록 초기값 복원</button></div>';
+  return h+'<div class="btns"><button class="btn ghost" data-act="masterReset">기본 목록 초기값 복원</button></div>';
 }
 function viewPackChk(){
   const ts=trips();if(!ts.length)return noTrip();
