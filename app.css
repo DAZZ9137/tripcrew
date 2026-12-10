@@ -419,3 +419,7 @@ html[data-theme=dark] .smpmini{background:#2b2108;color:#fde68a;border-color:#a1
 .trow .tdd{font-size:12px;font-weight:800;color:#fff;background:var(--tc);border-radius:10px;padding:2px 8px;white-space:nowrap}
 .trow .tgo{border:0;background:transparent;font-size:22px;color:var(--sub);padding:0 6px;cursor:pointer}
 .smpt2{font-style:normal;font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:6px;padding:0 5px;margin-left:5px;vertical-align:2px}
+.hgrid .hero{cursor:pointer;position:relative;opacity:.82;transition:opacity .15s}
+.hgrid .hero.sel{opacity:1;outline:3px solid var(--tc);outline-offset:2px}
+.hgrid .hero .hgo{position:absolute;right:10px;bottom:10px;border:0;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:12.5px;border-radius:8px;padding:4px 10px;cursor:pointer}
+.hgrid .hero{padding-bottom:42px}
