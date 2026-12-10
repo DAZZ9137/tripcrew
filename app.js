@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.5', APP_BUILD='2026-12-10';
+const APP_VER='0.3.6', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1013,11 +1013,11 @@ function render(){
   $('#hdr').innerHTML=headerHtml();$('#nav').innerHTML=navHtml();
   let h='',s=sub();
   if(ui.menu==='home')h=isJ()?viewHome():viewHomeP();
-  else if(ui.menu==='plan')h='<h2 class="pt">🗓️ 계획</h2>'+subtabs()+({month:viewMonth,trips:viewTripsCmp,mile:viewMile,hol:viewHolList,ai:viewAI,docs:viewDocs}[s])();
-  else if(ui.menu==='pack'&&s==='master')h='<h2 class="pt">🎒 준비</h2>'+subtabs()+viewMaster();
-  else if(ui.menu==='pack'&&s==='chk')h='<h2 class="pt">🎒 준비</h2>'+subtabs()+viewPackChk();
-  else if(ui.menu==='pack'&&s==='easy')h='<h2 class="pt">🎒 준비</h2>'+viewPrepEasy();
-  else if(ui.menu==='money'&&s==='rate')h='<h2 class="pt">💰 돈</h2>'+subtabs()+viewFx();
+  else if(ui.menu==='plan')h=subtabs()+({month:viewMonth,trips:viewTripsCmp,mile:viewMile,hol:viewHolList,ai:viewAI,docs:viewDocs}[s])();
+  else if(ui.menu==='pack'&&s==='master')h=subtabs()+viewMaster();
+  else if(ui.menu==='pack'&&s==='chk')h=subtabs()+viewPackChk();
+  else if(ui.menu==='pack'&&s==='easy')h=viewPrepEasy();
+  else if(ui.menu==='money'&&s==='rate')h=subtabs()+viewFx();
   else if(!t)h=noTrip();
   else{
     h=tripChips(t,'openTripKeep','mob')+tripHead(t)+subtabs();
