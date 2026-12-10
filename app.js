@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.4.0', APP_BUILD='2026-12-10';
+const APP_VER='0.4.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -556,6 +556,17 @@ function viewTodo(t){
 
 /* ---- 예산·지출 ---- */
 function flowNote(n){const st=['예산 계획','저축 계획','환전 계획','지출 입력','예산 vs 지출'];return '<div class="note" style="margin:-4px 0 10px">진행 흐름: '+st.map((s,i)=>i===n?'<b style="color:var(--ac)">'+s+'</b>':s).join(' → ')+'</div>'}
+function budBreak(t){
+  const b=t.bud||{},res=lst(t,'res').filter(r=>r.status!=='취소'),plan=lst(t,'plan').filter(p=>num(p.cost));
+  const rows=CATS.map(c=>{const rs=res.filter(r=>(RES_CAT[r.type]||'기타')===c&&num(r.cost)),ps=plan.filter(p=>(p.cat||'입장·체험')===c),
+    rv=rs.reduce((a,r)=>a+toKrw(t,r.cost,r.cur,r.rate),0),pv=ps.reduce((a,p)=>a+num(p.cost),0),bv=num(b[c]),rest=bv-rv-pv;
+    if(!bv&&!rs.length&&!ps.length)return'';
+    const items=rs.map(r=>'<div class="bbi" data-act="edit" data-k="res" data-id="'+r.id+'"><span class="chip gray">예약</span><span class="grow">'+esc(r.title)+' <small>'+(r.date?md(r.date):'')+' · '+esc(r.status||'')+'</small></span><b>'+won(toKrw(t,r.cost,r.cur,r.rate))+(r.cur&&r.cur!=='KRW'?'<small> ('+num(r.cost).toLocaleString('ko-KR')+' '+r.cur+')</small>':'')+'</b></div>').join('')+
+      ps.sort((a,c2)=>(a.date+(a.time||'')).localeCompare(c2.date+(c2.time||''))).map(p=>'<div class="bbi" data-act="edit" data-k="plan" data-id="'+p.id+'"><span class="chip">일정</span><span class="grow">'+esc(p.title)+' <small>'+md(p.date)+'</small></span><b>'+won(num(p.cost))+'</b></div>').join('')+
+      (bv&&Math.round(rest)!==0?'<div class="bbi rest"><span class="chip warn">여유</span><span class="grow">'+(rest<0?'근거 합계가 예산보다 큼 (초과)':'근거 없이 잡아 둔 금액')+'</span><b class="'+(rest<0?'neg':'')+'">'+won(rest)+'</b></div>':'');
+    return '<details class="bbd"'+(rs.length||ps.length?' open':'')+'><summary><b>'+c+'</b><span class="grow"></span><span class="note">근거 '+won(rv+pv)+' / 예산 '+won(bv)+'</span></summary>'+(items||'<div class="note">근거 항목이 없습니다</div>')+'</details>'}).join('');
+  return '<div class="card"><h3>🔍 분류별 예산 내역 <span class="note">이 금액이 어디서 나왔는지</span></h3><div class="note" style="margin-bottom:6px">예약 탭의 금액(취소 제외)과 일정의 예상 비용을 분류별로 모아 보여줍니다. 항목을 누르면 수정할 수 있고, "여유"는 현재 예산에서 근거 항목을 뺀 나머지입니다.</div>'+(rows||'<div class="note">아직 예산이나 근거 항목이 없습니다</div>')+'</div>';
+}
 function viewBud(t){
   const b0=t.bud0||{},b=t.bud||{},rs=resSum(t);
   const rows=CATS.map(c=>{const v0=num(b0[c]),v=num(b[c]),r=rs[c],dv=v-v0;
@@ -564,6 +575,7 @@ function viewBud(t){
   let h=flowNote(0)+'<div class="card"><h3>① 예산 계획 <span class="note">최초 예산(계획 수립 단계)은 고정, 현재 예산은 예약·새 정보로 갱신</span></h3>'+tbl(['분류',['최초 예산','n gL'],['현재 예산','n'],['변동','n'],['예약 확정액','n gR'],''],rows.concat(['<tr class="tot"><td>합계</td><td class="n gL">'+fmt(s0)+'</td><td class="n">'+fmt(s)+'</td><td class="n '+(s-s0>0?'neg':'pos')+'">'+(s-s0>=0?'+':'')+fmt(s-s0)+'</td><td class="n gR">'+fmt(sr)+'</td><td></td></tr>']))+
    '<div class="btns"><button class="btn" data-act="budSave">현재 예산 저장</button><button class="btn ghost" data-act="budApplyAll">예약 확정액 일괄 반영</button><button class="btn ghost" data-act="bud0Set">'+(s0?'최초 예산 다시 확정':'지금 값을 최초 예산으로 확정')+'</button></div><div class="note" style="margin-top:6px">'+(t.bud0at?'최초 예산 확정일 '+t.bud0at+' · ':'')+'예약 확정액은 예약 탭의 금액(취소 제외)을 분류별로 합산한 값입니다. 숙박·항공처럼 예약으로 확정되는 분류는 "예약액 적용"을 누르면 현재 예산이 그 금액으로 바뀝니다.</div></div>';
   h+='<div class="card"><h3>계획 수립에서 본 큰 틀</h3><div class="grid4"><div class="kv"><div class="k">최초 예산</div><div class="v">'+won(s0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+won(s)+'</div></div><div class="kv"><div class="k">1인당(현재)</div><div class="v">'+won(s/Math.max(1,members(t).length))+'</div></div><div class="kv"><div class="k">1박당(현재)</div><div class="v">'+won(s/Math.max(1,nDays(t)-1))+'</div></div></div>'+(t.miles?'<div class="note" style="margin-top:8px">🎫 '+esc(t.miles)+'</div>':'')+'</div>';
+  h+=budBreak(t);
   return h;
 }
 function viewSave(t){
@@ -982,6 +994,7 @@ function viewQuick(t){
   h+='<div class="card"><h3>💸 바로 기록 <span class="note">분류를 누르고 금액만 넣으세요</span></h3><div class="qgrid">'+[['식비','🍜'],['교통','🚕'],['입장·체험','🎟️'],['쇼핑','🛍️'],['숙박','🏨'],['기타','💳']].map(c=>'<button data-act="qExp" data-v="'+c[0]+'">'+c[1]+'<b>'+c[0]+'</b></button>').join('')+'</div></div>';
   const ex=lst(t,'exp').sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);
   h+='<div class="card"><h3>최근 지출</h3>'+(ex.length?ex.map(expRow(t)).join(''):'<div class="note">아직 없어요</div>')+'</div>';
+  h+=budBreak(t);
   return h;
 }
 function viewPrepEasy(){
