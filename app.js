@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.8', APP_BUILD='2026-12-10';
+const APP_VER='0.3.9', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -956,7 +956,7 @@ function nextActions(only){
   return out.sort((a,b)=>a.d.localeCompare(b.d));
 }
 function homeCta(){return '<div class="homecta"><b title="정해진 게 없어도 AI가 후보부터 일정·예산까지 잡아 줍니다">✨ 새 여행</b><span class="btns"><button class="btn sm" data-act="ntAI">AI로 계획 세우기</button><button class="btn ghost sm" data-act="ntManual">직접 만들기</button></span></div>'}
-function sampleBanner(){const ss=Object.values(S.trips||{}).filter(t=>t.sample),n=ss.length;if(!n||cfg.sampleTip)return'';return '<div class="smpb"><b title="둘러보기용 샘플입니다. 필요한 것만 남기고 ✕로 지우세요.">👀 샘플</b>'+ss.map(t=>'<span class="smpc"><i style="background:'+tColor(t)+'"></i>'+esc(t.name)+'<button data-act="delOneSample" data-v="'+t.id+'" aria-label="'+esc(t.name)+' 샘플 지우기">✕</button></span>').join('')+'<span class="smpa">'+(n>1?'<button data-act="delSample">모두 지우기</button>':'')+'<button data-act="hideSampleTip">닫기</button></span></div>'}
+function sampleBanner(){const ss=Object.values(S.trips||{}).filter(t=>t.sample),n=ss.length;if(!n)return'';if(cfg.sampleTip)return '<button class="smpmini" data-act="showSampleTip">👀 샘플 '+n+'개 관리 ▸</button>';return '<div class="smpb"><b title="둘러보기용 샘플입니다. 필요한 것만 남기고 ✕로 지우세요.">👀 샘플</b>'+ss.map(t=>'<span class="smpc"><i style="background:'+tColor(t)+'"></i>'+esc(t.name)+'<button data-act="delOneSample" data-v="'+t.id+'" aria-label="'+esc(t.name)+' 샘플 지우기">✕</button></span>').join('')+'<span class="smpa">'+(n>1?'<button data-act="delSample">모두 지우기</button>':'')+'<button data-act="hideSampleTip">접기 ▴</button></span></div>'}
 function viewHomeP(){
   const t=T();
   let h='';
@@ -1154,6 +1154,7 @@ const A={
   loadSample(){loadSamples(true)},
   delSample(){const n=Object.values(S.trips).filter(t=>t.sample).length;if(!n){toast('지울 샘플이 없습니다');return}if(!confirm('샘플 여행 '+n+'개와 샘플 일정을 모두 지울까요? 직접 만든 여행은 그대로 남습니다.'))return;closeModal();Object.keys(S.trips).filter(id=>S.trips[id].sample).forEach(id=>put('trips/'+id,null,true));Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>put('events/'+id,null,true));put('aiRuns/run-sample',null,true);cfg.cur=null;cfg.sampleTip=true;saveCfg();render();toast('샘플을 지웠습니다. 설정에서 언제든 다시 넣을 수 있어요')},
   delOneSample(d){const t=S.trips[d.v];if(!t||!confirm('샘플 "'+t.name+'"을(를) 지울까요?'))return;put('trips/'+t.id,null,true);if(cfg.cur===t.id)cfg.cur=null;if(!Object.values(S.trips).some(x=>x.sample)){Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>put('events/'+id,null,true));put('aiRuns/run-sample',null,true)}saveCfg();render();toast('"'+t.name+'" 샘플을 지웠습니다')},
+  showSampleTip(){cfg.sampleTip=false;saveCfg();render()},
   hideSampleTip(){cfg.sampleTip=true;saveCfg();render()},
   delTrip(){const t=T();if(t&&confirm('"'+t.name+'" 여행의 모든 기록을 삭제할까요?')){closeModal();cfg.cur=null;put('trips/'+t.id,null)}},
   tickToggle(){cfg.tickOff=!cfg.tickOff;saveCfg();renderTicker();openSettings()},

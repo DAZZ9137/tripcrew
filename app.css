@@ -409,3 +409,5 @@ html[data-theme=dark] .smpc{background:var(--card)}
 .smpa{display:inline-flex;gap:2px;margin-left:auto}.smpa button{border:0;background:transparent;font-size:12px;font-weight:700;color:#92400e;padding:3px 6px;border-radius:6px;cursor:pointer;text-decoration:underline}
 html[data-theme=dark] .smpa button{color:#fcd34d}
 .homecta{padding:6px 8px;gap:6px;flex-wrap:nowrap}.homecta>b{font-size:13.5px;white-space:nowrap}.homecta .btns{flex-wrap:nowrap;gap:6px}
+.smpmini{border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:16px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer}
+html[data-theme=dark] .smpmini{background:#2b2108;color:#fde68a;border-color:#a16207}
