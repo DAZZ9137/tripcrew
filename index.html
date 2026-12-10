@@ -259,7 +259,10 @@ table.pm td.nm{padding-left:6px;min-width:0}
 table.pm .tg{min-width:44px;padding:4px 6px}
 table.pm .sug{margin-left:2px}
 
-.mrec{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.mrec{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.mp2 em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:var(--rc);border-radius:4px;padding:0 5px;line-height:17px;min-width:44px;text-align:center}
+.mregf .fc i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rc);margin-right:5px;vertical-align:1px}
+.mregf .fc.on[style]{background:var(--rc);border-color:var(--rc);color:#fff}.mregf .fc.on i{background:#fff}
 .mc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .mc.now{border:2px solid var(--ac);background:var(--ac2)}
 .mc .mh{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;color:var(--ac);margin-bottom:2px}
@@ -341,7 +344,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.4', APP_BUILD='2026-12-10';
+const APP_VER='0.2.5', APP_BUILD='2026-12-10';
 const DATA_VER=4;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#f97316"/><path d="M0 0H48L0 48Z" fill="#0f766e"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -363,7 +366,7 @@ const CASH_PCT={JPY:40,MOP:30,HKD:30};
 const TRIP_COLORS=['#0f766e','#1d4ed8','#b91c1c','#7c3aed','#c2410c','#0e7490','#a16207','#be185d'];
 const DAY_COLORS=['#0f766e','#2563eb','#dc2626','#7c3aed','#ea580c','#0891b2','#ca8a04','#db2777'];
 const MENUS=[['home','홈','🏠'],['plan','계획','🗓️'],['trip','여행','🧳'],['money','돈','💰'],['pack','준비','🎒']];
-const SUBS_P={plan:[['ai','🤖 AI로 계획'],['hol','연휴 달력'],['month','월별 추천지']],trip:[['ov','개요'],['sch','일정'],['place','가볼곳'],['map','지도']],money:[['quick','예산·지출'],['rate','환율']],pack:[['easy','준비 체크']]};
+const SUBS_P={plan:[['month','월별 추천지'],['hol','연휴 달력'],['ai','🤖 AI로 계획']],trip:[['ov','개요'],['sch','일정'],['place','가볼곳'],['map','지도']],money:[['quick','예산·지출'],['rate','환율']],pack:[['easy','준비 체크']]};
 const SUBS_J={plan:[['month','월별 추천지'],['hol','연휴 목록'],['ai','🤖 AI로 계획 세우기'],['trips','후보 여행 비교'],['mile','마일리지 검토'],['docs','자료·링크']],trip:[['ov','개요'],['sch','일정'],['map','지도·동선'],['res','예약'],['place','가볼곳']],money:[['bud','① 예산 계획'],['save','② 저축 계획'],['fx','③ 환전 계획'],['exp','④ 지출 입력'],['cmp','⑤ 예산 vs 지출'],['stat','통계'],['rate','환율']],pack:[['todo','할 일'],['chk','준비물 체크'],['master','기본 목록']]};
 const isJ=()=>cfg.mode==='J';
 const SUBSF=()=>isJ()?SUBS_J:SUBS_P;
@@ -412,19 +415,8 @@ const EXG={
  other:['달러·유로·엔화 외 통화는 상품에 따라 충전 시 0.5~2.5% 수수료가 붙는 경우가 있어, 지원 통화와 수수료를 먼저 확인하세요.']
 };
 
-const MONTHREC=[
-[1,[['삿포로(홋카이도)','설경·온천, 매우 추움'],['세부·보홀','건기, 해양 액티비티'],['괌·사이판','건기, 물놀이'],['방콕','건기, 비교적 선선']],'일본 본토는 추움, 설 연휴 항공 고가'],
-[2,[['삿포로','눈축제(2월 초)'],['세부·보홀','건기'],['다낭','우기 종료 후 선선'],['괌','건기']],'설 연휴 전후 좌석·가격 급등'],
-[3,[['후쿠오카·오사카·도쿄','하순 벚꽃'],['타이베이','선선, 도보 여행'],['다낭','건기 시작'],['괌','건기 막바지']],'일본은 벚꽃 시기 숙박 상승'],
-[4,[['일본 본토','초순 벚꽃, 쾌적'],['오키나와','해변 개장 시작'],['다낭','건기, 물놀이'],['타이베이','봄, 쾌적']],'일본 골든위크(4월 말~5월 초) 혼잡'],
-[5,[['홋카이도','늦봄·꽃'],['제주','걷기·오름'],['다낭','건기, 해변'],['오키나와','초순까지 쾌적, 중순부터 장마']],'오키나와 장마(평년 5월 중순~6월 하순)'],
-[6,[['홋카이도','장마 영향 적음'],['다낭·나트랑','건기, 해변'],['발리','건기'],['오키나와','하순 장마 종료 후 해변']],'일본 본토·한국 장마 시작'],
-[7,[['홋카이도','시원한 여름'],['제주','해수욕장 개장'],['다낭','해변 성수기'],['발리','건기']],'태풍 시작, 방학 성수기 요금'],
-[8,[['홋카이도','시원한 여름'],['제주','해수욕 최적'],['다낭','해변'],['발리','건기']],'방학 성수기, 동아시아 태풍'],
-[9,[['오키나와','바다 따뜻, 태풍 주의'],['홋카이도','초가을'],['발리','건기'],['제주','해수욕장 폐장 후 한산']],'추석 연휴 항공 고가'],
-[10,[['후쿠오카·오사카·도쿄','선선, 관광 적기'],['타이베이','쾌적'],['오키나와','해변 끝물'],['홍콩·마카오','건기 시작']],'징검다리 연휴(개천절·한글날)'],
-[11,[['일본 본토','단풍'],['마카오·홍콩','맑고 건조'],['타이베이','쾌적'],['방콕','건기 시작']],'다낭은 우기 절정(10~12월)'],
-[12,[['세부·보홀','건기 시작'],['방콕·푸껫','건기'],['홋카이도','설경·스키'],['괌','건기']],'연말 성수기 요금']];
+const MREG=["국내", "일본", "중화권", "동남아", "대양주", "유럽", "미주", "중동·아프리카"],MREGC={"국내":"#0f766e","일본":"#dc2626","중화권":"#b45309","동남아":"#16a34a","대양주":"#0284c7","유럽":"#7c3aed","미주":"#2563eb","중동·아프리카":"#c2410c"};
+const MONTHREC=[[1, [["국내", "평창·대관령", "눈꽃·스키", 0], ["일본", "삿포로·니세코", "설경·파우더 스노", 1], ["중화권", "하얼빈", "빙설제", 0], ["동남아", "세부·보홀", "건기, 해양 액티비티", 0], ["동남아", "방콕·치앙마이", "건기, 선선", 1], ["대양주", "뉴질랜드", "여름 트레킹", 1], ["유럽", "스위스·오스트리아", "알프스 스키", 0], ["미주", "칸쿤", "건기 해변", 0], ["중동·아프리카", "두바이", "겨울, 쾌적", 1]], "설 연휴 항공 고가"], [2, [["국내", "제주", "동백·겨울 바다", 0], ["일본", "삿포로", "눈축제(2월 초)", 1], ["중화권", "타이베이", "정월대보름 등불축제", 0], ["동남아", "푸꾸옥", "건기 해변", 1], ["대양주", "괌·사이판", "건기 물놀이", 0], ["유럽", "베네치아", "카니발", 0], ["미주", "리우데자네이루", "카니발(2~3월)", 0], ["중동·아프리카", "이집트 룩소르", "겨울, 유적 답사 적기", 1]], "설 연휴 전후 좌석·가격 급등"], [3, [["국내", "광양·구례", "매화·산수유", 0], ["일본", "후쿠오카·도쿄", "하순 벚꽃", 0], ["중화권", "타이베이", "선선, 도보 여행", 0], ["동남아", "다낭", "건기 시작", 0], ["대양주", "괌", "건기 막바지", 0], ["유럽", "스페인·포르투갈", "봄, 쾌적", 0], ["미주", "워싱턴 D.C.", "벚꽃(3월 말~4월 초)", 0], ["중동·아프리카", "요르단 페트라", "봄, 쾌적", 1]], "일본 벚꽃 시기 숙박 상승"], [4, [["국내", "진해·경주", "벚꽃(초순)", 0], ["일본", "교토·도쿄", "초순 벚꽃", 1], ["일본", "오키나와", "해변 개장", 0], ["중화권", "홍콩·마카오", "봄, 덥기 전", 0], ["동남아", "태국", "송끄란 물축제(4/13~15)", 0], ["대양주", "호주 시드니", "가을, 쾌적", 0], ["유럽", "네덜란드", "튤립(쾨켄호프)", 1], ["미주", "미국 서부 그랜드캐니언", "봄, 쾌적", 0]], "일본 골든위크(4월 말~5월 초) 혼잡"], [5, [["국내", "제주", "오름·걷기", 0], ["일본", "홋카이도", "늦봄 꽃", 0], ["동남아", "다낭·호이안", "건기 해변", 1], ["대양주", "괌·사이판", "우기 전 물놀이", 0], ["유럽", "파리·런던", "봄, 낮 길어짐", 0], ["유럽", "크로아티아", "성수기 전 지중해", 0], ["미주", "캐나다 밴쿠버", "봄, 쾌적", 0]], "오키나와 장마(평년 5월 중순~6월 하순)"], [6, [["국내", "거제·통영", "섬 여행", 0], ["일본", "홋카이도", "장마 없음, 초여름", 0], ["동남아", "발리", "건기", 1], ["동남아", "다낭·나트랑", "건기 해변", 0], ["유럽", "노르웨이 피오르", "백야", 1], ["유럽", "그리스 산토리니", "초여름", 0], ["미주", "캐나다 로키 밴프", "초여름", 0]], "한국·일본 본토 장마 시작"], [7, [["국내", "제주", "해수욕장 개장", 0], ["일본", "홋카이도 후라노", "라벤더 절정", 1], ["동남아", "발리", "건기 성수기", 0], ["동남아", "다낭", "해변 성수기", 0], ["대양주", "호주 케언즈", "건기, 대보초", 0], ["유럽", "스위스 융프라우", "알프스 하이킹", 1], ["미주", "캐나다 로키", "여름 절정", 1], ["미주", "알래스카", "크루즈 시즌", 0], ["중동·아프리카", "케냐 마사이마라", "누 대이동(7~10월)", 1]], "태풍·여름 성수기 가격"], [8, [["국내", "강원 동해안", "해변·계곡", 0], ["일본", "아오모리", "네부타 축제(8월 초)", 0], ["동남아", "발리", "건기", 0], ["동남아", "다낭", "해변", 0], ["유럽", "에든버러", "페스티벌(8월)", 0], ["유럽", "아이슬란드", "여름 링로드", 1], ["미주", "미국 옐로스톤", "국립공원 여름", 0], ["중동·아프리카", "탄자니아 세렝게티", "건기 사파리", 0]], "태풍, 광복절 연휴 혼잡"], [9, [["국내", "제주", "초가을 바다", 0], ["일본", "오키나와", "늦여름 해변(태풍 주의)", 0], ["동남아", "발리", "건기 끝무렵", 0], ["유럽", "이탈리아·지중해", "늦여름, 쾌적", 1], ["유럽", "뮌헨", "옥토버페스트(9월 하순~)", 0], ["미주", "뉴욕", "가을 시작", 0], ["미주", "캐나다 동부", "단풍(9월 말~10월 초)", 0]], "추석 연휴 항공 고가"], [10, [["국내", "설악산", "단풍(중순)", 0], ["일본", "홋카이도·도호쿠", "단풍", 0], ["일본", "후쿠오카·유후인", "가을, 쾌적", 0], ["중화권", "홍콩·마카오", "건조, 쾌적", 1], ["중화권", "타이베이", "선선", 0], ["대양주", "호주 시드니", "봄", 0], ["유럽", "스페인·포르투갈", "가을", 0], ["미주", "뉴욕·보스턴", "단풍", 1]], "베트남 중부(다낭) 우기 시작"], [11, [["국내", "내장산", "단풍(초순)", 0], ["일본", "교토", "단풍(중하순)", 1], ["일본", "오키나와", "선선, 쾌적", 0], ["중화권", "마카오", "그랑프리(11월)", 0], ["동남아", "방콕·치앙마이", "건기 시작, 러이끄라통", 0], ["대양주", "뉴질랜드", "봄", 0], ["중동·아프리카", "두바이", "시즌 시작", 0], ["미주", "칸쿤", "건기 시작", 0]], "유럽은 비수기(흐림·짧은 낮)"], [12, [["국내", "평창", "스키 개장", 0], ["일본", "삿포로·니세코", "스키", 0], ["동남아", "푸꾸옥·방콕", "건기", 0], ["대양주", "괌·사이판", "건기", 0], ["대양주", "호주 시드니", "여름, 새해 불꽃", 0], ["유럽", "독일·오스트리아", "크리스마스 마켓", 1], ["미주", "뉴욕", "연말 분위기", 0], ["중동·아프리카", "두바이", "쾌적", 0]], "연말 성수기 항공 고가"]];
 
 /* 준비물 기본 목록 [범위, 분류, 품목, 수량, 당일확인, 추가제안] */
 const MASTER_SEED=[
@@ -1056,8 +1048,11 @@ function focusAdd(sel){setTimeout(()=>{const x=document.querySelector(sel);if(x)
 
 /* ---- 계획 수립 ---- */
 function viewMonth(){
-  const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'};
-  return '<div class="note" style="margin-bottom:10px">일반적인 기후·시즌 경향 기준 참고표입니다. 확정 전 예보와 항공 가격을 확인하세요.</div><div class="mrec">'+MONTHREC.map(r=>'<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+r[1].map(p=>'<div class="mp2" title="'+p[0]+' · '+p[1]+'"><b>'+p[0]+'</b><span>'+p[1]+'</span></div>').join('')+'<div class="mw" title="'+r[2]+'">⚠ '+r[2]+'</div></div>').join('')+'</div>';
+  const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'},f=ui.mReg||[];
+  const on=r=>!f.length||f.indexOf(r)>=0;
+  let h='<div class="chips wrap mregf"><button class="fc '+(f.length?'':'on')+'" data-act="mReg" data-v="">전체</button>'+MREG.map(r=>'<button class="fc '+(f.indexOf(r)>=0?'on':'')+'" data-act="mReg" data-v="'+r+'" style="--rc:'+MREGC[r]+'"><i></i>'+r+'</button>').join('')+'</div>';
+  h+='<div class="note" style="margin:6px 0 10px">★ 연중 갈 수 있지만 이 달이 가장 좋은 곳 · 권역은 여러 개 골라 볼 수 있어요 · 일반적인 기후·시즌 경향 기준이므로 확정 전 예보와 항공 가격을 확인하세요.</div>';
+  return h+'<div class="mrec">'+MONTHREC.map(r=>{const ps=r[1].filter(p=>on(p[0]));return '<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+(ps.length?ps.map(p=>'<div class="mp2" title="'+p[0]+' · '+p[1]+' · '+p[2]+'"><em style="--rc:'+MREGC[p[0]]+'">'+p[0]+'</em><b>'+(p[3]?'★ ':'')+p[1]+'</b><span>'+p[2]+'</span></div>').join(''):'<div class="note">이 달은 해당 권역 추천이 없어요</div>')+'<div class="mw" title="'+r[2]+'">⚠ '+r[2]+'</div></div>'}).join('')+'</div>';
 }
 function viewTripsCmp(){
   const ts=trips();if(!ts.length)return noTrip();
@@ -1375,6 +1370,7 @@ const A={
   qExp(d){expForm(T(),{cat:d.v})},
   qBudSave(){const t=T();put('trips/'+t.id+'/budget',$('#qBud').value||null);toast('예산을 저장했습니다')},
   pkStart(d){const t=S.trips[ui.packTrip],sp=d.v.split('|'),pk={};Object.values(S.master).filter(m=>m.scope==='공통'||m.scope===sp[0]).forEach(m=>{if(sp[1]==='all'||m.cat!=='물놀이')pk[m.id]={inc:true}});put('trips/'+t.id+'/pk',pk,true);put('trips/'+t.id+'/scope',sp[0],true);put('trips/'+t.id+'/pkInit',true)},
+  mReg(d){let f=ui.mReg||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);ui.mReg=f;render()},
   holY(d){ui.holY=+d.v;render()},
   aiStep(d){ui.aiStep=+d.v;render();window.scrollTo(0,0)},
   briefStyle(d){const b=briefOf(),a=(b.styles||[]).slice(),i=a.indexOf(d.v);if(i>=0)a.splice(i,1);else a.push(d.v);put('brief/styles',a)},
