@@ -211,7 +211,7 @@ footer b{color:var(--tx)}
 .mode button{border:0;background:var(--card);padding:6px 11px;font-weight:800;color:var(--sub);font-size:14px}
 .mode button small{font-weight:600;font-size:11.5px}
 .mode button.on.p{background:#f97316;color:#fff}.mode button.on.j{background:#0f766e;color:#fff}
-@media(max-width:420px){.mode button small{display:none}}
+@media(max-width:420px){.mode button small:last-child{display:none}.mode button{padding:6px 8px}}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .qgrid button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 6px;font-size:24px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .qgrid button b{font-size:13px}
@@ -341,7 +341,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.3', APP_BUILD='2026-12-10';
+const APP_VER='0.2.4', APP_BUILD='2026-12-10';
 const DATA_VER=4;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#f97316"/><path d="M0 0H48L0 48Z" fill="#0f766e"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -1201,10 +1201,10 @@ function viewDocs(){
 }
 
 
-/* ================= P 간편 모드 화면 ================= */
-function nextActions(){
+/* ================= 간편P모드 화면 ================= */
+function nextActions(only){
   const out=[],td=today();
-  upcoming().slice(0,3).forEach(t=>{
+  (only?[only]:upcoming().slice(0,3)).forEach(t=>{
     lst(t,'todos').filter(x=>!x.done).forEach(x=>out.push({d:x.due||'9999',t,txt:x.title,act:'tglT',k:'todos',id:x.id}));
     lst(t,'res').filter(r=>r.status==='예약필요').forEach(r=>out.push({d:r.date?addDays(r.date,-30):'9998',t,txt:r.title+' 예약',act:'openRes',id:r.id}));
     const dl=t.start?diffDays(td,t.start):999;
@@ -1214,12 +1214,13 @@ function nextActions(){
   return out.sort((a,b)=>a.d.localeCompare(b.d));
 }
 function viewHomeP(){
-  const up=upcoming(),t=up[0];
+  const t=T();
   let h='<h2 class="pt">안녕하세요 👋 <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
   if(!t)return h+'<div class="card"><h3>다음 여행이 아직 없어요</h3><div class="btns"><button class="btn" data-act="goAI">🤖 AI로 계획 세우기</button><button class="btn ghost" data-act="newTrip">직접 만들기</button></div></div>';
   const b=budgetSum(t);
+  h+=tripChips(t,'openTripKeep');
   h+='<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+tripStatus(t).txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end):'')+' · 남은 예산 '+man(b.left)+'</div></div>';
-  const acts=nextActions().slice(0,3);
+  const acts=nextActions(t).slice(0,3);
   h+='<div class="card"><h3>✅ 지금 할 일</h3>'+(acts.length?acts.map(a=>'<div class="row"><button class="cb" data-act="'+a.act+'" data-t="'+a.t.id+'" data-k="'+(a.k||'')+'" data-id="'+(a.id||'')+'" data-f="done">✓</button><div class="grow"><div class="ti">'+esc(a.txt)+'</div><div class="sub">'+esc(a.t.name)+(a.d<'9990'?' · '+md(a.d)+' '+dday(a.d):'')+'</div></div></div>').join(''):'<div class="note">급한 일이 없어요. 여유롭게!</div>')+'</div>';
   h+='<div class="qgrid" style="grid-template-columns:repeat(4,1fr)"><button data-act="quickExp">💸<b>지출 기록</b></button><button data-act="goSch">🗓️<b>일정 보기</b></button><button data-act="goPack">🎒<b>준비 체크</b></button><button data-act="goAI">🤖<b>AI로 계획</b></button></div>';
   const f=cache.fx&&cache.fx.v,c=(t.cur&&t.cur!=='KRW')?t.cur:(S.prefs.fxFocus||[])[0];
@@ -1228,7 +1229,7 @@ function viewHomeP(){
 }
 function viewQuick(t){
   const b=budgetSum(t),hasCat=budTot(t.bud)>0;
-  let h='<div class="card"><div class="grid4"><div class="kv"><div class="k">예산</div><div class="v">'+won(b.budget)+'</div></div><div class="kv"><div class="k">쓴 돈</div><div class="v">'+won(b.spent)+'</div></div><div class="kv"><div class="k">예약 예정</div><div class="v">'+won(b.pending)+'</div></div><div class="kv"><div class="k">남은 돈</div><div class="v '+(b.left<0?'neg':'pos')+'">'+won(b.left)+'</div></div></div><div style="margin-top:10px">'+prog(b.spent+b.pending,b.budget,b.spent+b.pending>b.budget)+'</div>'+(hasCat?'<div class="note" style="margin-top:6px">분류별 예산 합계로 표시합니다. 분류별 수정은 J 꼼꼼 모드에서.</div>':'<div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="qBud" type="number" inputmode="numeric" placeholder="총예산(원)" value="'+esc(t.budget||'')+'"><button class="btn" data-act="qBudSave">저장</button></div>')+'</div>';
+  let h='<div class="card"><div class="grid4"><div class="kv"><div class="k">예산</div><div class="v">'+won(b.budget)+'</div></div><div class="kv"><div class="k">쓴 돈</div><div class="v">'+won(b.spent)+'</div></div><div class="kv"><div class="k">예약 예정</div><div class="v">'+won(b.pending)+'</div></div><div class="kv"><div class="k">남은 돈</div><div class="v '+(b.left<0?'neg':'pos')+'">'+won(b.left)+'</div></div></div><div style="margin-top:10px">'+prog(b.spent+b.pending,b.budget,b.spent+b.pending>b.budget)+'</div>'+(hasCat?'<div class="note" style="margin-top:6px">분류별 예산 합계로 표시합니다. 분류별 수정은 꼼꼼J모드에서.</div>':'<div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="qBud" type="number" inputmode="numeric" placeholder="총예산(원)" value="'+esc(t.budget||'')+'"><button class="btn" data-act="qBudSave">저장</button></div>')+'</div>';
   h+='<div class="card"><h3>💸 바로 기록 <span class="note">분류를 누르고 금액만 넣으세요</span></h3><div class="qgrid">'+[['식비','🍜'],['교통','🚕'],['입장·체험','🎟️'],['쇼핑','🛍️'],['숙박','🏨'],['기타','💳']].map(c=>'<button data-act="qExp" data-v="'+c[0]+'">'+c[1]+'<b>'+c[0]+'</b></button>').join('')+'</div></div>';
   const ex=lst(t,'exp').sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);
   h+='<div class="card"><h3>최근 지출</h3>'+(ex.length?ex.map(expRow(t)).join(''):'<div class="note">아직 없어요</div>')+'</div>';
@@ -1245,14 +1246,14 @@ function viewPrepEasy(){
   h+='<div class="card"><h3>🎒 짐 <span class="note">'+n+'/'+items.length+' · 누르면 챙김</span></h3>'+prog(n,items.length)+'<div style="height:8px"></div>';
   const cats=[];items.forEach(x=>{const k=x.i.cat;if(cats.indexOf(k)<0)cats.push(k)});
   h+=cats.map(c=>'<div class="pk-e"><b>'+c+'</b><div class="chips wrap">'+items.filter(x=>x.i.cat===c).map(x=>'<button class="fc pkp '+(x.st.packed?'on':'')+'" data-act="pk" data-id="'+x.i.id+'" data-f="packed">'+(x.st.packed?'✓ ':'')+esc(x.i.name)+'</button>').join('')+'</div></div>').join('');
-  h+='<div class="addrow" style="margin-top:6px"><input class="inp" placeholder="＋ 이번 여행 짐 추가 후 Enter" data-padd="공통|기타"></div><div class="note" style="margin-top:6px">구매필요·당일확인 같은 세부 체크는 J 꼼꼼 모드에서.</div></div>';
+  h+='<div class="addrow" style="margin-top:6px"><input class="inp" placeholder="＋ 이번 여행 짐 추가 후 Enter" data-padd="공통|기타"></div><div class="note" style="margin-top:6px">구매필요·당일확인 같은 세부 체크는 꼼꼼J모드에서.</div></div>';
   return h;
 }
 
 /* ================= 렌더 ================= */
-function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span></a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P">P<small> 간편</small></button><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J">J<small> 꼼꼼</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib" data-act="theme" aria-label="화면 모드" title="밝게/다크">'+(dark?'☀️':'🌙')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
+function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span></a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J"><small>꼼꼼</small>J<small>모드</small></button><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P"><small>간편</small>P<small>모드</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib" data-act="theme" aria-label="화면 모드" title="밝게/다크">'+(dark?'☀️':'🌙')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
 function navHtml(){const t=T();return MENUS.map(m=>'<button class="'+(ui.menu===m[0]?'on':'')+'" data-act="menu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+'</button>'+(m[0]==='trip'?'<div class="navtrips">'+trips().map(x=>'<button class="'+(t&&x.id===t.id&&TRIP_MENUS.indexOf(ui.menu)>=0?'on':'')+'" data-act="openTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>':'')).join('')}
-function footHtml(){return '여행크루 J&amp;P <b>v'+APP_VER+'</b> ('+APP_BUILD+' 빌드) · '+(isJ()?'J 꼼꼼 모드':'P 간편 모드')+' · 데이터 최종 업데이트 <b>'+dtStr(S.meta.updated)+'</b> · '+esc(sync.msg)+'<br><span>환율 open.er-api·Frankfurter · 날씨 Open-Meteo · 지도 Google·OpenStreetMap · 뉴스 Google News</span>'}
+function footHtml(){return '여행크루 J&amp;P <b>v'+APP_VER+'</b> ('+APP_BUILD+' 빌드) · '+(isJ()?'꼼꼼J모드':'간편P모드')+' · 데이터 최종 업데이트 <b>'+dtStr(S.meta.updated)+'</b> · '+esc(sync.msg)+'<br><span>환율 open.er-api·Frankfurter · 날씨 Open-Meteo · 지도 Google·OpenStreetMap · 뉴스 Google News</span>'}
 const FAB={trip:{sch:'plan',res:'res',place:'places'},money:{exp:'exp',save:'deps',fx:'fxb',quick:'exp'},pack:{todo:'todos'},home:{_:'event'},plan:{docs:'doc'}};
 function render(){
   if(lmap&&!(ui.menu==='trip'&&sub()==='map'&&ui.mapMode==='osm')){try{lmap.remove()}catch(e){}lmap=null}
@@ -1363,14 +1364,14 @@ const A={
   docFull(d){const x=S.docs[d.v];if(!x)return;if(x.url)return window.open(x.url,'_blank','noopener');const u=URL.createObjectURL(new Blob([x.html],{type:'text/html'}));window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)},
   docRen(d){const x=S.docs[d.v];openForm({title:'이름 변경',v:x,fields:[{k:'name',label:'이름',req:1}],onSave:r=>put('docs/'+x.id+'/name',r.name)})},
   docDel(d){if(confirm('이 자료를 삭제할까요?')){ui.doc=null;put('docs/'+d.v,null)}},
-  setMode(d){cfg.mode=d.v;saveCfg();lastTick='';render();toast(d.v==='J'?'J 꼼꼼 모드: 세부 기능이 모두 보입니다':'P 간편 모드: 꼭 필요한 것만 보입니다')},
+  setMode(d){cfg.mode=d.v;saveCfg();lastTick='';render();toast(d.v==='J'?'꼼꼼J모드: 세부 기능이 모두 보입니다':'간편P모드: 꼭 필요한 것만 보입니다')},
   goRate(){ui.menu='money';ui.sub.money='rate';render();window.scrollTo(0,0)},
   goAI(){ui.menu='plan';ui.sub.plan='ai';render();window.scrollTo(0,0)},
-  goSch(){const t=upcoming()[0]||T();if(!t)return;cfg.cur=t.id;ui.menu='trip';ui.sub.trip='sch';ui.day=null;render();window.scrollTo(0,0)},
-  goPack(d){if(d&&d.t)ui.packTrip=d.t;ui.menu='pack';ui.sub.pack=isJ()?'chk':'easy';render();window.scrollTo(0,0)},
+  goSch(){const t=T();if(!t)return;cfg.cur=t.id;ui.menu='trip';ui.sub.trip='sch';ui.day=null;render();window.scrollTo(0,0)},
+  goPack(d){ui.packTrip=(d&&d.t)||cfg.cur||ui.packTrip;ui.menu='pack';ui.sub.pack=isJ()?'chk':'easy';render();window.scrollTo(0,0)},
   goMoney(d){if(d&&d.t)cfg.cur=d.t;ui.menu='money';ui.sub.money=isJ()?'fx':'quick';render();window.scrollTo(0,0)},
   openRes(d){cfg.cur=d.t;const t=T(),r=t.res&&t.res[d.id];if(r)resForm(t,r)},
-  quickExp(){const t=upcoming()[0]||T();if(t){cfg.cur=t.id;expForm(t)}},
+  quickExp(){const t=T();if(t){cfg.cur=t.id;expForm(t)}},
   qExp(d){expForm(T(),{cat:d.v})},
   qBudSave(){const t=T();put('trips/'+t.id+'/budget',$('#qBud').value||null);toast('예산을 저장했습니다')},
   pkStart(d){const t=S.trips[ui.packTrip],sp=d.v.split('|'),pk={};Object.values(S.master).filter(m=>m.scope==='공통'||m.scope===sp[0]).forEach(m=>{if(sp[1]==='all'||m.cat!=='물놀이')pk[m.id]={inc:true}});put('trips/'+t.id+'/pk',pk,true);put('trips/'+t.id+'/scope',sp[0],true);put('trips/'+t.id+'/pkInit',true)},
