@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.3', APP_BUILD='2026-12-10';
+const APP_VER='0.3.4', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -415,7 +415,7 @@ function calCard(opt){
 /* ---- 홈 ---- */
 function viewHome(){
   const up=upcoming();
-  let h='<h2 class="pt">여행크루 J&amp;P <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
+  let h='';
   h+=sampleBanner()+homeCta();
   if(!trips().length)return h+noTrip()+calCard();
   const f=ui.homeF||[],sel=homeTrips(),upS=up.filter(t=>sel.indexOf(t)>=0);
