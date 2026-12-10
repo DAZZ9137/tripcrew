@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.5.2', APP_BUILD='2026-12-10';
+const APP_VER='0.6.0', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -37,8 +37,8 @@ const TRIP_COLORS=['#15803d','#c026d3','#ca8a04','#7c3aed','#0d9488','#be185d','
 const RB_MAP={'#1d4ed8':'#ca8a04','#2563eb':'#ca8a04','#b91c1c':'#c026d3','#dc2626':'#c026d3','#0f766e':'#0d9488'};
 const DAY_COLORS=['#0f766e','#2563eb','#dc2626','#7c3aed','#ea580c','#0891b2','#ca8a04','#db2777'];
 const MENUS=[['home','홈','🏠'],['explore','탐색','🧭'],['plan','계획','🗓️'],['prep','준비','🎒'],['go','여행 중','✈️'],['review','정리','📒']];
-const SUBS_P={explore:[['ai','🤖 AI로 계획'],['month','월별 추천지'],['hol','연휴 달력']],plan:[['ov','개요'],['sch','일정'],['place','가볼곳'],['map','지도'],['bud','예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['share','가이드북·공유']]};
-const SUBS_J={explore:[['ai','🤖 AI로 계획 세우기'],['month','월별 추천지'],['hol','연휴 목록'],['trips','후보 여행 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['sch','일정'],['place','가볼곳'],['map','지도·동선'],['bud','예산 계획'],['save','저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['share','가이드북·공유']]};
+const SUBS_P={explore:[['ai','🤖 AI로 계획'],['month','월별 추천지'],['hol','연휴 달력']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도'],['bud','예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['share','가이드북·공유']]};
+const SUBS_J={explore:[['ai','🤖 AI로 계획 세우기'],['month','월별 추천지'],['hol','연휴 목록'],['trips','후보 여행 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['sch','일정'],['alt','일정 후보'],['place','가볼곳'],['map','지도·동선'],['bud','예산 계획'],['save','저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['share','가이드북·공유']]};
 const isJ=()=>cfg.mode==='J';
 const SUBSF=()=>isJ()?SUBS_J:SUBS_P;
 const SUBS={
@@ -483,6 +483,8 @@ function viewSch(t){
   const est=sum(its.map(x=>x.kind==='res'?toKrw(t,x.cost,x.cur,x.rate):num(x.cost)));
   const st=stayOn(t,d);
   h+='<div class="card"><h3>'+md(d)+(HOL[d]?' <span class="chip bad">'+HOL[d]+'</span>':'')+' <span class="note">예상 비용 '+won(est)+(st?' · 🛏 '+esc(st.title):'')+'</span><button class="btn ghost sm" style="margin-left:auto" data-act="addPlan">＋ 이 날 일정</button></h3>'+(rows.length?tbl(['시간','일정·장소','예약',['예상 비용','n'],'체크','완료'],rows,'dt'):'<div class="note">일정이 없습니다. 가볼곳에서 "일정에 추가"를 눌러도 됩니다.</div>')+'</div>';
+  const cd=lst(t,'cands').filter(c=>!c.used&&(c.date===d||!c.date)).sort((a,b)=>(b.date===d?1:0)-(a.date===d?1:0)||(b.fit?1:0)-(a.fit?1:0)).slice(0,5);
+  if(cd.length)h+='<div class="card"><h3>💡 이 날 넣을 만한 후보 <button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="alt">후보 전체·일정안 비교</button></h3>'+cd.map(c=>candRow(t,c,d)).join('')+'</div>';
   return h;
 }
 
@@ -728,12 +730,14 @@ document.addEventListener('keydown',e=>{
 function focusAdd(sel){setTimeout(()=>{const x=document.querySelector(sel);if(x)x.focus()},30)}
 
 /* ---- 계획 수립 ---- */
+function pickBar(){const b=briefOf(),fx=fixOf(b),dt=fx.date&&b.dstart?md(b.dstart)+'~'+md(b.dend||b.dstart):'',pl=fx.place&&(b.area||b.country)?[b.country,b.area].filter(Boolean).join(' '):'';
+  return '<div class="pickbar"><span>🧺 AI 계획에 담은 것</span><b class="'+(dt?'':'off')+'">📅 '+(dt||'날짜 미정')+'</b><b class="'+(pl?'':'off')+'">📍 '+esc(pl||'장소 미정')+'</b><b class="'+(fx.concept&&conceptStr(b)?'':'off')+'">🎯 '+esc(fx.concept&&conceptStr(b)?conceptStr(b).slice(0,24):'컨셉 미정')+'</b><button class="btn sm" data-act="goAI">AI로 계획 →</button></div>'}
 function viewMonth(){
   const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'},f=ui.mReg||[];
   const on=r=>!f.length||f.indexOf(r)>=0;
   let h='<div class="chips wrap mregf"><button class="fc '+(f.length?'':'on')+'" data-act="mReg" data-v="">전체</button>'+MREG.map(r=>'<button class="fc '+(f.indexOf(r)>=0?'on':'')+'" data-act="mReg" data-v="'+r+'" style="--rc:'+MREGC[r]+'"><i></i>'+r+'</button>').join('')+'</div>';
-  h+='<div class="note" style="margin:6px 0 10px">★ 연중 갈 수 있지만 이 달이 가장 좋은 곳 · 권역은 여러 개 골라 볼 수 있어요 · 일반적인 기후·시즌 경향 기준이므로 확정 전 예보와 항공 가격을 확인하세요.</div>';
-  return h+'<div class="mrec">'+MONTHREC.map(r=>{const ps=r[1].filter(p=>on(p[0]));return '<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+(ps.length?ps.map(p=>'<div class="mp2" title="'+p[0]+' · '+p[1]+' · '+p[2]+'"><em style="--rc:'+MREGC[p[0]]+'">'+p[0]+'</em><b>'+(p[3]?'★ ':'')+p[1]+'</b><span>'+p[2]+'</span></div>').join(''):'<div class="note">이 달은 해당 권역 추천이 없어요</div>')+'<div class="mw" title="'+r[2]+'">⚠ '+r[2]+'</div></div>'}).join('')+'</div>';
+  h+=pickBar()+'<div class="note" style="margin:6px 0 10px">👆 마음에 드는 곳을 누르면 AI 계획의 <b>장소</b>로 담깁니다 · ★ 연중 갈 수 있지만 이 달이 가장 좋은 곳 · 권역은 여러 개 골라 볼 수 있어요 · 일반적인 기후·시즌 경향 기준이므로 확정 전 예보와 항공 가격을 확인하세요.</div>';
+  return h+'<div class="mrec">'+MONTHREC.map(r=>{const ps=r[1].filter(p=>on(p[0]));return '<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+(ps.length?ps.map(p=>'<div class="mp2 pk" data-act="pickPlace" data-v="'+esc(p[1])+'" data-r="'+esc(p[0])+'" data-m="'+r[0]+'" title="눌러서 이 곳으로 AI 계획 · '+p[0]+' · '+p[1]+' · '+p[2]+'"><em style="--rc:'+MREGC[p[0]]+'">'+p[0]+'</em><b>'+(p[3]?'★ ':'')+p[1]+'</b><span>'+p[2]+'</span></div>').join(''):'<div class="note">이 달은 해당 권역 추천이 없어요</div>')+'<div class="mw" title="'+r[2]+'">⚠ '+r[2]+'</div></div>'}).join('')+'</div>';
 }
 function viewTripsCmp(){
   const ts=trips();if(!ts.length)return noTrip();
@@ -754,21 +758,37 @@ function viewHolList(){
   const long=runs.filter(r=>len(r)>=3&&hasH(r));
   const brid=[];for(let k=0;k<runs.length-1;k++){const a=runs[k],b=runs[k+1],gap=diffDays(a.e,b.s)-1;if(gap>=1&&gap<=2&&(hasH(a)||hasH(b))&&len(a)+len(b)+gap>=5)brid.push({s:a.s,e:b.e,leave:gap,tot:len(a)+len(b)+gap})}
   const nm=r=>{const n=[];for(let d=r.s;d<=r.e;d=addDays(d,1))if(HOL[d]&&n.indexOf(HOL[d].replace(/ (연휴|대체.*)$/,''))<0)n.push(HOL[d].replace(/ (연휴|대체.*)$/,''));return n.join('·')};
-  h+='<div class="cols c2" style="margin-top:12px"><div class="card"><h3>'+y+'년 3일 이상 연휴</h3>'+(long.length?long.map(r=>'<div class="srow"><span>'+md(r.s)+' ~ '+md(r.e)+' <span class="note">'+nm(r)+'</span></span><span><b style="color:var(--tx)">'+len(r)+'일</b></span></div>').join(''):'<div class="note">없음</div>')+'</div><div class="card"><h3>연차로 늘리는 연휴</h3>'+(brid.length?brid.map(r=>'<div class="srow"><span>'+md(r.s)+' ~ '+md(r.e)+'</span><span>연차 <b style="color:var(--ac)">'+r.leave+'일</b> → '+r.tot+'일</span></div>').join(''):'<div class="note">없음</div>')+'</div></div>';
+  h=pickBar()+h;
+  h+='<div class="note" style="margin-top:10px">👆 아래 연휴를 누르면 AI 계획의 <b>날짜</b>로 담깁니다</div><div class="cols c2" style="margin-top:6px"><div class="card"><h3>'+y+'년 3일 이상 연휴</h3>'+(long.length?long.map(r=>'<div class="srow pk" data-act="pickDate" data-s="'+r.s+'" data-e="'+r.e+'" title="눌러서 이 날짜로 AI 계획"><span>'+md(r.s)+' ~ '+md(r.e)+' <span class="note">'+nm(r)+'</span></span><span><b style="color:var(--tx)">'+len(r)+'일</b></span></div>').join(''):'<div class="note">없음</div>')+'</div><div class="card"><h3>연차로 늘리는 연휴</h3>'+(brid.length?brid.map(r=>'<div class="srow pk" data-act="pickDate" data-s="'+r.s+'" data-e="'+r.e+'" title="눌러서 이 날짜로 AI 계획"><span>'+md(r.s)+' ~ '+md(r.e)+'</span><span>연차 <b style="color:var(--ac)">'+r.leave+'일</b> → '+r.tot+'일</span></div>').join(''):'<div class="note">없음</div>')+'</div></div>';
   return h+'<div class="note">빨강 = 공휴일·일요일, 파랑 = 토요일, 밑줄 = 등록된 여행. 날짜를 누르면 그 날 일정을 보거나 추가합니다. 2027년은 월력요항 보도 기준, 2028년은 규정으로 계산한 추정이며 임시공휴일 미반영.</div>';
 }
 
 /* ================= AI 여행 설계 (기초 정보 → 프롬프트 → 결과 반영) ================= */
-const STYLES=['자연·동물','물놀이','온천','휴양·호캉스','도시 관광','맛집','쇼핑','체험·액티비티','역사·문화','캠핑·차박'];
-const BRIEF_SAMPLE={adults:'2',kids:'초등 저학년 1명',from:'서울(인천·김포)',pfrom:'2027-03-01',pto:'2027-12-31',nights:'3박 4일',dateRule:'여름휴가·가을 연휴 위주, 연차는 1~3일까지',styles:['자연·동물','물놀이','도시·쇼핑','역사·문화'],avoid:'너무 빡빡한 일정',budget:'표준',transport:'국내는 렌터카, 해외는 대중교통',region:'상관없음',cand:'제주, 일본 도쿄, 유럽(이탈리아)',lodging:'3인 1실, 해외 도시는 역 근처',special:'',count:'3'};
 const BRIEF_FIELDS=[['adults','어른 수','number'],['kids','아이(연령대·학년)','text'],['from','출발지','text'],['pfrom','가능 기간 시작','date'],['pto','가능 기간 끝','date'],['nights','여행 길이','text'],['dateRule','날짜 조건(연휴·연차 등)','textarea'],['avoid','피하고 싶은 것','text'],['budget','예산 수준','text'],['transport','이동 수단','text'],['region','지역 범위','text'],['cand','후보지·희망 사항','textarea'],['lodging','숙소 선호','text'],['special','특이사항·추가 조건 (마일리지, 항공 분리 조건 등)','textarea'],['count','받을 후보 수','number']];
+const STYLES=['자연·동물','물놀이','온천','휴양·호캉스','도시 관광','맛집','쇼핑','체험·액티비티','역사·문화','캠핑·차박'];
+const CONCEPTS=['숲속 힐링·쉬엄쉬엄','아이 체험 위주','자연·동물','물놀이','맛집 탐방','체험·액티비티','온천·휴양','도시 구경','사진·감성','역사·문화','쇼핑','캠핑·차박'];
+const BRIEF_SAMPLE={adults:'2',kids:'초등 저학년 1명',from:'서울(인천·김포)',pfrom:'2027-03-01',pto:'2027-12-31',nights:'3박 4일',dateRule:'여름휴가·가을 연휴 위주, 연차는 1~3일까지',styles:['자연·동물','물놀이','도시 구경','역사·문화'],avoid:'너무 빡빡한 일정',budget:'표준',transport:'국내는 렌터카, 해외는 대중교통',region:'상관없음',cand:'제주, 일본 도쿄, 유럽(이탈리아)',lodging:'3인 1실, 해외 도시는 역 근처',special:'',count:'3'};
 function briefOf(){return S.brief||{}}
+const fixOf=b=>Object.assign({date:false,place:false,concept:false},(b&&b.fix)||{});
+const isDraft=b=>{const f=fixOf(b);return f.date&&f.place};
+const conceptStr=b=>[].concat(b.styles||[]).concat(b.conceptTxt?[b.conceptTxt]:[]).join(', ');
 function buildPrompt(b){
-  const L=(k,v)=>v?'- '+k+': '+v+'\n':'';
-  return '당신은 가족 여행 플래너입니다. 아래 기초 정보로 여행 후보 '+(b.count||3)+'곳을 설계하고, 결과를 "여행크루 J&P" 앱에 바로 넣을 수 있는 JSON 하나로만 답하세요.\n\n[기초 정보]\n'+
-  L('인원',b.adults||b.kids?('어른 '+(b.adults||'?')+'명'+(b.kids?' + 아이 '+b.kids:'')):'')+L('출발지',b.from)+L('가능 기간',b.pfrom||b.pto?(b.pfrom||'')+' ~ '+(b.pto||''):'')+L('여행 길이',b.nights)+L('날짜 조건',b.dateRule)+L('여행 스타일',(b.styles||[]).join(', '))+L('피하고 싶은 것',b.avoid)+L('예산 수준',b.budget)+L('이동 수단',b.transport)+L('지역 범위',b.region)+L('후보지·희망',b.cand)+L('숙소 선호',b.lodging)+L('특이사항·추가 조건',b.special)+
-  '\n[작성 규칙]\n- 위에 없는 항목은 사용자가 아직 정하지 않은 것입니다. 일반적인 가족 여행 기준으로 합리적으로 가정해 계획하고, 가정한 내용을 summary 첫 줄에 "가정: …" 형식으로 밝히세요.\n- 웹 검색이 가능하면 최신 정보를 확인하고, 확인하지 못한 값은 "검증 불가"라고 쓰거나 비워 두세요. 추측한 금액은 memo에 "(추정)"을 붙이세요.\n- 날짜는 실제 요일·공휴일을 확인해 YYYY-MM-DD로 쓰세요.\n- 금액은 원화 정수(원)로, 현지 통화로만 아는 금액은 cur에 통화코드를 쓰세요.\n- 특이사항(예: 마일리지)이 있으면 그 조건에 맞는 발권·이동 방법을 각 여행의 miles와 mileage 블록에 반영하세요. 해당 없으면 mileage는 생략하세요.\n- 각 여행에 info(국가 기본 정보), phrases(상황별 현지어 회화 8~12개), shopping(현지 추천 쇼핑 5개 안팎)을 채우고, schedule 중 하루 1~3개를 pick:true로 표시하세요.\n- JSON 외의 설명 문장은 쓰지 마세요.\n\n[JSON 형식]\n'+
-  JSON.stringify({version:'tripcrew-1',summary:['핵심 결론 1','핵심 결론 2','핵심 결론 3'],trips:[{name:'여행 이름',dest:'여행지',cur:'JPY',start:'2027-10-15',end:'2027-10-18',lat:33.59,lng:130.40,why:'추천 이유',wxnote:'시기·날씨 메모',miles:'특이사항(마일리지 등) 반영 메모',budget:{'항공':0,'숙박':0,'교통':0,'식비':0,'입장·체험':0,'쇼핑':0,'기타':0},reservations:[{type:RES_TYPES.join('|'),title:'',date:'',time:'HH:MM',end:'',cost:0,cur:'KRW',memo:''}],places:[{name:'',q:'영문 지도 검색어',type:PLACE_TYPES.join('|'),area:'',fee:'',hours:'',dur:'',kids:'아이 동반 정보',tip:'꿀팁',memo:'',pri:3}],schedule:[{date:'',time:'',title:'',place:'영문 지도 검색어',cost:0,cat:CATS.join('|'),chk:'체크할 내용',pick:false}],info:{visa:'비자·입국',volt:'전압·콘센트',flight:'비행·이동 시간',tz:'시차',climate:'기후·옷차림',lang:'언어·결제',sos:'긴급 연락처',tips:'기타 팁'},phrases:[{sit:'숙소|식당|쇼핑|교통|긴급',ko:'한국어',local:'현지어',pron:'한글 발음'}],shopping:[{name:'',where:'',price:'',memo:''}],todos:[{title:'',due:'YYYY-MM-DD'}],packingScope:'국내|해외',packingExtra:['이 여행에만 필요한 준비물']}],mileage:{total:0,special:0,verdict:['결론'],travel:[['순위','소진안','사용','잔여','얻는 것','제한·유의']],mall:[['순위','소진안','사용','잔여','얻는 것','제한·유의']],scn:[['구성','사용','잔여','필수|불필요','비고']],win:[['YYYY-MM-DD','YYYY-MM-DD']],peak:[['YYYY-MM-DD','YYYY-MM-DD']],warn:['마감·주의']}},null,1);
+  const L=(k,v)=>v?'- '+k+': '+v+'\n':'',fx=fixOf(b),draft=isDraft(b),tg=ui.aiTarget&&S.trips[ui.aiTarget],n=num(b.count)||3;
+  let fixed='',open='';
+  if(fx.date)fixed+=L('날짜',(b.dstart||'?')+' ~ '+(b.dend||'?'));else open+='- 날짜: 미정'+(b.pfrom||b.pto?' (가능 기간 '+(b.pfrom||'')+' ~ '+(b.pto||'')+')':'')+(b.nights?' · 길이 '+b.nights:'')+'\n';
+  if(fx.place)fixed+=L('장소',[b.country,b.area].filter(Boolean).join(' ')||'?')+L('숙소(이 숙소를 기준으로 동선을 짜세요)',b.stay);else open+='- 장소: 미정'+(b.region?' (범위 '+b.region+')':'')+(b.cand?' · 희망: '+b.cand:'')+'\n';
+  if(fx.concept)fixed+=L('여행 컨셉',conceptStr(b));else open+='- 컨셉: 미정'+(conceptStr(b)?' (참고 선호: '+conceptStr(b)+')':'')+'\n';
+  let resv='';if(tg){const rs=lst(tg,'res').filter(r=>r.status!=='취소');if(rs.length)resv='\n[이미 잡힌 예약 — 이 시간은 비워 두세요]\n'+rs.map(r=>'- '+r.type+' '+r.title+' '+(r.date||'')+(r.time?' '+r.time:'')+(r.end?' ~ '+r.end:'')).join('\n')+'\n'}
+  const one={name:'여행 이름',dest:'여행지',cur:'KRW',start:'YYYY-MM-DD',end:'YYYY-MM-DD',lat:37.5,lng:127.5,planName:'A안 · 기본안 한 줄 요약',why:'이 안을 추천하는 이유',wxnote:'시기·날씨 메모',miles:'',budget:{'항공':0,'숙박':0,'교통':0,'식비':0,'입장·체험':0,'쇼핑':0,'기타':0},reservations:[{type:RES_TYPES.join('|'),title:'',date:'',time:'HH:MM',end:'',cost:0,cur:'KRW',memo:''}],places:[{name:'',q:'지도 검색어',type:PLACE_TYPES.join('|'),area:'',fee:'',hours:'',dur:'',kids:'아이 동반 정보',tip:'꿀팁',memo:'',pri:3}],schedule:[{date:'',time:'HH:MM',title:'',place:'지도 검색어',cost:0,cat:CATS.join('|'),chk:'체크할 내용',pick:false}],alts:[{name:'B안 · 한 줄 요약',why:'A안과 다른 점',schedule:['(schedule과 같은 형식)']}],options:[{title:'후보 장소·활동',place:'지도 검색어',date:'추천 날짜(선택)',slot:'오전|오후|저녁|종일',dur:'소요 시간',cost:0,cat:CATS.join('|'),kids:'아이 동반 정보',why:'추천 이유',fit:true}],info:{visa:'',volt:'',flight:'',tz:'',climate:'',lang:'',sos:'',tips:''},phrases:[{sit:'숙소|식당|쇼핑|교통|긴급',ko:'',local:'',pron:''}],shopping:[{name:'',where:'',price:'',memo:''}],todos:[{title:'',due:'YYYY-MM-DD'}],packingScope:'국내|해외',packingExtra:['이 여행에만 필요한 준비물']};
+  if(!draft)delete one.alts;
+  return '당신은 가족 여행 플래너입니다. 아래 조건으로 '+(draft?'여행 1개의 일정안을 설계':'서로 다른 여행 후보 '+n+'개를 설계')+'하고, 결과를 "여행크루 J&P" 앱에 바로 넣을 수 있는 JSON 하나로만 답하세요.\n\n'+
+  '[확정 조건 — 절대 바꾸지 마세요]\n'+(fixed||'- 없음\n')+'\n[미정 — 이 부분만 제안하세요]\n'+(open||'- 없음 (확정 조건 안에서 일정만 설계)\n')+resv+
+  '\n[기초 정보]\n'+L('인원',b.adults||b.kids?('어른 '+(b.adults||'?')+'명'+(b.kids?' + 아이 '+b.kids:'')):'')+L('출발지',b.from)+L('날짜 조건',b.dateRule)+L('피하고 싶은 것',b.avoid)+L('예산 수준',b.budget)+L('이동 수단',b.transport)+L('숙소 선호',b.lodging)+L('특이사항·추가 조건',b.special)+
+  '\n[작성 규칙]\n'+
+  (draft?'- trips 배열에는 여행 1개만 넣으세요. schedule은 가장 추천하는 기본안(A안)입니다.\n- alts에 동선이나 컨셉이 A안과 분명히 다른 대안 2개(B안·C안)를 각각 전체 일정(schedule)으로 넣으세요. 확정 조건(날짜·장소·숙소'+(fx.concept?'·컨셉':'')+')은 모든 안에서 같아야 합니다.\n':'- 후보끼리 미정인 부분(날짜·장소·컨셉 중)이 서로 달라 비교할 수 있게 하세요. 확정 조건은 모든 후보에서 지키세요. alts는 쓰지 마세요.\n')+
+  '- options에 일정에 넣거나 바꿀 수 있는 후보 장소·활동을 '+(draft?'8~15':'5~10')+'개 넣으세요. 컨셉에 맞으면 fit:true, 아니면 false.\n'+
+  '- 비어 있는 항목은 일반적인 가족 여행 기준으로 가정하고, 가정한 내용을 summary 첫 줄에 "가정: …" 형식으로 밝히세요.\n- 웹 검색이 가능하면 최신 정보(운영 시간·요금·휴무)를 확인하고, 확인하지 못한 값은 "검증 불가"로 쓰거나 비워 두세요. 추측한 금액은 memo에 "(추정)"을 붙이세요.\n- 날짜는 실제 요일·공휴일을 확인해 YYYY-MM-DD로, 금액은 원화 정수로 쓰세요. 현지 통화로만 아는 금액은 cur에 통화코드를 쓰세요.\n- 국내 여행이면 info는 tips·sos 정도만, phrases는 생략하세요. 해외면 info·phrases(8~12개)·shopping을 채우세요.\n- schedule 중 하루 1~3개를 pick:true로 표시하세요.\n- 특이사항(마일리지 등)이 없으면 mileage는 생략하세요.\n- JSON 외의 설명 문장은 쓰지 마세요.\n\n[JSON 형식]\n'+
+  JSON.stringify({version:'tripcrew-2',mode:draft?'draft':'compare',summary:['핵심 결론 1','핵심 결론 2','핵심 결론 3'],trips:[one],mileage:{total:0,special:0,verdict:['결론'],travel:[['순위','소진안','사용','잔여','얻는 것','제한·유의']],mall:[],scn:[],win:[],peak:[],warn:[]}},null,1);
 }
 function parseAI(txt){
   if(!txt)throw new Error('결과를 붙여넣어 주세요');
@@ -778,13 +798,37 @@ function parseAI(txt){
   if(!Array.isArray(o.trips)||!o.trips.length)throw new Error('trips 항목이 없습니다');
   return o;
 }
+const aiPlanItem=p=>({date:p.date||'',time:p.time||'',title:p.title||'',place:p.place||'',cost:num(p.cost)||'',cat:CATS.indexOf(p.cat)>=0?p.cat:'입장·체험',chk:p.chk||'',pick:!!p.pick});
+const aiPlaceM=p=>({name:p.name||'',q:p.q||'',type:PLACE_TYPES.indexOf(p.type)>=0?p.type:'명소',area:p.area||'',fee:p.fee||'',hours:p.hours||'',dur:p.dur||'',kids:p.kids||'',tip:p.tip||'',memo:p.memo||'',pri:String(Math.min(3,num(p.pri))),status:num(p.pri)>=2?'확정':'후보'});
+const aiCand=c=>({title:c.title||c.name||'',place:c.place||c.q||'',date:c.date&&/^\d{4}-\d\d-\d\d$/.test(c.date)?c.date:'',slot:c.slot||'',dur:c.dur||'',cost:num(c.cost)||'',cat:CATS.indexOf(c.cat)>=0?c.cat:'입장·체험',kids:c.kids||'',why:c.why||'',fit:c.fit!==false,src:c.src||'AI 추천'});
+const stripId=x=>{const y=clean(x);delete y.id;delete y.ts;delete y.done;return y};
+function addAltRaw(t,a){t.alts=t.alts||{};if(!a.items||!a.items.length)return;const id='a'+uid();t.alts[id]={id,name:a.name||'후보 '+(Object.keys(t.alts).length+1),why:a.why||'',ord:Date.now()+Object.keys(t.alts).length,items:mk(a.items,x=>Object.assign({},x))}}
+function foldAI(t,o,name){
+  t.cands=t.cands||{};t.places=t.places||{};
+  addAltRaw(t,{name:name||o.planName||o.name,why:o.why,items:(o.schedule||[]).map(aiPlanItem)});
+  (o.alts||[]).forEach(a=>addAltRaw(t,{name:a.name,why:a.why,items:(a.schedule||[]).filter(x=>x&&typeof x==='object').map(aiPlanItem)}));
+  Object.assign(t.cands,mk(o.options||[],aiCand));
+  const have=new Set(lst(t,'places').map(p=>(p.name||'').trim()));
+  Object.values(mk(o.places||[],aiPlaceM)).forEach(p=>{const k=p.name.trim();if(k&&!have.has(k)){p.status='후보';t.places[p.id]=p;have.add(k)}});
+  if(!lst(t,'plan').length&&(o.schedule||[]).length)t.plan=mk(o.schedule,aiPlanItem);
+  if(!t.info&&o.info){const inf={};INFO_F.forEach(f=>{if(o.info[f[0]])inf[f[0]]=String(o.info[f[0]])});t.info=inf}
+}
+function foldTrip(base,o){
+  addAltRaw(base,{name:o.name,why:o.why||'',items:lst(o,'plan').map(stripId)});
+  lst(o,'alts').forEach(a=>addAltRaw(base,{name:o.name+' · '+a.name,why:a.why,items:lst(a,'items').map(stripId)}));
+  base.cands=base.cands||{};lst(o,'cands').forEach(c=>{const x=stripId(c);x.src=o.name;Object.assign(base.cands,mk([x],y=>y))});
+  base.places=base.places||{};const have=new Set(lst(base,'places').map(p=>(p.name||'').trim()));
+  lst(o,'places').forEach(p=>{const k=(p.name||'').trim();if(k&&!have.has(k)){const x=stripId(p);x.status='후보';Object.assign(base.places,mk([x],y=>y));have.add(k)}});
+}
 function aiToTrip(o,runId){
   const b=briefOf(),id=uid(),cur=(o.cur||'KRW').toUpperCase();
-  const t={id,src:'ai',run:runId,name:o.name||o.dest||'새 여행',dest:o.dest||'',start:o.start||'',end:o.end||'',cur,scope:o.packingScope||(cur==='KRW'?'국내':'해외'),members:S.prefs.members||'어른1,어른2,아이1,아이2',color:TRIP_COLORS[(trips().length)%TRIP_COLORS.length],lat:o.lat||'',lng:o.lng||'',miles:o.miles||'',wxnote:o.wxnote||'',why:o.why||'',ts:Date.now()};
+  const t={id,src:'ai',run:runId,name:o.name||o.dest||'새 여행',dest:o.dest||'',start:o.start||'',end:o.end||'',cur,scope:o.packingScope||(cur==='KRW'?'국내':'해외'),members:S.prefs.members||'어른1,어른2,아이1,아이2',color:TRIP_COLORS[(trips().length)%TRIP_COLORS.length],lat:o.lat||'',lng:o.lng||'',miles:o.miles||'',wxnote:o.wxnote||'',why:o.why||'',concept:fixOf(b).concept?conceptStr(b):'',ts:Date.now()};
   const bud={};CATS.forEach(c=>{const v=num((o.budget||{})[c]);if(v)bud[c]=v});t.bud0=bud;t.bud=Object.assign({},bud);t.bud0at=today();
   t.res=mk(o.reservations||[],r=>({type:RES_TYPES.indexOf(r.type)>=0?r.type:'기타',title:r.title||'',date:r.date||'',time:r.time||'',end:r.end||'',status:'예약필요',cost:num(r.cost)||'',cur:(r.cur||'KRW').toUpperCase(),memo:r.memo||''}));
-  t.places=mk(o.places||[],p=>({name:p.name||'',q:p.q||'',type:PLACE_TYPES.indexOf(p.type)>=0?p.type:'명소',area:p.area||'',fee:p.fee||'',hours:p.hours||'',dur:p.dur||'',kids:p.kids||'',tip:p.tip||'',memo:p.memo||'',pri:String(Math.min(3,num(p.pri))),status:num(p.pri)>=2?'확정':'후보'}));
-  t.plan=mk(o.schedule||[],p=>({date:p.date||'',time:p.time||'',title:p.title||'',place:p.place||'',cost:num(p.cost)||'',cat:CATS.indexOf(p.cat)>=0?p.cat:'입장·체험',chk:p.chk||'',pick:!!p.pick}));
+  t.places=mk(o.places||[],aiPlaceM);
+  t.plan=mk(o.schedule||[],aiPlanItem);
+  t.cands=mk(o.options||[],aiCand);t.alts={};
+  if((o.alts||[]).length){addAltRaw(t,{name:o.planName||'A안 · AI 기본안',why:o.why,items:(o.schedule||[]).map(aiPlanItem)});o.alts.forEach(a=>addAltRaw(t,{name:a.name,why:a.why,items:(a.schedule||[]).filter(x=>x&&typeof x==='object').map(aiPlanItem)}))}
   if(o.info){const inf={};INFO_F.forEach(f=>{if(o.info[f[0]])inf[f[0]]=String(o.info[f[0]])});t.info=inf}
   t.phrases=mk(o.phrases||[],x=>({sit:x.sit||'기타',ko:x.ko||'',local:x.local||'',pron:x.pron||''}));
   t.shop=mk(o.shopping||[],x=>({name:x.name||'',where:x.where||'',price:x.price||'',memo:x.memo||''}));
@@ -798,35 +842,68 @@ const PICKS={nights:['당일','1박 2일','2박 3일','3박 4일','4박 5일','1
 function aiStep1(b){
   const pick=(k,label)=>'<div class="q-row"><div class="q-l">'+label+'</div><div class="chips wrap">'+PICKS[k].map(v=>'<button class="fc '+(b[k]===v?'on':'')+'" data-act="briefPick" data-k="'+k+'" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>';
   const inp=(k,ph,type,cls)=>'<input class="inp '+(cls||'')+'" type="'+(type||'text')+'" data-brief="'+k+'" value="'+esc(b[k]||'')+'" placeholder="'+ph+'">';
-  const filled=['adults','kids','pfrom','pto','nights','region','cand','budget','from','dateRule','avoid','transport','lodging','special'].filter(k=>b[k]).length+((b.styles||[]).length?1:0);
-  let h='<div class="card aiq"><h3>✨ 몇 가지만 골라 주세요 <span class="note">입력 '+filled+'개 · 자동 저장</span></h3>'+
-    '<div class="ai-tip">💡 <b>정해지지 않은 건 비워 두세요.</b> 비어 있는 항목은 AI가 일반적인 기준으로 가정하고, 무엇을 가정했는지 결과에 함께 알려줍니다. 이름·연락처 같은 개인정보는 넣지 마세요.</div>'+
-    '<div class="q-sec"><div class="q-t"><b>1</b> 누가 가나요?</div><div class="q-grid"><label>어른 '+inp('adults','2','number','sm')+'</label><label class="grow">아이 '+inp('kids','예: 초등 1명, 5살 1명 (없으면 비움)')+'</label></div></div>'+
-    '<div class="q-sec"><div class="q-t"><b>2</b> 언제, 얼마나?</div><div class="q-grid"><label>가능 기간 '+inp('pfrom','','date')+'</label><span class="q-sep">~</span><label>'+inp('pto','','date')+'</label></div>'+pick('nights','여행 길이')+'</div>'+
-    '<div class="q-sec"><div class="q-t"><b>3</b> 어디로, 어떻게?</div>'+pick('region','지역')+'<div class="q-row"><div class="q-l">가고 싶은 곳</div>'+inp('cand','예: 제주, 오사카 (아직 없으면 비움)')+'</div><div class="q-row"><div class="q-l">스타일</div><div class="chips wrap">'+STYLES.map(s=>'<button class="fc '+((b.styles||[]).indexOf(s)>=0?'on':'')+'" data-act="briefStyle" data-v="'+s+'">'+s+'</button>').join('')+'</div></div>'+pick('budget','예산')+'</div>'+
-    '<details class="q-more"'+(['from','dateRule','avoid','transport','lodging','special'].some(k=>b[k])?' open':'')+'><summary>더 자세히 적기 <span class="note">선택 · 꼼꼼하게 정하고 싶을 때</span></summary><div class="bform">'+
-      [['from','출발지','예: 서울(인천·김포)'],['dateRule','날짜 조건','예: 연휴 우선, 연차 2일까지'],['avoid','피하고 싶은 것','예: 긴 비행, 놀이기구'],['transport','이동 수단','예: 렌터카 가능'],['lodging','숙소 선호','예: 수영장 있는 호텔'],['special','특이사항','예: 마일리지 사용, 항공 분리 조건'],['count','받을 후보 수','기본 3']].map(f=>'<div class="fld"><label>'+f[1]+'</label>'+inp(f[0],f[2],f[0]==='count'?'number':'text')+'</div>').join('')+
+  const fx=fixOf(b),draft=isDraft(b),tg=ui.aiTarget&&S.trips[ui.aiTarget],tag=on=>on?'<span class="fixt">확정</span>':'<span class="note">미정</span>';
+  const filled=['adults','kids','pfrom','pto','dstart','dend','nights','region','cand','country','area','stay','conceptTxt','budget','from','dateRule','avoid','transport','lodging','special'].filter(k=>b[k]).length+((b.styles||[]).length?1:0);
+  const cs=CONCEPTS.concat((b.styles||[]).filter(s=>CONCEPTS.indexOf(s)<0));
+  let h='<div class="card aiq"><h3>✨ AI로 계획 세우기 <span class="note">입력 '+filled+'개 · 자동 저장</span></h3>';
+  if(tg)h+='<div class="notebox ok" style="margin-bottom:10px">🎯 <b>'+esc(tg.name)+'</b> 여행의 일정 후보를 받습니다. 결과는 새 여행이 아니라 이 여행의 <b>일정 후보·후보 활동</b>으로 들어갑니다. <button class="btn ghost sm" data-act="aiTargetOff">대상 해제</button></div>';
+  h+='<div class="q-sec"><div class="q-t"><b>0</b> 무엇이 정해졌나요? <span class="note">정한 것은 AI가 바꾸지 않습니다 · 여러 개 선택</span></div><div class="fixrow">'+[['date','📅 날짜'],['place','📍 장소'],['concept','🎯 컨셉']].map(x=>'<button class="fixb '+(fx[x[0]]?'on':'')+'" data-act="briefFix" data-v="'+x[0]+'">'+(fx[x[0]]?'✓ ':'')+x[1]+'</button>').join('')+'</div><div class="ai-mode">'+(draft?'➡️ 결과: <b>여행 초안 1개</b> + 일정 후보(A·B·C안) + 후보 장소·활동 → 계획 › 일정 후보에서 비교하며 고릅니다':'➡️ 결과: <b>후보 '+(num(b.count)||3)+'개</b>를 나란히 비교한 뒤 <b>하나만</b> 여행 초안으로 만듭니다 (나머지는 후보 비교함에 보관)')+'</div></div>';
+  h+='<div class="q-sec"><div class="q-t"><b>1</b> 누가 가나요?</div><div class="q-grid"><label>어른 '+inp('adults','2','number','sm')+'</label><label class="grow">아이 '+inp('kids','예: 초등 1명, 5살 1명 (없으면 비움)')+'</label></div></div>';
+  h+='<div class="q-sec"><div class="q-t"><b>2</b> 언제? '+tag(fx.date)+'</div>'+(fx.date?'<div class="q-grid"><label>출발 '+inp('dstart','','date')+'</label><span class="q-sep">~</span><label>도착 '+inp('dend','','date')+'</label></div>':'<div class="q-grid"><label>가능 기간 '+inp('pfrom','','date')+'</label><span class="q-sep">~</span><label>'+inp('pto','','date')+'</label></div>'+pick('nights','여행 길이'))+'</div>';
+  h+='<div class="q-sec"><div class="q-t"><b>3</b> 어디로? '+tag(fx.place)+'</div>'+(fx.place?'<div class="q-grid"><label>나라 '+inp('country','한국','text','sm2')+'</label><label class="grow">지역·장소 '+inp('area','예: 가평 유명산')+'</label></div><div class="q-row"><div class="q-l">숙소</div>'+inp('stay','예: 유명산자연휴양림 (정해졌으면)')+'</div>':pick('region','지역')+'<div class="q-row"><div class="q-l">가고 싶은 곳</div>'+inp('cand','예: 제주, 오사카 (아직 없으면 비움)')+'</div>')+'</div>';
+  h+='<div class="q-sec"><div class="q-t"><b>4</b> 여행 컨셉 '+(fx.concept?'<span class="fixt">확정</span>':'<span class="note">미정 · 고르면 참고용 선호로만 전달</span>')+'</div><div class="chips wrap">'+cs.map(s=>'<button class="fc '+((b.styles||[]).indexOf(s)>=0?'on':'')+'" data-act="briefStyle" data-v="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div><div class="q-row"><div class="q-l">한 줄 설명</div>'+inp('conceptTxt','예: 아이들과 숲에서 느긋하게, 하루 이동 1시간 이내')+'</div>'+pick('budget','예산')+'</div>';
+  h+='<details class="q-more"'+(['from','dateRule','avoid','transport','lodging','special'].some(k=>b[k])?' open':'')+'><summary>더 자세히 적기 <span class="note">선택 · 꼼꼼하게 정하고 싶을 때</span></summary><div class="bform">'+
+      [['from','출발지','예: 서울(인천·김포)'],['dateRule','날짜 조건','예: 연휴 우선, 연차 2일까지'],['avoid','피하고 싶은 것','예: 긴 이동, 놀이기구'],['transport','이동 수단','예: 자가용'],['lodging','숙소 선호','예: 수영장 있는 호텔'],['special','특이사항','예: 마일리지 사용, 항공 분리 조건'],['count','받을 후보 수 (후보 비교일 때)','기본 3']].map(f=>'<div class="fld"><label>'+f[1]+'</label>'+inp(f[0],f[2],f[0]==='count'?'number':'text')+'</div>').join('')+
     '</div></details>'+
     '<div class="btns"><button class="btn" data-act="aiStep" data-v="2">프롬프트 만들기 →</button><button class="btn ghost" data-act="briefSample">예시로 채워보기</button><button class="btn ghost" data-act="briefClear">비우기</button></div></div>';
   return h;
 }
 function viewAI(){
   const b=briefOf(),st=ui.aiStep||1;
-  let h='<div class="aisteps">'+[['1','조건 고르기'],['2','프롬프트 복사'],['3','결과 붙여넣기']].map(x=>'<button class="'+(String(st)===x[0]?'on':'')+'" data-act="aiStep" data-v="'+x[0]+'"><b>'+x[0]+'</b>'+x[1]+'</button>').join('')+'</div>';
+  let h='<div class="aisteps">'+[['1','조건 고르기'],['2','프롬프트 복사'],['3','결과 비교·반영']].map(x=>'<button class="'+(String(st)===x[0]?'on':'')+'" data-act="aiStep" data-v="'+x[0]+'"><b>'+x[0]+'</b>'+x[1]+'</button>').join('')+'</div>';
   if(st==1){
     h+=aiStep1(b);
   }else if(st==2){
     const p=buildPrompt(b);
-    h+='<div class="card"><h3>② 프롬프트 <span class="note">복사해서 쓰는 AI(Claude·ChatGPT·Gemini 등)에 붙여넣으세요 · 웹 검색 기능을 켜면 더 정확합니다</span></h3><textarea class="inp mono" id="aiPrompt" rows="16" readonly>'+esc(p)+'</textarea><div class="btns"><button class="btn" data-act="aiCopy">프롬프트 복사</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a><a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button class="btn ghost" data-act="aiStep" data-v="3">결과 붙여넣기 →</button></div></div>';
+    h+='<div class="card"><h3>② 프롬프트 <span class="note">복사해서 쓰는 AI(Claude·ChatGPT·Gemini 등)에 붙여넣으세요 · 웹 검색 기능을 켜면 더 정확합니다</span></h3><div class="ai-mode" style="margin-bottom:8px">'+(isDraft(b)?'여행 초안 1개 + 일정 후보 A·B·C안':'후보 '+(num(b.count)||3)+'개 비교')+' 형식으로 요청합니다</div><textarea class="inp mono" id="aiPrompt" rows="16" readonly>'+esc(p)+'</textarea><div class="btns"><button class="btn" data-act="aiCopy">프롬프트 복사</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a><a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button class="btn ghost" data-act="aiStep" data-v="3">결과 붙여넣기 →</button></div></div>';
   }else{
-    h+='<div class="card"><h3>③ AI 결과 붙여넣기</h3><textarea class="inp mono" id="aiResult" rows="10" placeholder="AI가 준 JSON을 그대로 붙여넣으세요 (```json 블록 포함해도 됩니다)">'+esc(ui.aiText||'')+'</textarea><div class="btns"><button class="btn" data-act="aiParse">내용 확인</button><button class="btn ghost" data-act="aiExample">우리 계획 결과 예시 보기</button></div><div id="aiPrev">'+(ui.aiParsed?aiPreview(ui.aiParsed):'')+'</div></div>';
+    h+='<div class="card"><h3>③ AI 결과 붙여넣기</h3><textarea class="inp mono" id="aiResult" rows="8" placeholder="AI가 준 JSON을 그대로 붙여넣으세요 (```json 블록 포함해도 됩니다)">'+esc(ui.aiText||'')+'</textarea><div class="btns"><button class="btn" data-act="aiParse">내용 확인</button><button class="btn ghost" data-act="aiExample">우리 계획 결과 예시 보기</button></div><div id="aiPrev">'+(ui.aiParsed?aiPreview(ui.aiParsed):'')+'</div></div>';
   }
   const runs=(S.aiRuns?Object.values(S.aiRuns):[]).sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
-  h+='<div class="card"><h3>반영 기록</h3>'+(runs.length?runs.map(r=>'<div class="row"><span class="chip">🤖 AI</span><div class="grow"><div class="ti">'+esc(r.title)+'</div><div class="sub">'+esc(r.ts)+' · 여행 '+(r.trips||[]).length+'개'+(r.mileage?' · 마일리지 검토':'')+(r.note?' · '+esc(r.note):'')+'</div>'+(r.summary?'<div class="sub">'+[].concat(r.summary||[]).map(esc).join(' / ')+'</div>':'')+'</div></div>').join(''):'<div class="note">아직 반영한 결과가 없습니다</div>')+'</div>';
+  h+='<div class="card"><h3>🗂️ 후보 비교함 · 반영 기록 <span class="note">고르지 않은 후보도 여기서 다시 볼 수 있습니다</span></h3>'+(runs.length?runs.map(r=>'<div class="row"><span class="chip">🤖 AI</span><div class="grow"><div class="ti">'+esc(r.title)+'</div><div class="sub">'+esc(r.ts)+(r.raw?' · 후보 '+r.raw.length+'개':'')+' · 반영 '+(r.trips||[]).length+'개'+(r.mileage?' · 마일리지 검토':'')+(r.note?' · '+esc(r.note):'')+'</div>'+(r.summary?'<div class="sub">'+[].concat(r.summary||[]).map(esc).join(' / ')+'</div>':'')+'</div>'+(r.raw&&r.raw.length?'<button class="btn ghost sm" data-act="runOpen" data-v="'+r.id+'">후보 다시 보기</button>':'')+'</div>').join(''):'<div class="note">아직 반영한 결과가 없습니다</div>')+'</div>';
   return h;
 }
 function aiPreview(o){
-  return '<div class="notebox ok" style="margin-top:10px"><b>반영할 내용을 고르세요</b>'+(o.summary?'<ul>'+o.summary.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>'+o.trips.map((t,i)=>'<label class="row" style="cursor:pointer"><input type="checkbox" class="aiPick" data-i="'+i+'" checked style="width:20px;height:20px"><div class="grow"><div class="ti">'+esc(t.name||t.dest)+' <span class="chip">'+esc(t.cur||'KRW')+'</span></div><div class="sub">'+esc(t.start||'')+' ~ '+esc(t.end||'')+' · 예산 '+won(sum(Object.values(t.budget||{}).map(num)))+' · 일정 '+(t.schedule||[]).length+' · 예약 '+(t.reservations||[]).length+' · 장소 '+(t.places||[]).length+'</div>'+(t.why?'<div class="sub">'+esc(t.why)+'</div>':'')+'</div></label>').join('')+(o.mileage?'<label class="row"><input type="checkbox" id="aiMile" checked style="width:20px;height:20px"><div class="grow"><div class="ti">마일리지 검토 반영</div><div class="sub">계획 수립 → 마일리지 검토 탭에 표시</div></div></label>':'')+'<div class="btns"><button class="btn" data-act="aiApply">선택 항목을 앱에 반영</button></div>';
+  const tg=ui.aiTarget&&S.trips[ui.aiTarget],n=o.trips.length;
+  const days=t=>{const by={};(t.schedule||[]).forEach(p=>{(by[p.date||'']=by[p.date||'']||[]).push(p)});return Object.keys(by).sort().slice(0,4).map((d,i)=>'<div class="aid"><b>'+(d?md(d):'날짜 미정')+'</b> '+by[d].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).map(p=>esc(p.title)).join(' → ')+'</div>').join('')};
+  let h='<div class="notebox ok" style="margin-top:10px"><b>'+(n>1?'후보 '+n+'개를 비교하고 하나를 고르세요':'결과 확인')+'</b>'+(o.summary?'<ul>'+[].concat(o.summary).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>';
+  h+='<div class="aicmp" style="--n:'+n+'">'+o.trips.map((t,i)=>'<label class="aic"><div class="aich"><input type="radio" name="aiSel" class="aiSel" data-i="'+i+'"'+(i===0?' checked':'')+'><b>'+esc(t.name||t.dest||'후보 '+(i+1))+'</b><span class="chip">'+esc(t.cur||'KRW')+'</span></div><div class="sub">'+esc(t.dest||'')+' · '+esc(t.start||'')+' ~ '+esc(t.end||'')+'</div>'+(t.why?'<div class="aiwhy">'+esc(t.why)+'</div>':'')+'<div class="aik"><span>예산 <b>'+won(sum(Object.values(t.budget||{}).map(num)))+'</b></span><span>일정 '+(t.schedule||[]).length+'</span><span>일정 대안 '+(t.alts||[]).length+'</span><span>후보 활동 '+(t.options||[]).length+'</span><span>장소 '+(t.places||[]).length+'</span><span>예약 '+(t.reservations||[]).length+'</span></div><div class="aisch">'+days(t)+'</div>'+((t.alts||[]).length?'<div class="sub" style="margin-top:4px">대안: '+t.alts.map(a=>esc(a.name||'')).join(' / ')+'</div>':'')+'</label>').join('')+'</div>';
+  if(o.mileage)h+='<label class="row"><input type="checkbox" id="aiMile" checked style="width:20px;height:20px"><div class="grow"><div class="ti">마일리지 검토 반영</div><div class="sub">탐색 → 마일리지 검토에 표시</div></div></label>';
+  h+='<div class="btns">'+(tg?'<button class="btn" data-act="aiApply" data-v="target">"'+esc(tg.name)+'"에 일정 후보로 넣기</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="targetAll">후보 '+n+'개 모두 넣기</button>':''):'<button class="btn" data-act="aiApply" data-v="new">'+(n>1?'선택한 후보로 여행 초안 만들기':'여행 초안 만들기')+'</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="merge">같은 여행지라면: 선택 후보를 기본으로, 나머지는 일정 후보로 합치기</button>':''))+'</div>';
+  return h+'<div class="note" style="margin-top:6px">여행은 하나만 만들어집니다. 고르지 않은 후보는 아래 "후보 비교함"에 남아 나중에 다시 고를 수 있습니다.</div>';
+}
+
+/* ---- 계획: 일정 후보 비교 ---- */
+const SLOT_T={'오전':'10:00','오후':'14:00','저녁':'18:00'};
+function candRow(t,c,d){return '<div class="row cnd'+(c.used?' used':'')+'"><span class="chip '+(c.fit?'ok':'')+'">'+(c.fit?'🎯 컨셉':'후보')+'</span><div class="grow"><div class="ti">'+esc(c.title)+(c.used?' <span class="chip">일정에 넣음</span>':'')+'</div><div class="sub">'+[c.date?md(c.date):'',c.slot,c.dur,num(c.cost)?won(num(c.cost)):'',c.kids,c.src&&c.src!=='AI 추천'?'출처 '+c.src:''].filter(Boolean).map(esc).join(' · ')+'</div>'+(c.why?'<div class="sub">'+esc(c.why)+'</div>':'')+'</div><button class="btn ghost sm" data-act="candAdd" data-v="'+c.id+'"'+(d?' data-d="'+d+'"':'')+'>＋ 일정</button><button class="ib" data-act="candDel" data-v="'+c.id+'" aria-label="후보 삭제">✕</button></div>'}
+function viewAlt(t){
+  const alts=lst(t,'alts').sort((a,b)=>num(a.ord)-num(b.ord)),cands=lst(t,'cands').sort((a,b)=>(a.used?1:0)-(b.used?1:0)||(b.fit?1:0)-(a.fit?1:0)||(a.date||'9').localeCompare(b.date||'9'));
+  let h='<div class="card"><h3>🧩 일정 후보 비교 <span class="note">안을 통째로 적용하거나, 날짜별로 골라 바꿀 수 있습니다</span></h3>'+(t.concept?'<div class="sub" style="margin-bottom:6px">🎯 컨셉: '+esc(t.concept)+'</div>':'')+'<div class="btns" style="margin-top:0"><button class="btn" data-act="aiForTrip">🤖 이 여행 일정 후보 받기</button>'+(trips().length>1?'<button class="btn ghost" data-act="tripMerge">🔗 다른 여행을 후보로 합치기</button>':'')+'</div></div>';
+  if(!alts.length)h+='<div class="empty">아직 일정 후보가 없습니다.<br>"이 여행 일정 후보 받기"로 날짜·장소를 고정한 A·B·C안을 받거나,<br>따로 만든 여행들을 "합치기"로 이 여행의 후보로 묶을 수 있습니다.</div>';
+  else{
+    const cols=[{id:'_cur',name:'현재 일정',items:lst(t,'plan')}].concat(alts.map(a=>({id:a.id,name:a.name,why:a.why,items:lst(a,'items')})));
+    let ds=tripDays(t);if(!ds.length)ds=[...new Set(cols.flatMap(c=>c.items.map(x=>x.date).filter(Boolean)))].sort();
+    h+='<div class="card" style="padding:10px"><div class="altg" style="--n:'+cols.length+'"><div class="alth corner"></div>'+cols.map(c=>'<div class="alth'+(c.id==='_cur'?' cur':'')+'"><b>'+esc(c.name)+'</b>'+(c.why?'<small>'+esc(c.why)+'</small>':'')+'<span class="note">'+c.items.length+'개 · '+won(sum(c.items.map(x=>num(x.cost))))+'</span>'+(c.id==='_cur'?'':'<div class="altb"><button class="btn sm" data-act="altApply" data-v="'+c.id+'">전체 적용</button><button class="ib" data-act="altDel" data-v="'+c.id+'" aria-label="후보 삭제">✕</button></div>')+'</div>').join('');
+    ds.forEach((d,i)=>{h+='<div class="altd" style="color:'+DAY_COLORS[i%8]+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></div>'+cols.map(c=>{const its=c.items.filter(x=>x.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));return '<div class="altc'+(c.id==='_cur'?' cur':'')+'">'+(its.length?its.map(x=>'<div class="alti">'+(x.time?'<b>'+esc(x.time)+'</b> ':'')+esc(x.title)+(x.pick?' ⭐':'')+'</div>').join(''):'<span class="note">-</span>')+(c.id!=='_cur'&&its.length?'<button class="btn ghost sm" data-act="altDay" data-v="'+c.id+'" data-d="'+d+'">이 날만 적용</button>':'')+'</div>'}).join('')});
+    h+='</div><div class="note" style="margin-top:6px">적용하면 바뀌기 전 일정은 "적용 전 일정" 후보로 보관되어 되돌릴 수 있습니다.</div></div>';
+  }
+  h+='<div class="card"><h3>💡 후보 장소·활동 <span class="note">'+cands.length+'개 · ＋를 누르면 그 날 일정에 들어갑니다</span></h3>'+(cands.length?cands.map(c=>candRow(t,c)).join(''):'<div class="note">AI 결과의 후보 활동이 여기에 모입니다</div>')+'</div>';
+  return h;
+}
+function altBackup(t){put('trips/'+t.id+'/alts/bk',{id:'bk',name:'적용 전 일정 ('+md(today())+' '+new Date().toTimeString().slice(0,5)+')',why:'',ord:-1,items:mk(lst(t,'plan').map(stripId),x=>x)},true)}
+function tripMergeSheet(){
+  const ts=trips(),cur=T();
+  openSheet('🔗 여행 합치기','<div class="note" style="margin-bottom:8px">같은 곳으로 따로 만든 안(A·B·C안 등)을 하나의 여행으로 묶습니다. <b>기본 여행</b>의 일정·예약은 그대로 두고, 나머지 여행의 일정은 <b>일정 후보</b>로, 가볼곳·후보 활동은 <b>후보</b>로 들어갑니다. 합쳐진 여행은 휴지통으로 옮겨집니다(복구 가능).</div>'+ts.map(t=>'<div class="ter"><i style="background:'+tColor(t)+'"></i><label class="grow" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="mgChk" data-v="'+t.id+'"'+(cur&&t.id===cur.id?' checked':'')+' style="width:18px;height:18px"><span><b>'+esc(t.name)+'</b><span class="sub" style="display:block">'+(t.start?md(t.start)+' ~ '+md(t.end):'날짜 미정')+' · 일정 '+lst(t,'plan').length+'</span></span></label><label class="mgb"><input type="radio" name="mgBase" class="mgBase" data-v="'+t.id+'"'+(cur&&t.id===cur.id?' checked':'')+'> 기본</label></div>').join('')+'<div class="btns" style="margin-top:10px"><button class="btn" data-act="tripMergeGo">합치기</button><button class="btn ghost" data-act="closeModal">취소</button></div>');
 }
 function tripToAI(t){
   return{name:t.name,dest:t.dest,cur:t.cur,start:t.start,end:t.end,lat:t.lat,lng:t.lng,why:t.why||'',wxnote:t.wxnote,miles:t.miles,budget:t.bud0||t.bud||{},reservations:lst(t,'res').map(r=>({type:r.type,title:r.title,date:r.date,time:r.time,end:r.end,cost:r.cost,cur:r.cur,memo:r.memo})),places:lst(t,'places').map(p=>({name:p.name,q:p.q,type:p.type,area:p.area,fee:p.fee,hours:p.hours,dur:p.dur,kids:p.kids,memo:p.memo,pri:num(p.pri)})),schedule:lst(t,'plan').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(p=>({date:p.date,time:p.time,title:p.title,place:p.place,cost:p.cost,cat:p.cat,chk:p.chk})),todos:lst(t,'todos').map(x=>({title:x.title,due:x.due})),packingScope:t.scope};
@@ -1027,7 +1104,7 @@ function tripEditSheet(){
   const ts=trips(),tr=Object.values(S.trash||{}).sort((a,b)=>(b.delAt||0)-(a.delAt||0)),tab=ui.teTab==='trash'?'trash':'list';
   let h='<div class="tetab"><button class="'+(tab==='list'?'on':'')+'" data-act="teTab" data-v="list">여행 목록 '+ts.length+'</button><button class="'+(tab==='trash'?'on':'')+'" data-act="teTab" data-v="trash">🗑 휴지통 '+tr.length+'</button></div>';
   if(tab==='list'){
-    h+='<div class="note" style="margin-bottom:6px">이름을 누르면 바꿀 수 있습니다. ▲▼로 순서를 바꾸고, 🗑를 누르면 휴지통으로 옮겨집니다(언제든 복구 가능).</div>'+(ts.length?ts.map((t,i)=>'<div class="ter"><i style="background:'+tColor(t)+'"></i><div class="grow"><button class="tnm" data-act="tripRename" data-v="'+t.id+'">'+esc(t.name)+'</button>'+(t.sample?' <em class="smpt2">샘플</em>':'')+'<div class="sub">'+(t.start?md(t.start)+' ~ '+md(t.end):'날짜 미정')+' · '+tripStage(t)[0]+'</div></div><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="위로">▲</button><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="1"'+(i===ts.length-1?' disabled':'')+' aria-label="아래로">▼</button><button class="btn ghost sm" data-act="tripDel" data-v="'+t.id+'" aria-label="휴지통으로">🗑</button></div>').join(''):'<div class="empty">여행이 없습니다</div>')+'<div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="tripOrdReset">출발 날짜순으로 되돌리기</button><button class="btn" data-act="closeModal">완료</button></div>';
+    h+='<div class="note" style="margin-bottom:6px">이름을 누르면 바꿀 수 있습니다. ▲▼로 순서를 바꾸고, 🗑를 누르면 휴지통으로 옮겨집니다(언제든 복구 가능).</div>'+(ts.length?ts.map((t,i)=>'<div class="ter"><i style="background:'+tColor(t)+'"></i><div class="grow"><button class="tnm" data-act="tripRename" data-v="'+t.id+'">'+esc(t.name)+'</button>'+(t.sample?' <em class="smpt2">샘플</em>':'')+'<div class="sub">'+(t.start?md(t.start)+' ~ '+md(t.end):'날짜 미정')+' · '+tripStage(t)[0]+'</div></div><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="위로">▲</button><button class="btn ghost sm" data-act="tripMove" data-v="'+t.id+'" data-d="1"'+(i===ts.length-1?' disabled':'')+' aria-label="아래로">▼</button><button class="btn ghost sm" data-act="tripDel" data-v="'+t.id+'" aria-label="휴지통으로">🗑</button></div>').join(''):'<div class="empty">여행이 없습니다</div>')+'<div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="tripOrdReset">출발 날짜순으로 되돌리기</button>'+(ts.length>1?'<button class="btn ghost" data-act="tripMerge">🔗 여행 합치기</button>':'')+'<button class="btn" data-act="closeModal">완료</button></div>';
   }else{
     h+='<div class="note" style="margin-bottom:6px">휴지통의 여행은 홈·메뉴에 보이지 않습니다. ↩ 복구로 되살리거나, 비우기로 완전히 지울 수 있습니다.</div>'+(tr.length?tr.map(t=>'<div class="ter"><i style="background:'+tColor(t)+'"></i><div class="grow"><b>'+esc(t.name)+'</b><div class="sub">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · ':'')+'삭제 '+new Date(t.delAt||0).toLocaleDateString('ko-KR')+'</div></div><button class="btn ghost sm" data-act="trashRestore" data-v="'+t.id+'">↩ 복구</button><button class="btn ghost sm" data-act="trashDel" data-v="'+t.id+'" style="color:var(--bad)" aria-label="완전 삭제">✕</button></div>').join(''):'<div class="empty">휴지통이 비어 있습니다</div>')+'<div class="btns" style="margin-top:10px">'+(tr.length?'<button class="btn danger" data-act="trashEmpty">휴지통 비우기</button>':'')+'<button class="btn" data-act="closeModal">완료</button></div>';
   }
@@ -1096,7 +1173,7 @@ function render(){
   else{
     ui.packTrip=t.id;
     h=tripChips(t,'openTripKeep','mob')+tripHead(t)+subtabs();
-    if(ui.menu==='plan')h+=({ov:viewTripOv,sch:viewSch,map:viewMap,place:viewPlace,bud:isJ()?viewBud:viewBudSimple,save:viewSave}[s])(t);
+    if(ui.menu==='plan')h+=({ov:viewTripOv,sch:viewSch,alt:viewAlt,map:viewMap,place:viewPlace,bud:isJ()?viewBud:viewBudSimple,save:viewSave}[s])(t);
     else if(ui.menu==='prep')h+=({res:viewRes,todo:viewTodo,chk:viewPackChk,easy:viewPrepEasy,shop:viewShop,fx:viewFxPrep}[s])(t);
     else if(ui.menu==='go')h+=({today:viewToday,exp:viewExp,quick:viewQuick,guide:viewGuide}[s])(t);
     else if(ui.menu==='review')h+=({cmp:viewCmp,stat:viewStat,share:viewShare}[s])(t);
@@ -1233,6 +1310,43 @@ const A={
   mReg(d){let f=ui.mReg||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);ui.mReg=f;render()},
   homeF(d){let f=ui.homeF||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);if(f.length===trips().length)f=[];ui.homeF=f;render()},
   holY(d){ui.holY=+d.v;render()},
+  pickPlace(d){const b=briefOf(),f=fixOf(b);f.place=true;put('brief/fix',f,true);put('brief/area',d.v,true);put('brief/country',d.r==='국내'?'한국':'',true);put('brief/stay',null,true);if(!f.date&&!b.pfrom){const y=new Date().getFullYear(),m=+d.m,yy=m<new Date().getMonth()+1?y+1:y;put('brief/pfrom',yy+'-'+pad(m)+'-01',true);put('brief/pto',yy+'-'+pad(m)+'-'+new Date(yy,m,0).getDate(),true)}render();toast('📍 '+d.v+'을(를) 장소로 담았습니다')},
+  pickDate(d){const f=fixOf(briefOf());f.date=true;put('brief/fix',f,true);put('brief/dstart',d.s,true);put('brief/dend',d.e,true);render();toast('📅 '+md(d.s)+'~'+md(d.e)+'을(를) 날짜로 담았습니다')},
+  goAI(){ui.menu='explore';ui.sub.explore='ai';ui.aiStep=1;render();window.scrollTo(0,0)},
+  briefFix(d){const f=fixOf(briefOf());f[d.v]=!f[d.v];put('brief/fix',f)},
+  aiTargetOff(){ui.aiTarget=null;render()},
+  aiForTrip(){const t=T();if(!t)return;const b=briefOf(),st=lst(t,'res').find(r=>r.type==='숙박'&&r.status!=='취소');ui.aiTarget=t.id;
+    put('brief/fix',{date:!!t.start,place:true,concept:fixOf(b).concept},true);if(t.start){put('brief/dstart',t.start,true);put('brief/dend',t.end,true)}
+    put('brief/area',t.dest||t.name,true);put('brief/country',(t.cur||'KRW')==='KRW'?'한국':(b.country||''),true);if(st)put('brief/stay',st.title,true);
+    ui.menu='explore';ui.sub.explore='ai';ui.aiStep=1;ui.aiParsed=null;render();window.scrollTo(0,0);toast('이 여행의 날짜·장소를 확정 조건으로 채웠습니다')},
+  runOpen(d){const r=(S.aiRuns||{})[d.v];if(!r||!r.raw)return;ui.aiParsed={summary:r.summary||[],trips:r.raw};ui.aiText='';ui.aiStep=3;render();window.scrollTo(0,0)},
+  aiApply(d){const o=ui.aiParsed;if(!o)return;const r=document.querySelector('.aiSel:checked'),i=r?+r.dataset.i:0,x=o.trips[i],mode=d.v||'new',mile=$('#aiMile')&&$('#aiMile').checked&&o.mileage;
+    const rid='run-'+uid();let id,nm='';
+    if(mode==='target'||mode==='targetAll'){const t0=S.trips[ui.aiTarget];if(!t0)return toast('대상 여행을 찾지 못했습니다');const t=clean(t0);
+      if(!lst(t,'alts').length&&lst(t,'plan').length)addAltRaw(t,{name:'현재 일정',items:lst(t,'plan').map(stripId)});
+      (mode==='targetAll'?o.trips:[x]).forEach((y,k)=>foldAI(t,y,y.planName||y.name||('AI 후보 '+(k+1))));
+      put('trips/'+t.id,t,true);id=t.id;nm=t.name}
+    else{const t=aiToTrip(x,rid);
+      if(mode==='merge'){if(!lst(t,'alts').length)addAltRaw(t,{name:x.planName||x.name,why:x.why,items:lst(t,'plan').map(stripId)});o.trips.forEach((y,k)=>{if(k!==i)foldAI(t,y,y.planName||y.name)})}
+      put('trips/'+t.id,t,true);id=t.id;nm=t.name}
+    if(mile){put('mileplan',Object.assign({asof:today()},o.mileage),true)}
+    const b=briefOf();put('aiRuns/'+rid,{id:rid,ts:today(),title:(nm||b.area||b.cand||'AI 계획').slice(0,40),trips:[id],mileage:!!mile,summary:o.summary||[],raw:o.trips.length>1?clean(o.trips):null,picked:i},true);
+    const hasAlt=lst(S.trips[id],'alts').length;ui.aiParsed=null;ui.aiText='';ui.aiTarget=null;cfg.cur=id;ui.menu='plan';ui.sub.plan=hasAlt?'alt':'ov';render();refreshData();window.scrollTo(0,0);toast('"'+nm+'" '+(mode.indexOf('target')===0?'에 일정 후보를 넣었습니다':'여행 초안을 만들었습니다'))},
+  altApply(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a||!confirm('현재 일정을 "'+a.name+'"(으)로 바꿀까요?\n지금 일정은 "적용 전 일정" 후보로 보관됩니다.'))return;
+    const items=lst(a,'items').map(stripId);altBackup(t);put('trips/'+t.id+'/plan',mk(items,x=>x),true);render();toast('"'+a.name+'"을(를) 적용했습니다')},
+  altDay(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a)return;const day=d.d,items=lst(a,'items').filter(x=>x.date===day).map(stripId);
+    altBackup(t);const np={};lst(t,'plan').filter(p=>p.date!==day).forEach(p=>np[p.id]=clean(p));Object.assign(np,mk(items,x=>x));put('trips/'+t.id+'/plan',np,true);render();toast(md(day)+' 일정을 "'+a.name+'"(으)로 바꿨습니다')},
+  altDel(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a||!confirm('"'+a.name+'" 후보를 지울까요?'))return;put('trips/'+t.id+'/alts/'+a.id,null)},
+  candAdd(d){const t=T(),c=t&&(t.cands||{})[d.v];if(!c)return;const day=d.d||((c.date&&c.date>=t.start&&c.date<=t.end)?c.date:(ui.day&&ui.day>=t.start&&ui.day<=t.end?ui.day:t.start));
+    const id='p'+uid();put('trips/'+t.id+'/plan/'+id,{id,ts:Date.now(),date:day||'',time:SLOT_T[c.slot]||'',title:c.title,place:c.place||'',cost:c.cost||'',cat:c.cat||'입장·체험',chk:'',memo:c.why||''},true);put('trips/'+t.id+'/cands/'+c.id+'/used',true,true);render();toast((day?md(day)+' ':'')+'일정에 "'+c.title+'"을(를) 넣었습니다')},
+  candDel(d){const t=T();if(t)put('trips/'+t.id+'/cands/'+d.v,null)},
+  tripMerge(){closeModal();tripMergeSheet()},
+  tripMergeGo(){const ids=[...document.querySelectorAll('.mgChk')].filter(x=>x.checked).map(x=>x.dataset.v),br=document.querySelector('.mgBase:checked'),bid=br&&br.dataset.v;
+    if(!bid)return toast('기본 여행을 고르세요');if(ids.indexOf(bid)<0)ids.push(bid);const others=ids.filter(x=>x!==bid);if(!others.length)return toast('합칠 여행을 하나 이상 체크하세요');
+    const base=clean(S.trips[bid]);if(!confirm('"'+base.name+'"에 '+others.length+'개 여행을 일정 후보로 합칠까요?\n합쳐진 여행은 휴지통으로 옮겨집니다.'))return;
+    if(!lst(base,'alts').length&&lst(base,'plan').length)addAltRaw(base,{name:base.name,why:base.why||'',items:lst(base,'plan').map(stripId)});
+    others.forEach(id=>{const o=S.trips[id];foldTrip(base,o);put('trash/'+id,Object.assign(clean(o),{delAt:Date.now()}),true);put('trips/'+id,null,true)});
+    put('trips/'+bid,base,true);cfg.cur=bid;ui.homeF=[];saveCfg();closeModal();ui.menu='plan';ui.sub.plan='alt';render();window.scrollTo(0,0);toast(others.length+'개 여행을 "'+base.name+'"의 일정 후보로 합쳤습니다')},
   aiStep(d){ui.aiStep=+d.v;render();window.scrollTo(0,0)},
   briefPick(d){const b=briefOf();put('brief/'+d.k,b[d.k]===d.v?null:d.v)},
   briefStyle(d){const b=briefOf(),a=(b.styles||[]).slice(),i=a.indexOf(d.v);if(i>=0)a.splice(i,1);else a.push(d.v);put('brief/styles',a)},
@@ -1241,11 +1355,6 @@ const A={
   aiCopy(){const t=$('#aiPrompt');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('프롬프트를 복사했습니다'),()=>{document.execCommand('copy');toast('프롬프트를 복사했습니다')})},
   aiParse(){ui.aiText=$('#aiResult').value;try{ui.aiParsed=parseAI(ui.aiText);render()}catch(e){ui.aiParsed=null;toast('해석 실패: '+e.message)}},
   aiExample(){const ts=trips().filter(t=>t.run==='run-sample');const o={version:'tripcrew-1',summary:((S.aiRuns||{})['run-sample']||{}).summary||[],trips:ts.map(tripToAI)};if(S.mileplan)o.mileage=S.mileplan;ui.aiText=JSON.stringify(o,null,1);ui.aiParsed=null;render();toast('지금 앱에 반영된 우리 계획을 결과 형식으로 보여줍니다')},
-  aiApply(){const o=ui.aiParsed;if(!o)return;const picks=[...document.querySelectorAll('.aiPick')].filter(x=>x.checked).map(x=>o.trips[+x.dataset.i]);const mile=$('#aiMile')&&$('#aiMile').checked&&o.mileage;if(!picks.length&&!mile)return toast('반영할 항목을 고르세요');
-    const rid='run-'+uid(),ids=[];picks.forEach(x=>{const t=aiToTrip(x,rid);ids.push(t.id);put('trips/'+t.id,t,true)});
-    if(mile){put('mileplan',Object.assign({asof:today()},o.mileage),true)}
-    put('aiRuns/'+rid,{id:rid,ts:today(),title:(briefOf().cand||'AI 계획').slice(0,40),trips:ids,mileage:!!mile,summary:o.summary||[]},true);
-    ui.aiParsed=null;ui.aiText='';if(ids[0])cfg.cur=ids[0];render();refreshData();toast('여행 '+ids.length+'개를 반영했습니다')},
   settings(){openSettings()},closeModal(){closeModal()},
   loadSample(){loadSamples(true)},
   delSample(){const n=Object.values(S.trips).filter(t=>t.sample).length;if(!n){toast('지울 샘플이 없습니다');return}if(!confirm('샘플 여행 '+n+'개와 샘플 일정을 모두 지울까요? 직접 만든 여행은 그대로 남습니다.'))return;closeModal();Object.keys(S.trips).filter(id=>S.trips[id].sample).forEach(id=>put('trips/'+id,null,true));Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>put('events/'+id,null,true));put('aiRuns/run-sample',null,true);cfg.cur=null;cfg.sampleTip=true;saveCfg();render();toast('샘플을 지웠습니다. 설정에서 언제든 다시 넣을 수 있어요')},
