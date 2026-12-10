@@ -525,3 +525,4 @@ html[data-theme=dark] .stp span.d{background:#14532d;color:#dcfce7}
 .chip.tchg{cursor:pointer;border:1px dashed var(--line)}.bth{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.bth>span{font-size:11.5px;color:var(--sub);min-width:46px}.bth .fc{padding:2px 7px;font-size:11.5px}
 .ci.b0{border-color:var(--ac);background:var(--ac2)}
 .fuelg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kv .v.sm{font-size:14px}
+.bbi.dup{opacity:.6}.bbi.dup b{text-decoration:line-through}.dupt{display:block;color:var(--sub);font-size:11px}.dupc{text-decoration:line-through;opacity:.6}

@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.7.3', APP_BUILD='2026-12-10';
+const APP_VER='0.7.4', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -353,7 +353,7 @@ function resForm(t,x){x=x||{};openForm({title:x.id?'예약 수정':'예약 추�
   onInput:r=>!num(r.cost)?'':(r.cur&&r.cur!=='KRW')?'≈ '+won(toKrw(t,r.cost,r.cur))+' (현재 환율 기준)':(locOf(t,r.cost)?'≈ '+locOf(t,r.cost):''),
   onSave:r=>saveItem(t,'res',Object.assign({},x,r)),onDel:delBtn(t,'res',x)})}
 function planForm(t,x){x=x||{};openForm({title:x.id?'일정 수정':'일정 추가',v:Object.assign({date:ui.day||tripDefaultDate(t)},x),
-  fields:[{k:'title',label:'일정',req:1},{k:'date',label:'날짜',type:'date',req:1},{k:'time',label:'시간',type:'time'},{k:'place',label:'장소(지도 검색용)'},{k:'cost',label:'예상 비용(원)',type:'number'},{k:'cat',label:'비용 분류',type:'select',opts:CATS,def:'입장·체험'},{k:'chk',label:'체크할 내용',ph:'예: 정글버스 예약 확인, 물때 확인'},{k:'pick',label:'오늘의 PICK',type:'check',text:'이 날 꼭 할 것으로 표시 (가이드북에 사진과 함께 강조)'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
+  fields:[{k:'title',label:'일정',req:1},{k:'date',label:'날짜',type:'date',req:1},{k:'time',label:'시간',type:'time'},{k:'place',label:'장소(지도 검색용)'},{k:'cost',label:'예상 비용(원)',type:'number'},{k:'cat',label:'비용 분류',type:'select',opts:CATS,def:'입장·체험'},{k:'dupOff',label:'예약과 중복',type:'check',text:'예약과 별개 비용으로 따로 계산 (체크 안 하면 같은 날·같은 분류 예약과 겹치는 비용은 한 번만 셈)'},{k:'chk',label:'체크할 내용',ph:'예: 정글버스 예약 확인, 물때 확인'},{k:'pick',label:'오늘의 PICK',type:'check',text:'이 날 꼭 할 것으로 표시 (가이드북에 사진과 함께 강조)'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>locOf(t,r.cost)?'≈ '+locOf(t,r.cost)+' (현지 통화 환산)':'',
   onSave:r=>{ui.day=r.date;saveItem(t,'plan',Object.assign({},x,r))},onDel:delBtn(t,'plan',x)})}
 function expForm(t,x){
@@ -501,11 +501,11 @@ function viewSch(t){
   const rows=its.map(x=>{
     if(x.kind==='res'){const cost=num(x.cost)>0;return '<tr class="r" data-act="edit" data-k="res" data-id="'+x.id+'" style="cursor:pointer"><td class="tm2">'+(x.time||'-')+'</td><td><b>'+esc(x.title)+'</b>'+(x.memo?'<div class="sub">'+esc(x.memo)+'</div>':'')+'</td><td><span class="chip">'+esc(x.type)+'</span><span class="chip '+(x.status==='예약완료'?'ok':'warn')+'">'+esc(x.status)+'</span>'+(x.conf?'<div class="sub">번호 '+esc(x.conf)+'</div>':'')+'</td><td class="n">'+(cost?money(t,x.cost,x.cur):'')+'</td><td>'+(cost&&!x.paid?'<span class="chip bad">결제 필요</span>':'')+(x.status!=='예약완료'?'<span class="chip warn">예약 확인</span>':'')+'</td><td></td></tr>'}
     const spent=sum(lst(t,'exp').filter(e=>e.planId===x.id).map(e=>expKrw(t,e)));
-    return '<tr><td class="tm2">'+(x.time||'-')+'</td><td data-act="edit" data-k="plan" data-id="'+x.id+'" style="cursor:pointer"><b>'+esc(x.title)+'</b>'+(x.place?'<div class="sub">📍 <a target="_blank" rel="noopener" href="'+esc(mapUrl(x.place))+'">'+esc(x.place)+'</a></div>':'')+(x.memo?'<div class="sub">'+esc(x.memo)+'</div>':'')+'</td><td></td><td class="n">'+(num(x.cost)?dual(t,x.cost):'')+(spent?'<div class="sub">지출 '+won(spent)+'</div>':'')+'</td><td>'+(x.pick?'<span class="chip ok">⭐ PICK</span>':'')+(x.chk?'<span class="chip warn">'+esc(x.chk)+'</span>':'')+'</td><td><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="plan" data-id="'+x.id+'" data-f="done">✓</button></td></tr>';
+    return '<tr><td class="tm2">'+(x.time||'-')+'</td><td data-act="edit" data-k="plan" data-id="'+x.id+'" style="cursor:pointer"><b>'+esc(x.title)+'</b>'+(x.place?'<div class="sub">📍 <a target="_blank" rel="noopener" href="'+esc(mapUrl(x.place))+'">'+esc(x.place)+'</a></div>':'')+(x.memo?'<div class="sub">'+esc(x.memo)+'</div>':'')+'</td><td></td><td class="n">'+(num(x.cost)?(dupRes(t,x)?'<span class="dupc" title="예약과 같은 비용이라 합계에서 뺌">'+dual(t,x.cost)+'</span><div class="sub">↔ 예약과 중복</div>':dual(t,x.cost)):'')+(spent?'<div class="sub">지출 '+won(spent)+'</div>':'')+'</td><td>'+(x.pick?'<span class="chip ok">⭐ PICK</span>':'')+(x.chk?'<span class="chip warn">'+esc(x.chk)+'</span>':'')+'</td><td><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="plan" data-id="'+x.id+'" data-f="done">✓</button></td></tr>';
   });
   lst(t,'todos').filter(x=>x.due===d).forEach(x=>rows.push('<tr class="c"><td class="tm2">할 일</td><td data-act="edit" data-k="todos" data-id="'+x.id+'"><b>'+esc(x.title)+'</b></td><td></td><td></td><td><span class="chip">'+esc(x.who||'공통')+'</span></td><td><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="todos" data-id="'+x.id+'" data-f="done">✓</button></td></tr>'));
   if(d===t.start){const dc=packList(t).filter(x=>x.st.inc&&x.i.day);if(dc.length)rows.push('<tr class="c"><td class="tm2">출발 전</td><td><b>당일 확인 준비물</b><div class="sub">'+dc.map(x=>(x.st.dchk?'✅':'⬜')+esc(x.i.name)).join(' · ')+'</div></td><td></td><td></td><td><span class="chip">'+dc.filter(x=>x.st.dchk).length+'/'+dc.length+'</span></td><td></td></tr>')}
-  const est=sum(its.map(x=>x.kind==='res'?toKrw(t,x.cost,x.cur,x.rate):num(x.cost)));
+  const est=sum(its.map(x=>x.kind==='res'?toKrw(t,x.cost,x.cur,x.rate):(dupRes(t,x)?0:num(x.cost))));
   const st=stayOn(t,d);
   h+='<div class="card"><h3>'+md(d)+(HOL[d]?' <span class="chip bad">'+HOL[d]+'</span>':'')+' <span class="note">예상 비용 '+won(est)+(st?' · 🛏 '+esc(st.title):'')+'</span><button class="btn ghost sm" style="margin-left:auto" data-act="addPlan">＋ 이 날 일정</button></h3>'+(rows.length?tbl(['시간','일정·장소','예약',['예상 비용','n'],'체크','완료'],rows,'dt'):'<div class="note">일정이 없습니다. 가볼곳에서 "일정에 추가"를 눌러도 됩니다.</div>')+'</div>';
   h+=routeCard(t,d);
@@ -594,16 +594,23 @@ function viewTodo(t){
 
 /* ---- 예산·지출 ---- */
 function flowNote(n){const st=['예산 계획','저축 계획','환전 계획','지출 입력','예산 vs 지출'];return '<div class="note" style="margin:-4px 0 10px">진행 흐름: '+st.map((s,i)=>i===n?'<b style="color:var(--ac)">'+s+'</b>':s).join(' → ')+'</div>'}
+/* 일정 ↔ 예약 중복 비용 판별: 같은 날(예약 기간 안)·같은 분류이면서 이름이 겹치거나 금액이 같으면 같은 지출로 봄 */
+const _nrm=x=>String(x||'').replace(/\s|[—\-–·,.()\[\]]/g,'').replace(/\d+인|\d+박|\d+명/g,'');
+const _toks=x=>String(x||'').split(/[\s—\-–·,()]+/).map(_nrm).filter(w=>w.length>=3);
+function dupRes(t,p){if(!num(p.cost)||p.dupOff)return null;if(p.dupOf&&(t.res||{})[p.dupOf])return t.res[p.dupOf];const pc=p.cat||'입장·체험',pn=_nrm(p.title);
+  return lst(t,'res').find(r=>{if(r.status==='취소'||!num(r.cost)||(RES_CAT[r.type]||'기타')!==pc)return false;const inDay=!p.date||!r.date||p.date===r.date||(r.end&&p.date>=r.date&&p.date<=r.end);if(!inDay)return false;
+    const rn=_nrm(r.title);if(rn&&pn&&(rn===pn||rn.indexOf(pn)>=0||pn.indexOf(rn)>=0))return true;if(_toks(r.title).some(w=>pn.indexOf(w)>=0)||_toks(p.title).some(w=>rn.indexOf(w)>=0))return true;
+    return Math.round(toKrw(t,r.cost,r.cur,r.rate))===Math.round(num(p.cost))})||null}
 function budBreak(t){
   const b=t.bud||{},res=lst(t,'res').filter(r=>r.status!=='취소'),plan=lst(t,'plan').filter(p=>num(p.cost));
   const rows=CATS.map(c=>{const rs=res.filter(r=>(RES_CAT[r.type]||'기타')===c&&num(r.cost)),ps=plan.filter(p=>(p.cat||'입장·체험')===c),
-    rv=rs.reduce((a,r)=>a+toKrw(t,r.cost,r.cur,r.rate),0),pv=ps.reduce((a,p)=>a+num(p.cost),0),bv=num(b[c]),rest=bv-rv-pv;
+    rv=rs.reduce((a,r)=>a+toKrw(t,r.cost,r.cur,r.rate),0),pv=ps.reduce((a,p)=>a+(dupRes(t,p)?0:num(p.cost)),0),bv=num(b[c]),rest=bv-rv-pv;
     if(!bv&&!rs.length&&!ps.length)return'';
     const items=rs.map(r=>'<div class="bbi" data-act="edit" data-k="res" data-id="'+r.id+'"><span class="chip gray">예약</span><span class="grow">'+esc(r.title)+' <small>'+(r.date?md(r.date):'')+' · '+esc(r.status||'')+'</small></span><b>'+won(toKrw(t,r.cost,r.cur,r.rate))+(r.cur&&r.cur!=='KRW'?'<small> ('+num(r.cost).toLocaleString('ko-KR')+' '+r.cur+')</small>':'')+'</b></div>').join('')+
-      ps.sort((a,c2)=>(a.date+(a.time||'')).localeCompare(c2.date+(c2.time||''))).map(p=>'<div class="bbi" data-act="edit" data-k="plan" data-id="'+p.id+'"><span class="chip">일정</span><span class="grow">'+esc(p.title)+' <small>'+md(p.date)+'</small></span><b>'+dual(t,p.cost)+'</b></div>').join('')+
+      ps.sort((a,c2)=>(a.date+(a.time||'')).localeCompare(c2.date+(c2.time||''))).map(p=>{const dr=dupRes(t,p);return '<div class="bbi'+(dr?' dup':'')+'" data-act="edit" data-k="plan" data-id="'+p.id+'"><span class="chip">일정</span><span class="grow">'+esc(p.title)+' <small>'+md(p.date)+'</small>'+(dr?'<small class="dupt">↔ 예약 "'+esc(dr.title)+'"과 같은 비용 · 합계 제외</small>':'')+'</span><b>'+dual(t,p.cost)+'</b></div>'}).join('')+
       (bv&&Math.round(rest)!==0?'<div class="bbi rest"><span class="chip warn">여유</span><span class="grow">'+(rest<0?'근거 합계가 예산보다 큼 (초과)':'근거 없이 잡아 둔 금액')+'</span><b class="'+(rest<0?'neg':'')+'">'+won(rest)+'</b></div>':'');
     return '<details class="bbd"'+(rs.length||ps.length?' open':'')+'><summary><b>'+c+'</b><span class="grow"></span><span class="note">근거 '+won(rv+pv)+' / 예산 '+won(bv)+'</span></summary>'+(items||'<div class="note">근거 항목이 없습니다</div>')+'</details>'}).join('');
-  return '<div class="card"><h3>🔍 분류별 예산 내역 <span class="note">이 금액이 어디서 나왔는지</span></h3><div class="note" style="margin-bottom:6px">예약 탭의 금액(취소 제외)과 일정의 예상 비용을 분류별로 모아 보여줍니다. 항목을 누르면 수정할 수 있고, "여유"는 현재 예산에서 근거 항목을 뺀 나머지입니다.</div>'+(rows?'<div class="bbw">'+rows+'</div>':'<div class="note">아직 예산이나 근거 항목이 없습니다</div>')+'</div>';
+  return '<div class="card"><h3>🔍 분류별 예산 내역 <span class="note">이 금액이 어디서 나왔는지</span></h3><div class="note" style="margin-bottom:6px">예약 탭의 금액(취소 제외)과 일정의 예상 비용을 분류별로 모아 보여줍니다. <b>예약과 같은 날·같은 분류의 일정이 이름이나 금액이 겹치면 같은 지출로 보고 한 번만 셉니다</b>(일정 수정 창에서 따로 셀 수 있음). 항목을 누르면 수정할 수 있고, "여유"는 현재 예산에서 근거 항목을 뺀 나머지입니다.</div>'+(rows?'<div class="bbw">'+rows+'</div>':'<div class="note">아직 예산이나 근거 항목이 없습니다</div>')+'</div>';
 }
 function viewBud(t){
   const b0=t.bud0||{},b=t.bud||{},rs=resSum(t);
