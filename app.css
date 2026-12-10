@@ -484,3 +484,4 @@ html[data-theme=dark] .ev.pk{background:#2b2108}
 .mp2.pk,.srow.pk{cursor:pointer;border-radius:8px}.mp2.pk:hover,.srow.pk:hover{background:var(--ac2)}
 .q-grid label{white-space:nowrap}
 .chip.auto{background:#e0f2fe;color:#075985}html[data-theme=dark] .chip.auto{background:#0c4a6e;color:#e0f2fe}
+.cpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}.cpick .btn small{font-size:10.5px;opacity:.85}
