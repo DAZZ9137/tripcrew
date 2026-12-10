@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.7.1', APP_BUILD='2026-12-10';
+const APP_VER='0.7.2', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -608,10 +608,10 @@ function budBreak(t){
 function viewBud(t){
   const b0=t.bud0||{},b=t.bud||{},rs=resSum(t);
   const rows=CATS.map(c=>{const v0=num(b0[c]),v=num(b[c]),r=rs[c],dv=v-v0;
-    return '<tr><td>'+c+'</td><td class="n gL">'+fmt(v0)+'</td><td class="n"><input class="ci" data-bud="'+c+'" type="number" inputmode="numeric" value="'+(v||'')+'"></td><td class="n '+(dv>0?'neg':dv<0?'pos':'')+'">'+(dv?(dv>0?'+':'')+fmt(dv):'-')+'</td><td class="n gR">'+(r?fmt(r):'-')+'</td><td>'+(r&&Math.round(r)!==v?'<button class="btn ghost sm" data-act="budApply" data-v="'+c+'">예약액 적용</button>':'')+'</td></tr>'});
+    return '<tr><td>'+c+'</td><td class="n gL">'+(ui.bud0Edit?'<input class="ci b0" data-bud0="'+c+'" type="number" inputmode="numeric" value="'+(v0||'')+'">':fmt(v0))+'</td><td class="n"><input class="ci" data-bud="'+c+'" type="number" inputmode="numeric" value="'+(v||'')+'"></td><td class="n '+(dv>0?'neg':dv<0?'pos':'')+'">'+(dv?(dv>0?'+':'')+fmt(dv):'-')+'</td><td class="n gR">'+(r?fmt(r):'-')+'</td><td>'+(r&&Math.round(r)!==v?'<button class="btn ghost sm" data-act="budApply" data-v="'+c+'">예약액 적용</button>':'')+'</td></tr>'});
   const s0=budTot(b0),s=budTot(b),sr=sum(Object.values(rs));
   let h=flowNote(0)+'<div class="card"><h3>① 예산 계획 <span class="note">최초 예산(계획 수립 단계)은 고정, 현재 예산은 예약·새 정보로 갱신</span></h3>'+tbl(['분류',['최초 예산','n gL'],['현재 예산','n'],['변동','n'],['예약 확정액','n gR'],''],rows.concat(['<tr class="tot"><td>합계</td><td class="n gL">'+fmt(s0)+'</td><td class="n">'+fmt(s)+'</td><td class="n '+(s-s0>0?'neg':'pos')+'">'+(s-s0>=0?'+':'')+fmt(s-s0)+'</td><td class="n gR">'+fmt(sr)+'</td><td></td></tr>']))+
-   '<div class="btns"><button class="btn" data-act="budSave">현재 예산 저장</button><button class="btn ghost" data-act="budApplyAll">예약 확정액 일괄 반영</button><button class="btn ghost" data-act="bud0Set">'+(s0?'최초 예산 다시 확정':'지금 값을 최초 예산으로 확정')+'</button></div><div class="note" style="margin-top:6px">'+(t.bud0at?'최초 예산 확정일 '+t.bud0at+' · ':'')+'예약 확정액은 예약 탭의 금액(취소 제외)을 분류별로 합산한 값입니다. 숙박·항공처럼 예약으로 확정되는 분류는 "예약액 적용"을 누르면 현재 예산이 그 금액으로 바뀝니다.</div></div>';
+   (ui.bud0Edit?'<div class="notebox" style="margin-top:8px">✏️ <b>최초 예산 직접 수정 중</b> — 왼쪽 칸의 금액을 고친 뒤 저장하세요. 현재 예산·지출·일정·메모는 바뀌지 않습니다.</div><div class="btns"><button class="btn" data-act="bud0Save">최초 예산 저장</button><button class="btn ghost" data-act="bud0Edit">취소</button></div>':'<div class="btns"><button class="btn" data-act="budSave">현재 예산 저장</button><button class="btn ghost" data-act="budApplyAll">예약 확정액 일괄 반영</button><button class="btn ghost" data-act="bud0Edit">✏️ 최초 예산 직접 수정</button><button class="btn ghost" data-act="bud0Set">↺ 현재 예산으로 최초 예산 다시 잡기</button></div>')+'<div class="note" style="margin-top:6px">'+(t.bud0at?'최초 예산 기준일 '+t.bud0at+(t.bud0src?' ('+esc(t.bud0src)+')':'')+' · ':'')+'예약 확정액은 예약 탭의 금액(취소 제외)을 분류별로 합산한 값입니다. 숙박·항공처럼 예약으로 확정되는 분류는 "예약액 적용"을 누르면 현재 예산이 그 금액으로 바뀝니다.</div></div>';
   h+='<div class="card"><h3>계획 수립에서 본 큰 틀</h3><div class="grid4"><div class="kv"><div class="k">최초 예산</div><div class="v">'+won(s0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+won(s)+'</div></div><div class="kv"><div class="k">1인당(현재)</div><div class="v">'+won(s/Math.max(1,members(t).length))+'</div></div><div class="kv"><div class="k">1박당(현재)</div><div class="v">'+won(s/Math.max(1,nDays(t)-1))+'</div></div></div>'+(t.miles?'<div class="note" style="margin-top:8px">🎫 '+esc(t.miles)+'</div>':'')+'</div>';
   h+=budBreak(t);
   return h;
@@ -851,7 +851,7 @@ function foldTrip(base,o){
 function aiToTrip(o,runId){
   const b=briefOf(),id=uid(),cur=(o.cur||'KRW').toUpperCase();
   const t={id,src:'ai',run:runId,name:o.name||o.dest||'새 여행',dest:o.dest||'',start:o.start||'',end:o.end||'',cur,scope:o.packingScope||(cur==='KRW'?'국내':'해외'),members:S.prefs.members||'어른1,어른2,아이1,아이2',color:TRIP_COLORS[(trips().length)%TRIP_COLORS.length],lat:o.lat||'',lng:o.lng||'',miles:o.miles||'',wxnote:o.wxnote||'',why:o.why||'',concept:fixOf(b).concept?conceptStr(b):'',ts:Date.now()};
-  const bud={};CATS.forEach(c=>{const v=num((o.budget||{})[c]);if(v)bud[c]=v});t.bud0=bud;t.bud=Object.assign({},bud);t.bud0at=today();
+  const bud={};CATS.forEach(c=>{const v=num((o.budget||{})[c]);if(v)bud[c]=v});t.bud0=bud;t.bud=Object.assign({},bud);t.bud0at=today();t.bud0src='AI 계획 예산';
   t.res=mk(o.reservations||[],r=>({type:RES_TYPES.indexOf(r.type)>=0?r.type:'기타',title:r.title||'',date:r.date||'',time:r.time||'',end:r.end||'',status:'예약필요',cost:num(r.cost)||'',cur:(r.cur||'KRW').toUpperCase(),memo:r.memo||''}));
   t.places=mk(o.places||[],aiPlaceM);
   t.plan=mk(o.schedule||[],aiPlanItem);
@@ -1391,10 +1391,15 @@ const A={
   plPick(d){const r=ui.plRes[+d.i];wikiMemo(r.name).then(memo=>placeForm(T(),{name:r.name,q:r.q,type:r.type,area:r.area,hours:r.hours,url:r.url,memo,lat:r.lat,lng:r.lng,status:'후보',pri:'0',src:'지도 데이터·위키백과에서 자동 정리'+(memo?'':' (소개 없음)')}))},
   plAI(){if(!cfg.aiKey){openSettings();return toast('설정 → AI 장소 정리에 Anthropic API 키를 넣어주세요')}const q=($('#plq')||{}).value;if(!q)return toast('장소 이름을 입력하세요');const box=$('#plres');box.innerHTML='<div class="note">Claude가 웹 검색으로 정리하는 중… (10~30초)</div>';const t=T();aiPlace(q,t).then(async o=>{box.innerHTML='';let ll={};try{const g=await geocode(o.q||o.name);if(g[0])ll={lat:g[0].lat,lng:g[0].lng}}catch(e){}placeForm(t,Object.assign({status:'후보',pri:'0',src:'AI(Claude) 웹 검색 정리 — 사실 여부를 확인하세요'},o,ll))}).catch(e=>box.innerHTML='<div class="note">AI 정리 실패: '+esc(e.message||'')+'</div>')},
   incPend(){ui.incPend=!ui.incPend;render()},
-  budSave(){const t=T(),b={};document.querySelectorAll('[data-bud]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud]=v});put('trips/'+t.id+'/bud',Object.keys(b).length?b:null,true);if(!t.bud0&&Object.keys(b).length){put('trips/'+t.id+'/bud0',b,true);put('trips/'+t.id+'/bud0at',today(),true)}render();toast('현재 예산을 저장했습니다')},
+  budSave(){const t=T(),b={};document.querySelectorAll('[data-bud]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud]=v});put('trips/'+t.id+'/bud',Object.keys(b).length?b:null,true);if(!t.bud0&&Object.keys(b).length){put('trips/'+t.id+'/bud0',b,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','첫 현재 예산 저장',true)}render();toast('현재 예산을 저장했습니다')},
   budApply(d){const t=T(),rs=resSum(t);put('trips/'+t.id+'/bud/'+d.v,Math.round(rs[d.v]))},
   budApplyAll(){const t=T(),rs=resSum(t),c=CATS.filter(k=>rs[k]);if(!c.length)return toast('예약 금액이 없습니다');if(!confirm(c.join(', ')+' 분류의 현재 예산을 예약 확정액으로 바꿀까요? 최초 예산은 그대로 남습니다.'))return;c.forEach(k=>put('trips/'+t.id+'/bud/'+k,Math.round(rs[k]),true));render()},
-  bud0Set(){const t=T();if(t.bud0&&!confirm('최초 예산을 지금의 현재 예산 값으로 덮어쓸까요? (비교 기준이 바뀝니다)'))return;put('trips/'+t.id+'/bud0',t.bud||{},true);put('trips/'+t.id+'/bud0at',today())},
+  bud0Set(){const t=T(),b={};const ins=document.querySelectorAll('[data-bud]');if(ins.length)ins.forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud]=v});else Object.assign(b,t.bud||{});
+    if(!Object.keys(b).length)return toast('현재 예산이 비어 있습니다');if(!confirm('최초 예산을 지금 화면의 현재 예산('+won(budTot(b))+')으로 다시 잡을까요?\n현재 예산도 이 값으로 저장되며, 지출·일정·메모는 그대로입니다.'))return;
+    put('trips/'+t.id+'/bud',b,true);put('trips/'+t.id+'/bud0',Object.assign({},b),true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','현재 예산으로 다시 잡음',true);render();toast('최초 예산을 '+won(budTot(b))+'으로 다시 잡았습니다')},
+  bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
+  bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
+    put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
   saveBasis(d){const t=T();put('trips/'+t.id+'/save',Object.assign({},t.save||{},{basis:d.v,goal:''}))},
   saveSet(){const t=T(),sv=t.save||{};openForm({title:'저축 목표',v:{due:sv.due||(t.start?addDays(t.start,-7):''),monthly:sv.monthly||'',goal:sv.goal||''},fields:[{k:'due',label:'목표일',type:'date'},{k:'monthly',label:'월 저축액(비우면 자동 계산)',type:'number'},{k:'goal',label:'목표 금액 직접 입력(비우면 예산 기준)',type:'number'}],onSave:r=>put('trips/'+t.id+'/save',Object.assign({},sv,r))})},
   fxpSet(){const t=T(),fp=t.fxp||{};openForm({title:t.cur+' 환전 계획',v:Object.assign({cashPct:CASH_PCT[t.cur]||30},fp),fields:[{k:'cashPct',label:'현금 비율(%)',type:'number'},{k:'need',label:'필요 외화 직접 입력('+t.cur+', 비우면 예산으로 자동)',type:'number'},{k:'target',label:'목표 환율(원/'+fxUnit(t.cur)+t.cur+')',type:'number'}],note:'현재 환율 '+(liveRate(t.cur)?(liveRate(t.cur)*fxUnit(t.cur)).toFixed(2)+'원':'-'),onSave:r=>put('trips/'+t.id+'/fxp',r)})},

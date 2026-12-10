@@ -523,3 +523,4 @@ small.krw{font-size:.82em;color:var(--sub);font-weight:500;margin-left:3px;white
 html[data-theme=dark] .stp span.d{background:#14532d;color:#dcfce7}
 .stm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px}.stm>span{flex:1;min-width:200px;color:var(--sub)}.btn.warnb{background:#f59e0b;color:#fff}
 .chip.tchg{cursor:pointer;border:1px dashed var(--line)}.bth{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.bth>span{font-size:11.5px;color:var(--sub);min-width:46px}.bth .fc{padding:2px 7px;font-size:11.5px}
+.ci.b0{border-color:var(--ac);background:var(--ac2)}
