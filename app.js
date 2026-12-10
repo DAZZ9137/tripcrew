@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.6.3', APP_BUILD='2026-12-10';
+const APP_VER='0.6.4', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -146,7 +146,24 @@ function put(path,val,quiet){
   if(val===null)delete o[k];else o[k]=val;
   S.meta.updated=Date.now();persist();
   if(db&&cfg.room){const r=db.ref('rooms/'+cfg.room);r.child(path).set(val).catch(e=>setSync('err',e.message));r.child('meta/updated').set(S.meta.updated)}
+  if(/^trips\/[^/]+(\/(res|plan)(\/|$)|$)/.test(path))autoQ(p[1]);
   if(!quiet)render();
+}
+/* ---- 계획 → 준비 자동 연동: 예약 필요·일정 체크 → 할 일 ---- */
+const _aq={};function autoQ(id){clearTimeout(_aq[id]);_aq[id]=setTimeout(()=>{if(autoSync(id))render()},60)}
+function autoSync(id){
+  const t=S.trips[id];if(!t)return false;const td=today(),skip=t.autoSkip||{},want={};let ch=0;
+  const dueOf=(d,n)=>{if(!d)return'';const x=addDays(d,-n);return x<td?td:x};
+  lst(t,'res').forEach(r=>{if(r.status==='취소'||!(r.status==='예약필요'||r.status==='예약완료'))return;want['r_'+r.id]={title:'예약하기: '+(r.type?r.type+' · ':'')+r.title,due:dueOf(r.date,30),done:r.status==='예약완료',kind:'res'}});
+  lst(t,'plan').forEach(p=>{if(!p.chk||!String(p.chk).trim())return;want['p_'+p.id]={title:'확인: '+p.title+' — '+p.chk,due:dueOf(p.date,7),kind:'plan'}});
+  const have={};lst(t,'todos').forEach(x=>{if(x.auto)have[x.auto]=x});
+  Object.keys(want).forEach(k=>{const w=want[k],x=have[k],tid='auto_'+k,base='trips/'+id+'/todos/'+tid;
+    if(!x){if(skip[k]||w.done)return;put(base,{id:tid,auto:k,title:w.title,autoTitle:w.title,due:w.due,autoDue:w.due,who:'공통',memo:w.kind==='res'?'예약 탭과 연결된 자동 할 일 · 예약완료로 바꾸면 자동 체크':'일정의 "체크할 내용"에서 만든 자동 할 일',ts:Date.now()},true);ch++;return}
+    if(x.title===x.autoTitle&&x.title!==w.title){put(base+'/title',w.title,true);put(base+'/autoTitle',w.title,true);ch++}
+    if(x.due===x.autoDue&&x.due!==w.due&&!x.done){put(base+'/due',w.due,true);put(base+'/autoDue',w.due,true);ch++}
+    if(w.kind==='res'){if(w.done&&!x.done){put(base+'/done',true,true);put(base+'/autoDone',true,true);ch++}else if(!w.done&&x.done&&x.autoDone){put(base+'/done',false,true);put(base+'/autoDone',null,true);ch++}}});
+  Object.keys(have).forEach(k=>{if(!want[k]&&!have[k].done){put('trips/'+id+'/todos/'+have[k].id,null,true);ch++}});
+  return ch>0;
 }
 
 const trips=()=>Object.values(S.trips).sort((a,b)=>((a.ord!=null?a.ord:1e9)-(b.ord!=null?b.ord:1e9))||(a.start||'9999').localeCompare(b.start||'9999'));
@@ -321,7 +338,7 @@ const tripDefaultDate=t=>{const td=today();return(t.start&&t.end&&td>=t.start&&t
 const delBtn=(t,k,x)=>x.id?()=>put('trips/'+t.id+'/'+k+'/'+x.id,null):null;
 const dayOpts=t=>[['','미지정']].concat(tripDays(t).map((d,i)=>[d,'D'+(i+1)+' '+md(d)]));
 
-function todoForm(t,x){x=x||{};openForm({title:x.id?'할 일 수정':'할 일 추가',v:x,fields:[{k:'title',label:'할 일',req:1},{k:'due',label:'기한',type:'date'},{k:'who',label:'담당',type:'select',opts:whoOpts(t),def:'공통'},{k:'memo',label:'메모',type:'textarea'}],onSave:r=>saveItem(t,'todos',Object.assign({},x,r)),onDel:delBtn(t,'todos',x)})}
+function todoForm(t,x){x=x||{};openForm({title:x.id?'할 일 수정':'할 일 추가',v:x,fields:[{k:'title',label:'할 일',req:1},{k:'due',label:'기한',type:'date'},{k:'who',label:'담당',type:'select',opts:whoOpts(t),def:'공통'},{k:'memo',label:'메모',type:'textarea'}],onSave:r=>saveItem(t,'todos',Object.assign({},x,r)),onDel:x.id?()=>{if(x.auto)put('trips/'+t.id+'/autoSkip/'+x.auto,true,true);put('trips/'+t.id+'/todos/'+x.id,null)}:null,note:x.auto?'🔗 예약·일정과 연결된 자동 할 일입니다. 삭제하면 다시 자동으로 만들지 않습니다.':''})}
 function placeForm(t,x){x=x||{};openForm({title:x.id?'장소 수정':'가볼 곳 추가',v:x,top:x.src?'<div class="notebox ok" style="font-size:12.5px">'+esc(x.src)+' — 내용을 확인한 뒤 저장하세요.</div>':'',
   fields:[{k:'name',label:'장소명',req:1},{k:'q',label:'지도 검색어(영문·현지어 권장)'},{k:'type',label:'유형',type:'select',opts:PLACE_TYPES,def:'명소'},{k:'area',label:'지역'},{k:'status',label:'상태',type:'select',opts:PLACE_ST,def:'후보'},{k:'pri',label:'우선순위',type:'select',opts:[['0','-'],['1','★'],['2','★★'],['3','★★★']],def:'0'},{k:'fee',label:'요금·가격',ph:'예: 2인 ¥5,000, 성인 1,500엔'},{k:'hours',label:'영업·운영시간·휴무'},{k:'dur',label:'예상 소요시간'},{k:'kids',label:'아이 정보'},{k:'tip',label:'꿀팁',ph:'예: 철판 변경 요청, 대기표 먼저 뽑기'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}].concat(x.lat&&!x.id?[{k:'pin',label:'지도',type:'check',text:'지도 핀으로도 저장',def:true}]:[]),
   onSave:r=>{const pin=r.pin;delete r.pin;const o=Object.assign({},x,r);delete o.src;const id=o.id||uid();o.id=id;saveItem(t,'places',o);if(pin&&x.lat){const pid=uid();put('trips/'+t.id+'/pins/'+pid,{id:pid,name:r.name,q:r.q||r.name,place:id,lat:x.lat,lng:x.lng,day:'',ord:99,ts:Date.now()})}},onDel:delBtn(t,'places',x)})}
@@ -560,10 +577,10 @@ function viewPlace(t){
 }
 function viewTodo(t){
   const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
-  let h=addBar('할 일 추가','addTodo');
+  let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
   if(!xs.length)return h+empty('여행 전 준비할 일을 정리해 보세요');
   const n=xs.filter(x=>x.done).length;
-  return h+'<div class="card"><div class="srow"><span><b>진행</b></span><span>'+n+' / '+xs.length+'</span></div>'+prog(n,xs.length)+'</div><div class="card">'+xs.map(x=>'<div class="row '+(x.done?'done':'')+'"><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="todos" data-id="'+x.id+'" data-f="done">✓</button><div class="grow" data-act="edit" data-k="todos" data-id="'+x.id+'" style="cursor:pointer"><div class="ti">'+esc(x.title)+'</div><div class="sub">'+(x.due?'<span class="chip '+(!x.done&&x.due<today()?'bad':'gray')+'">'+md(x.due)+' '+dday(x.due)+'</span>':'')+(x.who&&x.who!=='공통'?'<span class="chip">'+esc(x.who)+'</span>':'')+esc(x.memo||'')+'</div></div></div>').join('')+'</div>';
+  return h+'<div class="card"><div class="srow"><span><b>진행</b></span><span>'+n+' / '+xs.length+'</span></div>'+prog(n,xs.length)+'</div><div class="card">'+xs.map(x=>'<div class="row '+(x.done?'done':'')+'"><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="todos" data-id="'+x.id+'" data-f="done">✓</button><div class="grow" data-act="edit" data-k="todos" data-id="'+x.id+'" style="cursor:pointer"><div class="ti">'+esc(x.title)+(x.auto?' <span class="chip auto">🔗 '+(x.auto[0]==='r'?'예약':'일정')+' 연동</span>':'')+'</div><div class="sub">'+(x.due?'<span class="chip '+(!x.done&&x.due<today()?'bad':'gray')+'">'+md(x.due)+' '+dday(x.due)+'</span>':'')+(x.who&&x.who!=='공통'?'<span class="chip">'+esc(x.who)+'</span>':'')+esc(x.memo||'')+'</div></div></div>').join('')+'</div>';
 }
 
 /* ---- 예산·지출 ---- */
@@ -1555,5 +1572,5 @@ function connect(){
   importFromHash();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL(IS_DALA?'../sw.js':'sw.js',location.href).href).catch(()=>{});
   window.addEventListener('hashchange',()=>{if(/^#import=/.test(location.hash)){importFromHash();render()}});
-  render();refreshData();connect();setInterval(refreshData,30*60e3);
+  trips().forEach(t=>autoSync(t.id));render();refreshData();connect();setInterval(refreshData,30*60e3);
 })();
