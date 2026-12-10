@@ -185,6 +185,11 @@ table.t td.min{box-shadow:inset 0 0 0 2px var(--ac)}
 .pk button.on.d{background:#7c3aed;border-color:#7c3aed}
 .row.excl{opacity:.5}
 /* fx */
+.chw{position:relative;touch-action:pan-y}
+.chv{display:none;position:absolute;width:1px;background:var(--sub);opacity:.5;pointer-events:none}
+.chd{display:none;position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--card);border:2px solid var(--tx);pointer-events:none}
+.cht{display:none;position:absolute;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.5;pointer-events:none;white-space:nowrap;z-index:3}
+.cht .d{color:var(--sub);font-size:11.5px}.cht .v{font-size:15px;font-weight:800}
 .fxch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.fxch h3{margin:0;flex:1;min-width:0;white-space:nowrap}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
 .seg button{border:0;border-left:1px solid var(--line);background:var(--card);padding:4px 9px;font-size:12px;font-weight:700;color:var(--sub)}.seg button:first-child{border-left:0}
@@ -380,7 +385,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.11', APP_BUILD='2026-12-10';
+const APP_VER='0.2.12', APP_BUILD='2026-12-10';
 const DATA_VER=5;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#f97316"/><path d="M0 0H48L0 48Z" fill="#4338ca"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -1224,11 +1229,23 @@ function viewFx(){
   h+='<div class="note">현재 환율: open.er-api.com(하루 1회 갱신 근사치) · 추이: Frankfurter(유럽중앙은행 고시). MOP 추이는 HKD 고정환율(100:103.2)로 환산, TWD·VND 추이 미제공. 장중 시세는 <a href="https://finance.naver.com/marketindex/" target="_blank" rel="noopener">네이버 환율</a>에서 확인하세요.</div>';
   return h;
 }
+function chartHover(box,pts,w,h,cur){
+  if(!box||!pts||pts.length<2)return;const svg=box.querySelector('svg'),vs=pts.map(x=>x[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1,pl=44,pr=8,pt=10,pb=22,last=vs[vs.length-1];
+  const hi=vs.indexOf(mx),V=box.querySelector('.chv'),D=box.querySelector('.chd'),T=box.querySelector('.cht'),f=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2});
+  const diff=(a,b)=>{const d=a-b,pc=d/b*100;return '<b class="'+(d>0?'neg':d<0?'pos':'')+'">'+(d>0?'+':'')+f(d)+'원 ('+(d>0?'+':'')+pc.toFixed(2)+'%)</b>'};
+  const show=e=>{const r=svg.getBoundingClientRect(),sx=r.width/w,x=(e.clientX-r.left)/sx;let i=Math.round((x-pl)/(w-pl-pr)*(pts.length-1));i=Math.max(0,Math.min(pts.length-1,i));
+    const px=(pl+(w-pl-pr)*i/(pts.length-1))*sx,py=(pt+(h-pt-pb)*(1-(vs[i]-mn)/rg))*(r.height/h);
+    V.style.cssText='display:block;left:'+px+'px;top:'+(pt*r.height/h)+'px;height:'+((h-pt-pb)*r.height/h)+'px';D.style.cssText='display:block;left:'+px+'px;top:'+py+'px';
+    T.innerHTML='<div class="d">'+pts[i][0]+'</div><div class="v">'+f(vs[i])+'원</div><div>현재보다 '+diff(vs[i],last)+'</div><div>기간 고점('+pts[hi][0].slice(2)+')보다 '+diff(vs[i],mx)+'</div>';
+    T.style.display='block';const tw=T.offsetWidth;T.style.left=Math.max(0,Math.min(r.width-tw,px+(px>r.width/2?-tw-12:12)))+'px';T.style.top=Math.max(0,py-40)+'px'};
+  const hide=()=>{V.style.display=D.style.display=T.style.display='none'};
+  box.addEventListener('pointermove',show);box.addEventListener('pointerdown',show);box.addEventListener('pointerleave',hide);
+}
 function sparkSvg(p){if(!p||p.length<2)return '';const vs=p.map(x=>x[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1,w=120,h=30,st=Math.max(1,Math.floor(p.length/60));const q=p.filter((x,i)=>i%st===0||i===p.length-1);const d=q.map((x,i)=>(i?'L':'M')+(w*i/(q.length-1)).toFixed(1)+' '+(2+(h-4)*(1-(x[1]-mn)/rg)).toFixed(1)).join(' ');const col=vs[vs.length-1]>=vs[0]?'#dc2626':'#2563eb',ch=(vs[vs.length-1]-vs[0])/vs[0]*100;return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><i class="'+(ch>=0?'neg':'pos')+'">'+(ch>=0?'+':'')+ch.toFixed(1)+'%</i>'}
 function mountFx(){
   FX_LIST.forEach(c=>{const el=$('#spk-'+c);if(el)fxSeries(c,365).then(p=>{const e=$('#spk-'+c);if(e)e.innerHTML=sparkSvg(p)}).catch(()=>{const e=$('#spk-'+c);if(e)e.innerHTML='<span class="note">-</span>'})});
   const ch=$('#fxChart');
-  if(ch)fxSeries(ui.fxCur,ui.fxDays).then(pts=>{const u=fxUnit(ui.fxCur),p=pts.map(x=>[x[0],x[1]*u]),a=p[0][1],b=p[p.length-1][1];ch.innerHTML=lineChart(p.length>500?p.filter((x,i)=>i%Math.ceil(p.length/500)===0||i===p.length-1):p,Math.max(320,Math.min(1100,ch.clientWidth||640)),220)+'<div class="srow" style="margin-top:6px"><span>기간 변동</span><span class="'+(b>=a?'neg':'pos')+'">'+(b>=a?'▲ 원화 약세 ':'▼ 원화 강세 ')+((b-a)/a*100).toFixed(2)+'%</span></div>'}).catch(e=>{ch.textContent='추이를 불러오지 못했습니다: '+(e.message||'네트워크 오류')});
+  if(ch)fxSeries(ui.fxCur,ui.fxDays).then(pts=>{const u=fxUnit(ui.fxCur),p=pts.map(x=>[x[0],x[1]*u]),a=p[0][1],b=p[p.length-1][1];const pp=p.length>500?p.filter((x,i)=>i%Math.ceil(p.length/500)===0||i===p.length-1):p,cw=Math.max(320,Math.min(1100,ch.clientWidth||640));ch.innerHTML='<div class="chw">'+lineChart(pp,cw,220)+'<div class="chv"></div><div class="chd"></div><div class="cht"></div></div>';chartHover(ch.querySelector('.chw'),pp,cw,220,ui.fxCur);const mxv=Math.max(...p.map(x=>x[1])),mnv=Math.min(...p.map(x=>x[1]));ch.insertAdjacentHTML('beforeend','<div class="srow" style="margin-top:6px"><span>기간 변동 <span class="note">고점 '+mxv.toLocaleString('ko-KR',{maximumFractionDigits:2})+' · 저점 '+mnv.toLocaleString('ko-KR',{maximumFractionDigits:2})+'</span></span><span class="'+(b>=a?'neg':'pos')+'">'+(b>=a?'▲ 원화 약세 ':'▼ 원화 강세 ')+((b-a)/a*100).toFixed(2)+'%</span></div><div class="note">그래프에 마우스를 올리거나 손가락으로 누르면 그 날짜의 환율과 차이가 나옵니다.</div>')}).catch(e=>{ch.textContent='추이를 불러오지 못했습니다: '+(e.message||'네트워크 오류')});
   const c=$('#cvC');if(c){const fmt=(v,d)=>v.toLocaleString('ko-KR',{maximumFractionDigits:d});const up=()=>{const cu=c.value,r=liveRate(cu),k=num($('#cvK').value),f=num($('#cvF').value);document.querySelectorAll('.cvc').forEach(e=>e.textContent=cu);$('#cvKo').innerHTML=r?'<b>'+fmt(k/r,2)+'</b> '+cu:'환율 없음';$('#cvFo').innerHTML=r?'<b>'+fmt(f*r,0)+'</b> 원':'환율 없음';$('#cvR2').textContent=r?'1 '+cu+' = '+fmt(r,4)+'원 · 1,000원 = '+fmt(1000/r,3)+' '+cu+' (근사치, 실제 환전·카드 결제는 수수료 별도)':''};
     $('#cvK').oninput=up;$('#cvF').oninput=up;c.onchange=()=>{ui.fxCur=c.value;const v=$('#cvK').value;render();$('#cvK').value=v;$('#cvK').dispatchEvent(new Event('input'))};
     document.querySelectorAll('[data-cvk]').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#cvK').value=b.dataset.cvk;up()});document.querySelectorAll('[data-cvf]').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#cvF').value=b.dataset.cvf;up()});up()}
