@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.1', APP_BUILD='2026-12-10';
+const APP_VER='0.3.2', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -376,7 +376,7 @@ const sub=()=>{const s=SUBSF()[ui.menu];if(!s)return null;const v=ui.sub[ui.menu
 const subtabs=()=>{const s=SUBSF()[ui.menu];if(!s)return'';const c=sub();return '<div class="subtabs">'+s.map(x=>'<button class="'+(x[0]===c?'on':'')+'" data-act="sub" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'};
 const empty=(msg,btn,act)=>'<div class="empty">'+msg+(btn?'<br><br><button class="btn" data-act="'+(act||'add')+'">'+btn+'</button>':'')+'</div>';
 const prog=(a,b,over)=>b?'<div class="bar'+(over?' over':'')+'"><i style="width:'+Math.min(100,Math.max(0,a/b*100))+'%"></i></div>':'';
-const noTrip=()=>IS_DALA?'<div class="empty">🧳<br>이 기기에는 아직 DALA 가족 데이터가 없습니다<br><br><button class="btn" data-act="importJson">백업 파일(JSON) 가져오기</button> <button class="btn ghost" data-act="settings">부부 공유 연결</button> <button class="btn ghost" data-act="newTrip">새 여행 만들기</button><div class="note" style="margin-top:10px">다른 기기에서 설정 → 백업 → JSON 내보내기로 받은 파일을 가져오거나, 공유 코드로 연결하세요.</div></div>':'<div class="empty">🧳<br>여행을 먼저 만들어 주세요<br><br><button class="btn" data-act="newTrip">새 여행 만들기</button> <button class="btn ghost" data-act="loadSample">샘플 3개 여행 불러오기</button></div>';
+const noTrip=()=>IS_DALA?'<div class="empty">🧳<br>이 기기에는 아직 DALA 가족 데이터가 없습니다<br><br><button class="btn" data-act="importJson">백업 파일(JSON) 가져오기</button> <button class="btn ghost" data-act="settings">부부 공유 연결</button> <button class="btn ghost" data-act="newTrip">새 여행 만들기</button><div class="note" style="margin-top:10px">다른 기기에서 설정 → 백업 → JSON 내보내기로 받은 파일을 가져오거나, 공유 코드로 연결하세요.</div></div>':'<div class="empty">🧳<br>여행을 먼저 만들어 주세요<br><br><button class="btn" data-act="ntAI">✨ AI로 계획 세우기</button> <button class="btn ghost" data-act="ntManual">직접 만들기</button> <button class="btn ghost" data-act="loadSample">샘플 3개 여행 불러오기</button></div>';
 const tripHead=t=>'<h2 class="pt"><span style="width:10px;height:10px;border-radius:50%;background:'+tColor(t)+';display:inline-block"></span>'+esc(t.name)+(t.src==='ai'?' <span class="chip">🤖 AI 계획</span>':'')+' <small>'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+tripStatus(t).txt:'날짜 미설정')+' · '+(t.scope||'')+'</small></h2>';
 const tripChips=(cur,act,cls)=>'<div class="tripbar '+(cls||'')+'">'+trips().map(x=>'<button class="'+(cur&&x.id===cur.id?'on':'')+'" data-act="'+act+'" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>';
 const addBar=(label,act,extra)=>'<div class="btns" style="margin:0 0 10px">'+'<button class="btn" data-act="'+act+'">＋ '+label+'</button>'+(extra||'')+'</div>';
@@ -416,7 +416,7 @@ function calCard(opt){
 function viewHome(){
   const up=upcoming();
   let h='<h2 class="pt">여행크루 J&amp;P <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
-  h+=sampleBanner();
+  h+=sampleBanner()+homeCta();
   if(!trips().length)return h+noTrip()+calCard();
   const f=ui.homeF||[],sel=homeTrips(),upS=up.filter(t=>sel.indexOf(t)>=0);
   h+='<div class="tripbar"><button class="'+(f.length?'':'on')+'" data-act="homeF" data-v="">전체 보기</button>'+trips().map(x=>'<button class="'+(f.indexOf(x.id)>=0?'on':'')+'" data-act="homeF" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'</div>';
@@ -737,14 +737,14 @@ function viewHolList(){
 
 /* ================= AI 여행 설계 (기초 정보 → 프롬프트 → 결과 반영) ================= */
 const STYLES=['자연·동물','물놀이','온천','휴양·호캉스','도시 관광','맛집','쇼핑','체험·액티비티','역사·문화','캠핑·차박'];
-const BRIEF_SAMPLE={adults:'2',kids:'초등 저학년 1명',from:'서울(인천·김포)',pfrom:'2027-03-01',pto:'2027-12-31',nights:'3박 4일 ~ 1주일',dateRule:'여름휴가·가을 연휴 위주, 연차는 1~3일까지',styles:['자연·동물','물놀이','도시·쇼핑','역사·문화'],avoid:'너무 빡빡한 일정',budget:'표준',transport:'국내는 렌터카, 해외는 대중교통',region:'국내·해외 모두',cand:'제주, 일본 도쿄, 유럽(이탈리아)',lodging:'3인 1실, 해외 도시는 역 근처',special:'',count:'3'};
+const BRIEF_SAMPLE={adults:'2',kids:'초등 저학년 1명',from:'서울(인천·김포)',pfrom:'2027-03-01',pto:'2027-12-31',nights:'3박 4일',dateRule:'여름휴가·가을 연휴 위주, 연차는 1~3일까지',styles:['자연·동물','물놀이','도시·쇼핑','역사·문화'],avoid:'너무 빡빡한 일정',budget:'표준',transport:'국내는 렌터카, 해외는 대중교통',region:'상관없음',cand:'제주, 일본 도쿄, 유럽(이탈리아)',lodging:'3인 1실, 해외 도시는 역 근처',special:'',count:'3'};
 const BRIEF_FIELDS=[['adults','어른 수','number'],['kids','아이(연령대·학년)','text'],['from','출발지','text'],['pfrom','가능 기간 시작','date'],['pto','가능 기간 끝','date'],['nights','여행 길이','text'],['dateRule','날짜 조건(연휴·연차 등)','textarea'],['avoid','피하고 싶은 것','text'],['budget','예산 수준','text'],['transport','이동 수단','text'],['region','지역 범위','text'],['cand','후보지·희망 사항','textarea'],['lodging','숙소 선호','text'],['special','특이사항·추가 조건 (마일리지, 항공 분리 조건 등)','textarea'],['count','받을 후보 수','number']];
 function briefOf(){return S.brief||{}}
 function buildPrompt(b){
   const L=(k,v)=>v?'- '+k+': '+v+'\n':'';
   return '당신은 가족 여행 플래너입니다. 아래 기초 정보로 여행 후보 '+(b.count||3)+'곳을 설계하고, 결과를 "여행크루 J&P" 앱에 바로 넣을 수 있는 JSON 하나로만 답하세요.\n\n[기초 정보]\n'+
-  L('인원','어른 '+(b.adults||'?')+'명'+(b.kids?' + 아이 '+b.kids:''))+L('출발지',b.from)+L('가능 기간',(b.pfrom||'')+' ~ '+(b.pto||''))+L('여행 길이',b.nights)+L('날짜 조건',b.dateRule)+L('여행 스타일',(b.styles||[]).join(', '))+L('피하고 싶은 것',b.avoid)+L('예산 수준',b.budget)+L('이동 수단',b.transport)+L('지역 범위',b.region)+L('후보지·희망',b.cand)+L('숙소 선호',b.lodging)+L('특이사항·추가 조건',b.special)+
-  '\n[작성 규칙]\n- 웹 검색이 가능하면 최신 정보를 확인하고, 확인하지 못한 값은 "검증 불가"라고 쓰거나 비워 두세요. 추측한 금액은 memo에 "(추정)"을 붙이세요.\n- 날짜는 실제 요일·공휴일을 확인해 YYYY-MM-DD로 쓰세요.\n- 금액은 원화 정수(원)로, 현지 통화로만 아는 금액은 cur에 통화코드를 쓰세요.\n- 특이사항(예: 마일리지)이 있으면 그 조건에 맞는 발권·이동 방법을 각 여행의 miles와 mileage 블록에 반영하세요. 해당 없으면 mileage는 생략하세요.\n- JSON 외의 설명 문장은 쓰지 마세요.\n\n[JSON 형식]\n'+
+  L('인원',b.adults||b.kids?('어른 '+(b.adults||'?')+'명'+(b.kids?' + 아이 '+b.kids:'')):'')+L('출발지',b.from)+L('가능 기간',b.pfrom||b.pto?(b.pfrom||'')+' ~ '+(b.pto||''):'')+L('여행 길이',b.nights)+L('날짜 조건',b.dateRule)+L('여행 스타일',(b.styles||[]).join(', '))+L('피하고 싶은 것',b.avoid)+L('예산 수준',b.budget)+L('이동 수단',b.transport)+L('지역 범위',b.region)+L('후보지·희망',b.cand)+L('숙소 선호',b.lodging)+L('특이사항·추가 조건',b.special)+
+  '\n[작성 규칙]\n- 위에 없는 항목은 사용자가 아직 정하지 않은 것입니다. 일반적인 가족 여행 기준으로 합리적으로 가정해 계획하고, 가정한 내용을 summary 첫 줄에 "가정: …" 형식으로 밝히세요.\n- 웹 검색이 가능하면 최신 정보를 확인하고, 확인하지 못한 값은 "검증 불가"라고 쓰거나 비워 두세요. 추측한 금액은 memo에 "(추정)"을 붙이세요.\n- 날짜는 실제 요일·공휴일을 확인해 YYYY-MM-DD로 쓰세요.\n- 금액은 원화 정수(원)로, 현지 통화로만 아는 금액은 cur에 통화코드를 쓰세요.\n- 특이사항(예: 마일리지)이 있으면 그 조건에 맞는 발권·이동 방법을 각 여행의 miles와 mileage 블록에 반영하세요. 해당 없으면 mileage는 생략하세요.\n- JSON 외의 설명 문장은 쓰지 마세요.\n\n[JSON 형식]\n'+
   JSON.stringify({version:'tripcrew-1',summary:['핵심 결론 1','핵심 결론 2','핵심 결론 3'],trips:[{name:'여행 이름',dest:'여행지',cur:'JPY',start:'2027-10-15',end:'2027-10-18',lat:33.59,lng:130.40,why:'추천 이유',wxnote:'시기·날씨 메모',miles:'특이사항(마일리지 등) 반영 메모',budget:{'항공':0,'숙박':0,'교통':0,'식비':0,'입장·체험':0,'쇼핑':0,'기타':0},reservations:[{type:RES_TYPES.join('|'),title:'',date:'',time:'HH:MM',end:'',cost:0,cur:'KRW',memo:''}],places:[{name:'',q:'영문 지도 검색어',type:PLACE_TYPES.join('|'),area:'',fee:'',hours:'',dur:'',kids:'아이 동반 정보',memo:'',pri:3}],schedule:[{date:'',time:'',title:'',place:'영문 지도 검색어',cost:0,cat:CATS.join('|'),chk:'체크할 내용'}],todos:[{title:'',due:'YYYY-MM-DD'}],packingScope:'국내|해외',packingExtra:['이 여행에만 필요한 준비물']}],mileage:{total:0,special:0,verdict:['결론'],travel:[['순위','소진안','사용','잔여','얻는 것','제한·유의']],mall:[['순위','소진안','사용','잔여','얻는 것','제한·유의']],scn:[['구성','사용','잔여','필수|불필요','비고']],win:[['YYYY-MM-DD','YYYY-MM-DD']],peak:[['YYYY-MM-DD','YYYY-MM-DD']],warn:['마감·주의']}},null,1);
 }
 function parseAI(txt){
@@ -768,11 +768,27 @@ function aiToTrip(o,runId){
   t.pkx={};(o.packingExtra||[]).forEach(n=>{const x='x'+uid();t.pkx[x]={id:x,scope:'공통',cat:'기타',name:n,day:false,ord:9999};t.pk[x]={inc:true}});t.pkInit=true;
   return t;
 }
+const PICKS={nights:['당일','1박 2일','2박 3일','3박 4일','4박 5일','1주일 이상'],region:['국내','가까운 해외','먼 해외','상관없음'],budget:['절약형','표준','여유있게']};
+function aiStep1(b){
+  const pick=(k,label)=>'<div class="q-row"><div class="q-l">'+label+'</div><div class="chips wrap">'+PICKS[k].map(v=>'<button class="fc '+(b[k]===v?'on':'')+'" data-act="briefPick" data-k="'+k+'" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>';
+  const inp=(k,ph,type,cls)=>'<input class="inp '+(cls||'')+'" type="'+(type||'text')+'" data-brief="'+k+'" value="'+esc(b[k]||'')+'" placeholder="'+ph+'">';
+  const filled=['adults','kids','pfrom','pto','nights','region','cand','budget','from','dateRule','avoid','transport','lodging','special'].filter(k=>b[k]).length+((b.styles||[]).length?1:0);
+  let h='<div class="card aiq"><h3>✨ 몇 가지만 골라 주세요 <span class="note">입력 '+filled+'개 · 자동 저장</span></h3>'+
+    '<div class="ai-tip">💡 <b>정해지지 않은 건 비워 두세요.</b> 비어 있는 항목은 AI가 일반적인 기준으로 가정하고, 무엇을 가정했는지 결과에 함께 알려줍니다. 이름·연락처 같은 개인정보는 넣지 마세요.</div>'+
+    '<div class="q-sec"><div class="q-t"><b>1</b> 누가 가나요?</div><div class="q-grid"><label>어른 '+inp('adults','2','number','sm')+'</label><label class="grow">아이 '+inp('kids','예: 초등 1명, 5살 1명 (없으면 비움)')+'</label></div></div>'+
+    '<div class="q-sec"><div class="q-t"><b>2</b> 언제, 얼마나?</div><div class="q-grid"><label>가능 기간 '+inp('pfrom','','date')+'</label><span class="q-sep">~</span><label>'+inp('pto','','date')+'</label></div>'+pick('nights','여행 길이')+'</div>'+
+    '<div class="q-sec"><div class="q-t"><b>3</b> 어디로, 어떻게?</div>'+pick('region','지역')+'<div class="q-row"><div class="q-l">가고 싶은 곳</div>'+inp('cand','예: 제주, 오사카 (아직 없으면 비움)')+'</div><div class="q-row"><div class="q-l">스타일</div><div class="chips wrap">'+STYLES.map(s=>'<button class="fc '+((b.styles||[]).indexOf(s)>=0?'on':'')+'" data-act="briefStyle" data-v="'+s+'">'+s+'</button>').join('')+'</div></div>'+pick('budget','예산')+'</div>'+
+    '<details class="q-more"'+(['from','dateRule','avoid','transport','lodging','special'].some(k=>b[k])?' open':'')+'><summary>더 자세히 적기 <span class="note">선택 · 꼼꼼하게 정하고 싶을 때</span></summary><div class="bform">'+
+      [['from','출발지','예: 서울(인천·김포)'],['dateRule','날짜 조건','예: 연휴 우선, 연차 2일까지'],['avoid','피하고 싶은 것','예: 긴 비행, 놀이기구'],['transport','이동 수단','예: 렌터카 가능'],['lodging','숙소 선호','예: 수영장 있는 호텔'],['special','특이사항','예: 마일리지 사용, 항공 분리 조건'],['count','받을 후보 수','기본 3']].map(f=>'<div class="fld"><label>'+f[1]+'</label>'+inp(f[0],f[2],f[0]==='count'?'number':'text')+'</div>').join('')+
+    '</div></details>'+
+    '<div class="btns"><button class="btn" data-act="aiStep" data-v="2">프롬프트 만들기 →</button><button class="btn ghost" data-act="briefSample">예시로 채워보기</button><button class="btn ghost" data-act="briefClear">비우기</button></div></div>';
+  return h;
+}
 function viewAI(){
   const b=briefOf(),st=ui.aiStep||1;
-  let h='<div class="aisteps">'+[['1','기초 정보'],['2','프롬프트 복사'],['3','결과 붙여넣기·반영']].map(x=>'<button class="'+(String(st)===x[0]?'on':'')+'" data-act="aiStep" data-v="'+x[0]+'"><b>'+x[0]+'</b>'+x[1]+'</button>').join('')+'</div>';
+  let h='<div class="aisteps">'+[['1','조건 고르기'],['2','프롬프트 복사'],['3','결과 붙여넣기']].map(x=>'<button class="'+(String(st)===x[0]?'on':'')+'" data-act="aiStep" data-v="'+x[0]+'"><b>'+x[0]+'</b>'+x[1]+'</button>').join('')+'</div>';
   if(st==1){
-    h+='<div class="card"><h3>① 여행 기초 정보 <span class="note">개인 식별 정보는 넣지 마세요 · 자동 저장</span></h3><div class="bform">'+BRIEF_FIELDS.map(f=>'<div class="fld'+(f[2]==='textarea'?' wide':'')+'"><label>'+f[1]+'</label>'+(f[2]==='textarea'?'<textarea class="inp" rows="2" data-brief="'+f[0]+'">'+esc(b[f[0]]||'')+'</textarea>':'<input class="inp" type="'+f[2]+'" data-brief="'+f[0]+'" value="'+esc(b[f[0]]||'')+'">')+'</div>').join('')+'<div class="fld wide"><label>여행 스타일</label><div class="chips wrap">'+STYLES.map(s=>'<button class="fc '+((b.styles||[]).indexOf(s)>=0?'on':'')+'" data-act="briefStyle" data-v="'+s+'">'+s+'</button>').join('')+'</div></div></div><div class="btns"><button class="btn" data-act="aiStep" data-v="2">프롬프트 만들기 →</button><button class="btn ghost" data-act="briefSample">우리 계획 예시 불러오기</button><button class="btn ghost" data-act="briefClear">비우기</button></div></div>';
+    h+=aiStep1(b);
   }else if(st==2){
     const p=buildPrompt(b);
     h+='<div class="card"><h3>② 프롬프트 <span class="note">복사해서 쓰는 AI(Claude·ChatGPT·Gemini 등)에 붙여넣으세요 · 웹 검색 기능을 켜면 더 정확합니다</span></h3><textarea class="inp mono" id="aiPrompt" rows="16" readonly>'+esc(p)+'</textarea><div class="btns"><button class="btn" data-act="aiCopy">프롬프트 복사</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a><a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button class="btn ghost" data-act="aiStep" data-v="3">결과 붙여넣기 →</button></div></div>';
@@ -939,13 +955,14 @@ function nextActions(only){
   });
   return out.sort((a,b)=>a.d.localeCompare(b.d));
 }
+function homeCta(){return '<div class="homecta"><span>✨ <b>새 여행</b>을 계획하나요? 정해진 게 없어도 AI가 후보부터 일정·예산까지 잡아 줍니다.</span><span class="btns"><button class="btn sm" data-act="ntAI">AI로 계획 세우기</button><button class="btn ghost sm" data-act="ntManual">직접 만들기</button></span></div>'}
 function sampleBanner(){const n=Object.values(S.trips||{}).filter(t=>t.sample).length;if(!n||cfg.sampleTip)return'';return '<div class="smpb"><span>👀 지금 보이는 여행 <b>'+n+'개</b>는 둘러보기용 <b>샘플</b>입니다. 필요 없으면 지우고 내 여행을 만들어 보세요.</span><span class="btns"><button class="btn sm danger" data-act="delSample">샘플 모두 지우기</button><button class="btn ghost sm" data-act="hideSampleTip">그대로 두기</button></span></div>'}
 function viewHomeP(){
   const t=T();
   let h='<h2 class="pt">안녕하세요 👋 <small>'+today()+' ('+DOW[new Date().getDay()]+')</small></h2>';
-  h+=sampleBanner();
+  h+=sampleBanner()+homeCta();
   if(!t&&IS_DALA)return h+noTrip();
-  if(!t)return h+'<div class="card"><h3>다음 여행이 아직 없어요</h3><div class="btns"><button class="btn" data-act="goAI">🤖 AI로 계획 세우기</button><button class="btn ghost" data-act="newTrip">직접 만들기</button></div></div>';
+  if(!t)return h+'<div class="empty">🧳<br>아직 여행이 없어요. 위의 <b>AI로 계획 세우기</b>로 시작해 보세요.<br><br><button class="btn ghost sm" data-act="loadSample">샘플 3개 여행 둘러보기</button></div>';
   const b=budgetSum(t);
   h+=tripChips(t,'openTripKeep');
   h+='<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+tripStatus(t).txt+'</span><div class="sm">'+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end):'')+' · 남은 예산 '+man(b.left)+'</div></div>';
@@ -1034,7 +1051,8 @@ const A={
   openTripKeep(d){cfg.cur=d.v;ui.day=null;ui.eday=null;ui.mapDay='all';render()},
   goDay(d){ui.day=d.v;ui.sub.trip='sch';render();window.scrollTo(0,0)},
   theme(){cfg.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme();saveCfg();render()},
-  newTrip(){tripForm()},editTrip(){closeModal();tripForm(T())},
+  newTrip(){openSheet('새 여행 만들기','<div class="ntc"><button class="ntb ai" data-act="ntAI"><span>✨</span><b>AI로 계획 세우기 <em>추천</em></b><small>인원·기간·스타일 몇 가지만 고르면 여행 후보와 일정·예산·준비물까지 한 번에 만들어 줍니다. 정하지 않은 건 비워도 됩니다.</small></button><button class="ntb" data-act="ntManual"><span>✏️</span><b>직접 만들기</b><small>이미 여행지와 날짜를 정했다면 바로 입력하세요.</small></button></div>')},
+  ntAI(){closeModal();ui.menu='plan';ui.sub.plan='ai';ui.aiStep=1;render();window.scrollTo(0,0)},ntManual(){closeModal();tripForm()},editTrip(){closeModal();tripForm(T())},
   day(d){ui.day=d.v;render()},eday(d){ui.eday=d.v;render()},
   plf(d){ui.plf=d.v;render()},pst(d){ui.pst=d.v;render()},pkf(d){ui.pkf=d.v;render()},
   fab(d){const t=T();if(d.v==='event')return eventForm();if(d.v==='doc')return A.docUp();if(t&&FORMS[d.v])FORMS[d.v](t)},
@@ -1116,6 +1134,7 @@ const A={
   homeF(d){let f=ui.homeF||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);if(f.length===trips().length)f=[];ui.homeF=f;render()},
   holY(d){ui.holY=+d.v;render()},
   aiStep(d){ui.aiStep=+d.v;render();window.scrollTo(0,0)},
+  briefPick(d){const b=briefOf();put('brief/'+d.k,b[d.k]===d.v?null:d.v)},
   briefStyle(d){const b=briefOf(),a=(b.styles||[]).slice(),i=a.indexOf(d.v);if(i>=0)a.splice(i,1);else a.push(d.v);put('brief/styles',a)},
   briefSample(){if(Object.keys(briefOf()).length&&!confirm('지금 입력한 기초 정보를 예시로 바꿀까요?'))return;put('brief',BRIEF_SAMPLE)},
   briefClear(){if(confirm('기초 정보를 비울까요?'))put('brief',null)},

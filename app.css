@@ -382,3 +382,20 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 .smpb .btns{margin:0;flex:none}
 html[data-theme=dark] .smpb{background:#2b2108;border-color:#a16207;color:#fde68a}
 .smpt{font-style:normal;font-size:11px;font-weight:800;background:rgba(255,255,255,.25);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:5px}
+/* v0.3.2 AI 간단 입력 */
+.ai-tip{background:var(--ac2);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.55;margin-bottom:12px}
+.q-sec{border-top:1px solid var(--line);padding:12px 0 4px}.q-sec:first-of-type{border-top:0}
+.q-t{font-weight:800;font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}.q-t b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px}
+.q-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.q-grid label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);font-weight:700}.q-grid label.grow{flex:1;min-width:220px}.q-grid label.grow .inp{flex:1}
+.q-grid .inp.sm{width:64px}.q-sep{color:var(--sub)}
+.q-row{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.q-row .q-l{width:76px;flex:none;font-size:13px;color:var(--sub);font-weight:700}.q-row .chips{flex:1;margin:0}.q-row>.inp{flex:1;min-width:200px}
+.q-more{margin:8px 0 4px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px}.q-more summary{cursor:pointer;font-weight:800;font-size:14px}.q-more .bform{margin-top:10px}
+@media(max-width:520px){.q-row .q-l{width:100%}}
+.ntc{display:grid;gap:10px}
+.ntb{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;gap:2px 10px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;cursor:pointer}
+.ntb span{grid-row:1/3;font-size:28px;align-self:center}.ntb b{font-size:16px}.ntb small{color:var(--sub);font-size:13px;line-height:1.5}
+.ntb em{font-style:normal;font-size:11px;background:var(--ac);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.ntb.ai{border:2px solid var(--ac);background:var(--ac2)}
+.homecta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.homecta span{font-size:13.5px}.homecta .btns{margin:0}
+@media(max-width:520px){.aisteps button{font-size:12.5px;padding:8px 6px;white-space:nowrap;gap:4px}.aisteps button b{width:18px;height:18px;font-size:11px}}
