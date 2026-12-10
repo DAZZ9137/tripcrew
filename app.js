@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.6', APP_BUILD='2026-12-10';
+const APP_VER='0.3.7', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -997,7 +997,7 @@ function viewPrepEasy(){
 }
 
 /* ================= 렌더 ================= */
-function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span>'+(IS_DALA?'<em class="edb">DALA</em>':'')+'</a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J"><small>꼼꼼</small>J<small>모드</small></button><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P"><small>간편</small>P<small>모드</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib" data-act="theme" aria-label="화면 모드" title="밝게/다크">'+(dark?'☀️':'🌙')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
+function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span>'+(IS_DALA?'<em class="edb">DALA</em>':'')+'</a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J"><small>꼼꼼</small>J<small>모드</small></button><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P"><small>간편</small>P<small>모드</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib" data-act="theme" aria-label="화면 모드: '+(dark?'어둡게':'밝게')+'" title="지금: '+(dark?'어둡게':'밝게')+' (누르면 전환)">'+(dark?'🌙':'☀️')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
 function navOpen(m){const o=(ui.navOpen||{})[m];return o!=null?o:(ui.menu===m||m==='trip')}
 function navHtml(){const t=T();return MENUS.map(m=>{const sb=SUBSF()[m[0]],hasSub=sb&&sb.length>1,canOpen=hasSub||m[0]==='trip',op=canOpen&&navOpen(m[0]);
   let h='<button class="nm '+(ui.menu===m[0]?'on':'')+'" data-act="navMenu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+(canOpen?'<i class="car'+(op?' op':'')+'" data-act="navTog" data-v="'+m[0]+'" role="button" aria-label="'+(op?'접기':'펼치기')+'">▸</i>':'')+'</button>';
