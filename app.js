@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.6.0', APP_BUILD='2026-12-10';
+const APP_VER='0.6.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -730,7 +730,7 @@ document.addEventListener('keydown',e=>{
 function focusAdd(sel){setTimeout(()=>{const x=document.querySelector(sel);if(x)x.focus()},30)}
 
 /* ---- 계획 수립 ---- */
-function pickBar(){const b=briefOf(),fx=fixOf(b),dt=fx.date&&b.dstart?md(b.dstart)+'~'+md(b.dend||b.dstart):'',pl=fx.place&&(b.area||b.country)?[b.country,b.area].filter(Boolean).join(' '):'';
+function pickBar(){const b=briefOf(),fx=fixOf(b),dt=fx.date&&b.dstart?md(b.dstart)+'~'+md(b.dend||b.dstart):(b.pfrom&&b.pto&&b.pfrom.slice(0,7)===b.pto.slice(0,7)?(+b.pfrom.slice(5,7))+'월 중 (날짜 미정)':b.pfrom?md(b.pfrom)+'~'+md(b.pto||b.pfrom)+' 중':''),pl=fx.place&&(b.area||b.country)?[b.country,b.area].filter(Boolean).join(' '):'';
   return '<div class="pickbar"><span>🧺 AI 계획에 담은 것</span><b class="'+(dt?'':'off')+'">📅 '+(dt||'날짜 미정')+'</b><b class="'+(pl?'':'off')+'">📍 '+esc(pl||'장소 미정')+'</b><b class="'+(fx.concept&&conceptStr(b)?'':'off')+'">🎯 '+esc(fx.concept&&conceptStr(b)?conceptStr(b).slice(0,24):'컨셉 미정')+'</b><button class="btn sm" data-act="goAI">AI로 계획 →</button></div>'}
 function viewMonth(){
   const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'},f=ui.mReg||[];
@@ -1310,7 +1310,7 @@ const A={
   mReg(d){let f=ui.mReg||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);ui.mReg=f;render()},
   homeF(d){let f=ui.homeF||[];if(!d.v)f=[];else f=f.indexOf(d.v)>=0?f.filter(x=>x!==d.v):f.concat(d.v);if(f.length===trips().length)f=[];ui.homeF=f;render()},
   holY(d){ui.holY=+d.v;render()},
-  pickPlace(d){const b=briefOf(),f=fixOf(b);f.place=true;put('brief/fix',f,true);put('brief/area',d.v,true);put('brief/country',d.r==='국내'?'한국':'',true);put('brief/stay',null,true);if(!f.date&&!b.pfrom){const y=new Date().getFullYear(),m=+d.m,yy=m<new Date().getMonth()+1?y+1:y;put('brief/pfrom',yy+'-'+pad(m)+'-01',true);put('brief/pto',yy+'-'+pad(m)+'-'+new Date(yy,m,0).getDate(),true)}render();toast('📍 '+d.v+'을(를) 장소로 담았습니다')},
+  pickPlace(d){const b=briefOf(),f=fixOf(b),now=new Date(),m=+d.m,yy=m<now.getMonth()+1?now.getFullYear()+1:now.getFullYear(),ms=yy+'-'+pad(m);f.place=true;if(f.date&&(b.dstart||'').slice(0,7)!==ms)f.date=false;put('brief/fix',f,true);put('brief/area',d.v,true);put('brief/country',d.r==='국내'?'한국':'',true);put('brief/stay',null,true);put('brief/pfrom',ms+'-01',true);put('brief/pto',ms+'-'+new Date(yy,m,0).getDate(),true);render();toast('📍 '+d.v+' · 📅 '+yy+'년 '+m+'월을 담았습니다')},
   pickDate(d){const f=fixOf(briefOf());f.date=true;put('brief/fix',f,true);put('brief/dstart',d.s,true);put('brief/dend',d.e,true);render();toast('📅 '+md(d.s)+'~'+md(d.e)+'을(를) 날짜로 담았습니다')},
   goAI(){ui.menu='explore';ui.sub.explore='ai';ui.aiStep=1;render();window.scrollTo(0,0)},
   briefFix(d){const f=fixOf(briefOf());f[d.v]=!f[d.v];put('brief/fix',f)},
