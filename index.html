@@ -368,7 +368,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.8', APP_BUILD='2026-12-10';
+const APP_VER='0.2.9', APP_BUILD='2026-12-10';
 const DATA_VER=5;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#f97316"/><path d="M0 0H48L0 48Z" fill="#4338ca"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -1013,12 +1013,12 @@ function viewStat(t){
 const tgb=(on,label,act,id,f,cls,dis)=>'<button class="tg kg '+(on?'on ':'')+(cls||'')+'" data-act="'+act+'" data-id="'+id+'" data-f="'+f+'"'+(dis?' disabled':'')+'>'+label+'</button>';
 function viewMaster(){
   const items=Object.values(S.master||{}).sort((a,b)=>(a.ord||0)-(b.ord||0));
-  let h='<div class="note" style="margin-bottom:10px">모든 여행이 함께 쓰는 원본 목록입니다. 품목·수량 칸을 눌러 바로 고치고(자동 저장), 각 분류 맨 아래 칸에서 Enter로 추가합니다. <span class="sug">추가 제안</span>은 앱이 보탠 항목이니 필요 없으면 ✕로 지우세요.</div>';
+  let h='<div class="note" style="margin-bottom:10px">모든 여행이 함께 쓰는 원본 목록입니다. 품목·수량 칸을 눌러 바로 고치고(자동 저장), 각 분류 맨 아래 칸에서 Enter로 추가합니다. 필요 없는 항목은 ✕로 지우세요.</div>';
   SCOPES.forEach(sc=>{
     h+='<div class="pscope">'+(sc==='공통'?'공통 (국내·해외 모두)':sc==='국내'?'국내 여행 전용 (차량·물놀이·캠핑형)':'해외 여행 전용')+'</div><div class="pgrid">';
     PACK_CATS[sc].forEach(c=>{
       const g=items.filter(x=>x.scope===sc&&x.cat===c);
-      h+='<div class="pcard"><div class="pch">'+c+' <span class="note">'+g.length+'</span></div><table class="pt pm"><thead><tr><th>품목</th><th>수량</th><th>당일</th><th></th></tr></thead><tbody>'+g.map(x=>'<tr><td class="nm"><input value="'+esc(x.name)+'" data-mf="name" data-id="'+x.id+'" aria-label="품목">'+(x.sug?'<span class="sug">제안</span>':'')+'</td><td class="tc"><input class="qi" value="'+esc(x.qty||'')+'" data-mf="qty" data-id="'+x.id+'" aria-label="수량" placeholder="-"></td><td class="tc">'+tgb(x.day,'당일','mDay',x.id,'day','d')+'</td><td class="tc"><button class="xbtn" data-act="mDel" data-id="'+x.id+'" aria-label="삭제">✕</button></td></tr>').join('')+'<tr class="addrow"><td class="nm" colspan="4"><input placeholder="＋ 추가 후 Enter" data-madd="'+sc+'|'+c+'"></td></tr></tbody></table></div>';
+      h+='<div class="pcard"><div class="pch">'+c+' <span class="note">'+g.length+'</span></div><table class="pt pm"><thead><tr><th>품목</th><th>수량</th><th>당일</th><th></th></tr></thead><tbody>'+g.map(x=>'<tr><td class="nm"><input value="'+esc(x.name)+'" data-mf="name" data-id="'+x.id+'" aria-label="품목">'+'</td><td class="tc"><input class="qi" value="'+esc(x.qty||'')+'" data-mf="qty" data-id="'+x.id+'" aria-label="수량" placeholder="-"></td><td class="tc">'+tgb(x.day,'당일','mDay',x.id,'day','d')+'</td><td class="tc"><button class="xbtn" data-act="mDel" data-id="'+x.id+'" aria-label="삭제">✕</button></td></tr>').join('')+'<tr class="addrow"><td class="nm" colspan="4"><input placeholder="＋ 추가 후 Enter" data-madd="'+sc+'|'+c+'"></td></tr></tbody></table></div>';
     });
     h+='</div>';
   });
