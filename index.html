@@ -196,6 +196,13 @@ table.t td.min{box-shadow:inset 0 0 0 2px var(--ac)}
 .seg button{border:0;border-left:1px solid var(--line);background:var(--card);padding:4px 9px;font-size:12px;font-weight:700;color:var(--sub)}.seg button:first-child{border-left:0}
 .seg button.on{background:var(--ac);color:#fff}
 @media(max-width:520px){.seg button{padding:4px 6px;font-size:11px}.fxch h3{font-size:14px}}
+.note-ic{width:56px;height:30px;flex:none;display:block}
+.cinfo .nrow{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.cinfo .nrow .note-ic{width:46px;height:25px}
+.dnt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:13px}.dnt .inp{max-width:150px;text-align:right;font-weight:800}
+table.dnt2{width:100%;font-size:13px}table.dnt2 td,table.dnt2 th{padding:4px 6px;text-align:right;white-space:nowrap}table.dnt2 td.ic{text-align:left}table.dnt2 .qi{width:64px;text-align:right}
+table.dnt2 tfoot td{font-weight:800;border-top:2px solid var(--line)}
+.dnsum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 4px;font-size:13.5px}
+@media(max-width:520px){table.dnt2 tr>*:nth-child(3){display:none}table.dnt2 .qi{width:46px}table.dnt2 td,table.dnt2 th{padding:3px 3px;font-size:11.5px}.note-ic{width:44px;height:24px}}
 .cinfo .ci2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.cinfo .ci2>div{background:var(--bg);border-radius:10px;padding:8px 10px}.cinfo .ci2 b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.cinfo .ci2 span{font-weight:700;font-size:13.5px}.cinfo ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.6}
 @media(max-width:520px){.cinfo .ci2{grid-template-columns:1fr}}
 .cv2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -396,7 +403,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.17', APP_BUILD='2026-12-10';
+const APP_VER='0.2.18', APP_BUILD='2026-12-10';
 const DATA_VER=5;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#0ea5e9"/><path d="M0 0H48L0 48Z" fill="#f97316"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -1244,6 +1251,35 @@ SGD:{b:'2 · 5 · 10 · 50 · 100 · 1,000싱가포르달러',c:'5 · 10 · 20 �
 GBP:{b:'5 · 10 · 20 · 50파운드',c:'1 · 2 · 5 · 10 · 20 · 50펜스, 1 · 2파운드',t:['찰스 3세 초상 신권(2024~)과 엘리자베스 2세 구권이 함께 통용됩니다.','스코틀랜드·북아일랜드 은행권은 잉글랜드에서 거절될 수 있습니다.','대부분 카드·컨택리스 결제가 되어 현금 필요성이 낮습니다.']},
 AUD:{b:'5 · 10 · 20 · 50 · 100호주달러',c:'5 · 10 · 20 · 50센트, 1 · 2호주달러',t:['모든 지폐가 플라스틱(폴리머)입니다.','1·2센트 동전이 없어 현금 결제는 5센트 단위로 반올림됩니다.','카드 결제 시 소액 수수료(surcharge)가 붙는 가게가 있습니다.']}
 };
+const DEN_RARE={JPY:[2000],USD:[2],TWD:[200,2000],SGD:[1000],HKD:[1000],MOP:[1000],EUR:[200]};
+const DEN_COL=['#64748b','#0d9488','#ca8a04','#c026d3','#7c3aed','#15803d','#b45309','#0284c7','#be185d'];
+const denList=c=>{const ci=CUR_INFO[c];if(!ci)return[];return ci.b.replace(/[^0-9,·]/g,'').split('·').map(x=>+x.replace(/,/g,'')).filter(Boolean)};
+const denLab=v=>v>=10000?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR');
+function noteSvg(v,i){const col=DEN_COL[i%DEN_COL.length],t=denLab(v);return '<svg class="note-ic" viewBox="0 0 56 30" aria-label="'+v+'"><rect x=".5" y=".5" width="55" height="29" rx="4" fill="'+col+'"/><rect x="3.5" y="3.5" width="49" height="23" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".45"/><circle cx="12" cy="15" r="6" fill="#fff" fill-opacity=".25"/><text x="34" y="19.5" text-anchor="middle" font-size="'+(t.length>5?10:12)+'" font-weight="800" fill="#fff">'+t+'</text></svg>'}
+function denomCard(c){
+  const ds=denList(c);if(!ds.length)return'';const D=((S.prefs.denom||{})[c])||{},P=D.p||{},R=D.r||{},r=liveRate(c);
+  const rows=ds.slice().sort((a,b)=>b-a).map(v=>{const i=ds.indexOf(v);return '<tr data-den="'+v+'"><td class="ic">'+noteSvg(v,i)+'</td><td><input class="qi" type="number" inputmode="numeric" min="0" data-dn="p" value="'+(P[v]||'')+'" placeholder="0"></td><td class="am" data-o="p"></td><td><input class="qi" type="number" inputmode="numeric" min="0" data-dn="r" value="'+(R[v]||'')+'" placeholder="0"></td><td class="am" data-o="r"></td><td class="df"></td></tr>'}).join('');
+  return '<div class="card dncard"><h3>🧾 지폐 단위별 환전 계획·수령 확인 <span class="note">'+c+'</span></h3><div class="dnt"><span>환전할 금액</span><input class="inp" id="dnT" type="text" inputmode="numeric" value="'+(D.tg?Number(D.tg).toLocaleString('ko-KR'):'')+'" placeholder="예: 50,000"><span>'+c+'</span><button class="btn sm" data-dnact="auto">자동 배분</button><button class="btn ghost sm" data-dnact="copy">계획 → 수령 복사</button><button class="btn ghost sm" data-dnact="reset" style="color:var(--bad)">초기화</button></div><div class="tw"><table class="pt dnt2"><thead><tr><th>지폐</th><th>계획 매수</th><th>계획 금액</th><th>받은 매수</th><th>받은 금액</th><th>차이</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>합계</td><td id="dnPc"></td><td id="dnPa"></td><td id="dnRc"></td><td id="dnRa"></td><td id="dnD"></td></tr></tfoot></table></div><div class="dnsum" id="dnSum"></div><div class="note">자동 배분은 약 85%를 가장 큰 지폐로, 나머지를 중간·작은 지폐로 나눕니다(잘 안 쓰는 지폐는 제외). 은행·환전소에서 받은 뒤 매수를 세어 "받은 매수"에 넣으면 차이를 바로 확인할 수 있습니다.</div></div>';
+}
+function mountDenom(c){
+  const card=$('.dncard');if(!card)return;const ds=denList(c),r=liveRate(c),f=v=>v.toLocaleString('ko-KR');
+  const get=()=>{const D=((S.prefs.denom||{})[c])||{};return D};
+  const calc=()=>{let pc=0,pa=0,rc=0,ra=0;card.querySelectorAll('tbody tr').forEach(tr=>{const v=+tr.dataset.den,p=num(tr.querySelector('[data-dn=p]').value),q=num(tr.querySelector('[data-dn=r]').value);pc+=p;pa+=p*v;rc+=q;ra+=q*v;tr.querySelector('[data-o=p]').textContent=p?f(p*v):'';tr.querySelector('[data-o=r]').textContent=q?f(q*v):'';const d=q-p,el=tr.querySelector('.df');el.innerHTML=(p||q)?(d===0?'<span class="pos">✔</span>':'<span class="neg">'+(d>0?'+':'')+d+'장</span>'):''});
+    $('#dnPc').textContent=pc+'장';$('#dnPa').textContent=f(pa);$('#dnRc').textContent=rc+'장';$('#dnRa').textContent=f(ra);const d=ra-pa;$('#dnD').innerHTML=(pa||ra)?(d===0?'<span class="pos">일치</span>':'<span class="neg">'+(d>0?'+':'')+f(d)+'</span>'):'';
+    const tg=num($('#dnT').value);$('#dnSum').innerHTML=(tg?'<span>목표 <b>'+f(tg)+'</b> '+c+(pa?' · 계획 '+(pa===tg?'<b class="pos">일치</b>':'<b class="neg">'+(pa>tg?'+':'')+f(pa-tg)+'</b>'):'')+'</span>':'')+(ra?'<span>받은 금액 <b>'+f(ra)+'</b> '+c+(r?' ≈ '+won(ra*r):'')+'</span>':'')};
+  const save=(k,v,n)=>put('prefs/denom/'+c+'/'+k+'/'+v,n||null,true);
+  card.querySelectorAll('[data-dn]').forEach(inp=>inp.oninput=()=>{save(inp.dataset.dn,inp.closest('tr').dataset.den,Math.max(0,Math.floor(num(inp.value))));calc()});
+  $('#dnT').oninput=e=>{const el=e.target,raw=el.value.replace(/[^0-9]/g,'');el.value=raw?Number(raw).toLocaleString('ko-KR'):'';put('prefs/denom/'+c+'/tg',raw?+raw:null,true);calc()};
+  card.querySelectorAll('[data-dnact]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.dnact;
+    if(a==='reset'){put('prefs/denom/'+c,null,true);render();return}
+    if(a==='copy'){const P=get().p||{};put('prefs/denom/'+c+'/r',Object.assign({},P),true);render();return}
+    if(a==='auto'){const tg=num($('#dnT').value);if(!tg){toast('환전할 금액을 먼저 넣으세요');return}const rare=DEN_RARE[c]||[],sd=ds.filter(v=>rare.indexOf(v)<0).sort((x,y)=>y-x),P={};
+      const fill=(amt,list)=>{list.forEach(v=>{const n=Math.floor(amt/v);if(n){P[v]=(P[v]||0)+n;amt-=n*v}});return amt};
+      const top=sd[0],oth=sd.slice(1);let bigAmt=oth.length?Math.floor(tg*0.85/top)*top:tg,left=fill(bigAmt,[top]),rest=tg-bigAmt+left;
+      if(oth.length){const asc=oth.slice().reverse(),sv=asc.find(v=>rest*0.4/v<=10)||asc[asc.length-1],sp=Math.floor(rest*0.4/sv)*sv;left=fill(sp,[sv]);left=fill(rest-sp+left,oth)}else left=rest;
+      if(left>0)toast('지폐로 나눌 수 없는 '+f(left)+' '+c+'는 동전 또는 카드로 준비하세요');put('prefs/denom/'+c+'/p',P,true);render()}});
+  calc();
+}
 function viewFx(){
   const f=cache.fx&&cache.fx.v,focus=S.prefs.fxFocus||[];if(!ui.fxCur)ui.fxCur=focus[0]||'JPY';
   const order=focus.concat(FX_LIST.filter(c=>focus.indexOf(c)<0));
@@ -1252,7 +1288,7 @@ function viewFx(){
   h+='<div class="card"><div class="fxch"><h3>'+FX_NAME[ui.fxCur]+' '+ui.fxCur+' 추이 <span class="note">원/'+fxUnit(ui.fxCur)+ui.fxCur+'</span></h3><div class="seg">'+[[30,'1개월'],[90,'3개월'],[180,'6개월'],[365,'1년'],[1095,'3년'],[1825,'5년']].map(x=>'<button class="'+(x[0]===ui.fxDays?'on':'')+'" data-act="fxDays" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div></div><div id="fxChart" class="note">불러오는 중…</div></div>';
   const qk=c=>{const r=liveRate(c)||0;return r>500?[10,50,100,500]:r>50?[100,500,1000,5000]:r>1?[1000,5000,10000,50000]:[100000,500000,1000000,5000000]};
   h+='<div class="card"><h3>환율 계산기 <select class="inp" id="cvC" style="max-width:150px;margin-left:auto;padding:4px 8px">'+FX_LIST.map(c=>'<option value="'+c+'"'+(c===ui.fxCur?' selected':'')+'>'+FX_NAME[c]+' '+c+'</option>').join('')+'</select></h3><div class="cv2"><div class="cvp"><div class="cvl">원화 → <span class="cvc">'+ui.fxCur+'</span></div><div class="cvi"><input class="inp" id="cvK" type="text" inputmode="decimal" value="10,000"><span>원</span><span class="eq">=</span><span class="cvo" id="cvKo">-</span></div><div class="chips"><button class="fc rs" data-cvk="0">초기화</button>'+[10000,50000,100000,1000000].map(v=>'<button class="fc" data-cvk="'+v+'">+'+(v>=10000?v/10000+'만':v)+'</button>').join('')+'</div></div><div class="cvp"><div class="cvl"><span class="cvc">'+ui.fxCur+'</span> → 원화</div><div class="cvi"><input class="inp" id="cvF" type="text" inputmode="decimal" value="'+qk(ui.fxCur)[2].toLocaleString('ko-KR')+'"><span class="cvc">'+ui.fxCur+'</span><span class="eq">=</span><span class="cvo" id="cvFo">-</span></div><div class="chips" id="cvFq"><button class="fc rs" data-cvf="0">초기화</button>'+qk(ui.fxCur).map(v=>'<button class="fc" data-cvf="'+v+'">+'+(v>=10000?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR'))+'</button>').join('')+'</div></div></div><div class="note" style="margin-top:6px" id="cvR2"></div></div>';
-  const ci=CUR_INFO[ui.fxCur];if(ci)h+='<div class="card cinfo"><h3>💵 '+FX_NAME[ui.fxCur]+' '+ui.fxCur+' 화폐 종류</h3><div class="ci2"><div><b>지폐</b><span>'+ci.b+'</span></div><div><b>동전</b><span>'+ci.c+'</span></div></div><ul>'+ci.t.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="note">2026년 기준 일반 정보입니다. 신권 발행·수수료는 바뀔 수 있으니 출국 전 확인하세요.</div></div>';
+  const ci=CUR_INFO[ui.fxCur];if(ci)h+='<div class="card cinfo"><h3>💵 '+FX_NAME[ui.fxCur]+' '+ui.fxCur+' 화폐 종류</h3><div class="ci2"><div><b>지폐</b><div class="nrow">'+denList(ui.fxCur).map((v,i)=>noteSvg(v,i)).join('')+'</div><span>'+ci.b+'</span></div><div><b>동전</b><span>'+ci.c+'</span></div></div><ul>'+ci.t.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="note">2026년 기준 일반 정보입니다. 지폐 그림은 금액 구분용 아이콘이며 실제 지폐 색·도안과 다릅니다. 신권 발행·수수료는 바뀔 수 있으니 출국 전 확인하세요.</div></div>'+denomCard(ui.fxCur);
   h+='<div class="note">현재 환율: open.er-api.com(하루 1회 갱신 근사치) · 추이: Frankfurter(유럽중앙은행 고시). MOP 추이는 HKD 고정환율(100:103.2)로 환산, TWD·VND 추이 미제공. 장중 시세는 <a href="https://finance.naver.com/marketindex/" target="_blank" rel="noopener">네이버 환율</a>에서 확인하세요.</div>';
   return h;
 }
@@ -1374,7 +1410,7 @@ function render(){
   if(af){const x=document.querySelector('.kg[data-id="'+af.id+'"][data-f="'+af.f+'"]');if(x)x.focus({preventScroll:true})}
   const on=$('#nav > button.on');if(on&&!ui._w)on.scrollIntoView({inline:'nearest',block:'nearest'});
   if(ui.menu==='trip'&&s==='map'&&t&&ui.mapMode==='osm')mountMap(t);
-  if(ui.menu==='money'&&s==='rate')mountFx();
+  if(ui.menu==='money'&&s==='rate'){mountFx();mountDenom(ui.fxCur)}
   if(ui.menu==='money'&&s==='fx'&&t&&t.cur&&t.cur!=='KRW'){const el=$('#fxprepChart');fxSeries(t.cur,90).then(p=>{if(el)el.innerHTML=lineChart(p.map(x=>[x[0],x[1]*fxUnit(t.cur)]),640,180)}).catch(e=>{if(el)el.textContent='추이를 불러오지 못했습니다: '+(e.message||'')})}
   if(ui.menu==='plan'&&s==='docs'){const d=S.docs[ui.doc]||Object.values(S.docs).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];const f=$('#docv');if(f&&d&&d.html)f.srcdoc=d.html}
   renderTicker();setTop();saveCfg();
