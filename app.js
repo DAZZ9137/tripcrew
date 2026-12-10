@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.2', APP_BUILD='2026-12-10';
+const APP_VER='0.3.3', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -445,7 +445,7 @@ function overviewDays(t){
 }
 function viewTripOv(t){
   const b=budgetSum(t),st=tripStatus(t),todos=lst(t,'todos'),tdn=todos.filter(x=>x.done).length,pl=packList(t).filter(x=>x.st.inc),pkn=pl.filter(x=>x.st.packed).length,rs=lst(t,'res').filter(r=>r.status!=='취소');
-  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button></div></div>';
+  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="shareSheet">📤 HTML로 공유</button></div></div>';
   h+='<div class="cols c2"><div class="card"><h3>🗓️ 전체 일정 한눈에 <button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="sch">일정표</button></h3>'+overviewDays(t)+'</div><div>';
   h+='<div class="card"><div class="grid4"><div class="kv"><div class="k">최초 예산</div><div class="v">'+man(b.budget0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+man(b.budget)+'</div></div><div class="kv"><div class="k">지출+예약 예정</div><div class="v">'+man(b.spent+b.pending)+'</div></div><div class="kv"><div class="k">잔여</div><div class="v '+(b.left<0?'neg':'')+'">'+man(b.left)+'</div></div></div><div style="margin-top:10px">'+prog(b.spent+b.pending,b.budget,b.spent+b.pending>b.budget)+'</div></div>';
   h+='<div class="card"><h3>준비 현황</h3><div class="srow"><span>할 일</span><span>'+tdn+' / '+todos.length+'</span></div>'+prog(tdn,todos.length)+'<div class="srow" style="margin-top:8px"><span>준비물</span><span>'+pkn+' / '+pl.length+'</span></div>'+prog(pkn,pl.length)+'<div class="srow" style="margin-top:8px"><span>예약 완료</span><span>'+rs.filter(r=>r.status==='예약완료').length+' / '+rs.length+'</span></div>'+prog(rs.filter(r=>r.status==='예약완료').length,rs.length)+'</div></div></div><div style="height:12px"></div>';
@@ -1052,6 +1052,10 @@ const A={
   goDay(d){ui.day=d.v;ui.sub.trip='sch';render();window.scrollTo(0,0)},
   theme(){cfg.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme();saveCfg();render()},
   newTrip(){openSheet('새 여행 만들기','<div class="ntc"><button class="ntb ai" data-act="ntAI"><span>✨</span><b>AI로 계획 세우기 <em>추천</em></b><small>인원·기간·스타일 몇 가지만 고르면 여행 후보와 일정·예산·준비물까지 한 번에 만들어 줍니다. 정하지 않은 건 비워도 됩니다.</small></button><button class="ntb" data-act="ntManual"><span>✏️</span><b>직접 만들기</b><small>이미 여행지와 날짜를 정했다면 바로 입력하세요.</small></button></div>')},
+  shareSheet(){shareSheet()},
+  shareGo(d){const ids=[...document.querySelectorAll('.shck:checked')].map(x=>x.value);if(!ids.length)return toast('여행을 하나 이상 고르세요');const html=shareHtml(ids,$('#shMoney').checked),nm=(ids.length===1?S.trips[ids[0]].name:'여행계획'+ids.length+'개').replace(/[^0-9A-Za-z가-힣 _.-]/g,' ').trim()+' '+today()+'.html',file=new File([html],nm,{type:'text/html'});
+    const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('파일을 저장했습니다. 카톡·메일로 보내세요')};
+    if(d.v==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).then(()=>closeModal()).catch(e=>{if(e&&e.name!=='AbortError')dl()})}else{dl();closeModal()}},
   ntAI(){closeModal();ui.menu='plan';ui.sub.plan='ai';ui.aiStep=1;render();window.scrollTo(0,0)},ntManual(){closeModal();tripForm()},editTrip(){closeModal();tripForm(T())},
   day(d){ui.day=d.v;render()},eday(d){ui.eday=d.v;render()},
   plf(d){ui.plf=d.v;render()},pst(d){ui.pst=d.v;render()},pkf(d){ui.pkf=d.v;render()},
@@ -1172,16 +1176,58 @@ $('#docf').addEventListener('change',e=>{[...e.target.files].forEach(f=>{if(f.si
 
 /* ================= 설정 ================= */
 function parseFbCfg(txt){if(!txt)return null;try{const j=JSON.parse(txt);if(j&&j.apiKey)return j}catch(e){}const o={};const re=/([A-Za-z0-9_]+)\s*:\s*["']([^"']*)["']/g;let m;while((m=re.exec(txt)))o[m[1]]=m[2];return o.apiKey?o:null}
+/* ================= HTML로 공유 ================= */
+const PUB_URL=()=>new URL(IS_DALA?'../':'./',location.href).href.split('#')[0];
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function shareSheet(){
+  const ts=trips();if(!ts.length)return toast('공유할 여행이 없습니다');const cur=T();
+  openSheet('📤 HTML로 공유','<div class="note" style="margin-bottom:8px">선택한 여행을 <b>HTML 파일 하나</b>로 만듭니다. 받은 사람은 앱 설치 없이 열어 일정·예약·예산·준비물을 보고, 원하면 <b>내 여행크루로 가져오기</b>로 복사해 쓸 수 있습니다. 실시간으로 함께 고쳐지지는 않습니다.</div>'+
+    ts.map(t=>'<label class="shr"><input type="checkbox" class="shck" value="'+t.id+'"'+(cur&&t.id===cur.id?' checked':'')+'><i style="background:'+tColor(t)+'"></i><b>'+esc(t.name)+'</b><span class="note">'+(t.start?md(t.start)+' ~ '+md(t.end):'')+'</span></label>').join('')+
+    '<label class="shr"><input type="checkbox" id="shMoney" checked><span>예산·지출 금액 포함</span></label><div class="btns"><button class="btn" data-act="shareGo" data-v="share">공유하기</button><button class="btn ghost" data-act="shareGo" data-v="dl">파일 저장</button></div><div class="note">개인정보(연락처·예약번호 등)를 메모에 적어 두었다면 공유 전에 확인하세요.</div>');
+}
+function tripExport(t){const x=clean(t);delete x.sample;delete x.run;x.src='share';const pk=x.pk||{};const m={};Object.keys(pk).forEach(id=>{if(S.master&&S.master[id])m[id]=S.master[id]});return{trip:x,master:m}}
+function shareHtml(ids,money){
+  const ex=ids.map(id=>tripExport(S.trips[id])),payload={v:1,app:'tripcrew',at:today(),trips:ex.map(e=>e.trip),master:Object.assign({},...ex.map(e=>e.master))};
+  const enc=b64e(JSON.stringify(payload)),imp=enc.length<1500000?PUB_URL()+'#import='+enc:'';
+  const E=esc,W=v=>money?won(v):'',sec=(t,h)=>h?'<h3>'+t+'</h3>'+h:'';
+  const body=ids.map(id=>{const t=S.trips[id],b=budgetSum(t),days=[];
+    const plan=lst(t,'plan').sort((a,c)=>(a.date+(a.time||'')).localeCompare(c.date+(c.time||'')));plan.forEach(p=>{if(days.indexOf(p.date)<0)days.push(p.date)});
+    const res=lst(t,'res').filter(r=>r.status!=='취소').sort((a,c)=>(a.date||'').localeCompare(c.date||''));
+    const pls=lst(t,'places').sort((a,c)=>(+c.pri||0)-(+a.pri||0)),todos=lst(t,'todos'),pk=packList(t).filter(x=>x.st.inc);
+    const cats={};pk.forEach(x=>{(cats[x.i.cat]=cats[x.i.cat]||[]).push(x)});
+    return '<section style="--c:'+tColor(t)+'"><div class="hd"><small>'+E(t.dest||'')+(t.members?' · '+E(t.members):'')+'</small><h2>'+E(t.name)+'</h2><div>'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div>'+(t.why?'<p>'+E(t.why)+'</p>':'')+'</div>'+
+      sec('🗓️ 일정',days.map(d=>'<div class="day"><b>'+md(d)+'</b>'+plan.filter(p=>p.date===d).map(p=>'<div class="it"><span>'+E(p.time||'')+'</span><div>'+E(p.title)+(p.chk?'<em>✔ '+E(p.chk)+'</em>':'')+'</div>'+(money&&num(p.cost)?'<i>'+won(num(p.cost))+'</i>':'')+'</div>').join('')+'</div>').join(''))+
+      sec('🧾 예약',res.length?'<table>'+res.map(r=>'<tr><td>'+E(r.type)+'</td><td>'+E(r.title)+'<br><small>'+(r.date?md(r.date)+' '+E(r.time||''):'')+(r.memo?' · '+E(r.memo):'')+'</small></td><td class="st">'+E(r.status||'')+'</td>'+(money?'<td class="r">'+(num(r.cost)?(r.cur&&r.cur!=='KRW'?num(r.cost).toLocaleString('ko-KR')+' '+r.cur:won(num(r.cost))):'')+'</td>':'')+'</tr>').join('')+'</table>':'')+
+      (money?sec('💰 예산',(()=>{const bd=t.bud||{};const ks=Object.keys(bd).filter(k=>num(bd[k]));return '<table>'+ks.map(k=>'<tr><td>'+E(k)+'</td><td class="r">'+won(num(bd[k]))+'</td></tr>').join('')+'<tr class="tot"><td>합계</td><td class="r">'+won(b.budget)+'</td></tr>'+(b.spent?'<tr><td>지출</td><td class="r">'+won(b.spent)+'</td></tr>':'')+'</table>'})()):'')+
+      sec('📍 가볼곳',pls.length?'<ul>'+pls.map(p=>'<li><b>'+E(p.name)+'</b>'+(p.area?' <small>'+E(p.area)+'</small>':'')+(p.kids?'<br><small>'+E(p.kids)+'</small>':'')+'</li>').join('')+'</ul>':'')+
+      sec('✅ 할 일',todos.length?'<ul class="ck">'+todos.map(x=>'<li class="'+(x.done?'dn':'')+'">'+(x.done?'☑':'☐')+' '+E(x.title)+(x.due?' <small>'+md(x.due)+'</small>':'')+'</li>').join('')+'</ul>':'')+
+      sec('🎒 준비물',Object.keys(cats).length?Object.keys(cats).map(c=>'<div class="pk"><b>'+E(c)+'</b> '+cats[c].map(x=>'<span class="'+(x.st.packed?'dn':'')+'">'+E(x.i.name)+'</span>').join('')+'</div>').join(''):'')+
+    '</section>'}).join('');
+  const css='header svg{width:34px;height:34px;flex:none}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f3f5f7;color:#17212b;line-height:1.5}main{max-width:760px;margin:0 auto;padding:14px}header{display:flex;align-items:center;gap:8px;margin-bottom:12px}header b{font-size:18px}.imp{display:block;text-align:center;background:#0f766e;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;margin:0 0 14px}section{background:#fff;border-radius:14px;margin-bottom:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.hd{background:var(--c);color:#fff;padding:16px}.hd h2{margin:2px 0;font-size:22px}.hd p{margin:6px 0 0;font-size:13px;opacity:.9}h3{margin:0;padding:12px 16px 4px;font-size:15px;border-top:1px solid #e1e6ec}.day{padding:4px 16px 8px}.day>b{color:var(--c)}.it{display:flex;gap:10px;font-size:14px;padding:3px 0}.it span{width:44px;flex:none;color:#637184;font-variant-numeric:tabular-nums}.it div{flex:1}.it em{display:block;font-style:normal;font-size:12px;color:#c2410c}.it i{font-style:normal;color:#637184;font-size:12.5px}table{width:calc(100% - 32px);margin:4px 16px 10px;border-collapse:collapse;font-size:13.5px}td{padding:5px 4px;border-bottom:1px solid #eef1f4;vertical-align:top}td.r{text-align:right;white-space:nowrap}td.st{white-space:nowrap;font-size:12px;color:#637184}tr.tot td{font-weight:800}ul{margin:4px 0 10px;padding:0 16px 0 34px;font-size:14px}ul.ck{list-style:none;padding-left:16px}li{margin:3px 0}small{color:#637184}.dn{color:#9aa5b1;text-decoration:line-through}.pk{padding:2px 16px 6px;font-size:13.5px}.pk b{display:block;font-size:12.5px;color:#637184}.pk span{display:inline-block;background:#f3f5f7;border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0}footer{text-align:center;font-size:12px;color:#637184;padding:10px}@media print{.imp{display:none}body{background:#fff}section{box-shadow:none;border:1px solid #ddd;break-inside:avoid}}';
+  const title=ids.length===1?S.trips[ids[0]].name:'여행 계획 '+ids.length+'개';
+  return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' · 여행크루 J&amp;P</title><style>'+css+'</style></head><body><main><header>'+PLANE+'<b>'+E(title)+'</b></header>'+(imp?'<a class="imp" href="'+imp+'">📲 내 여행크루로 가져오기 (복사해서 수정)</a>':'')+body+'<footer>여행크루 J&amp;P에서 '+today()+'에 만든 공유본입니다 · 읽기 전용</footer></main></body></html>';
+}
+function importFromHash(){
+  const m=/^#import=(.+)$/.exec(location.hash);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+  let d;try{d=JSON.parse(b64d(m[1]))}catch(e){toast('공유 데이터를 읽지 못했습니다');return}
+  if(!d||!d.trips||!d.trips.length)return;
+  if(!confirm('공유받은 여행 '+d.trips.length+'개('+d.trips.map(t=>t.name).join(', ')+')를 내 여행크루에 복사할까요?\n이후 고친 내용은 보낸 사람과 공유되지 않습니다.'))return;
+  Object.keys(d.master||{}).forEach(id=>{if(!S.master||!S.master[id])put('master/'+id,d.master[id],true)});
+  let last=null;d.trips.forEach(t=>{const id=S.trips[t.id]?'t'+uid():t.id;t.id=id;t.src='share';delete t.sample;put('trips/'+id,t,true);last=id});
+  cfg.cur=last;saveCfg();toast('여행 '+d.trips.length+'개를 가져왔습니다');
+}
 function openSettings(){
   const t=T(),on=cfg.fb&&cfg.room;
   openSheet('설정',
-  (t?'<div class="set"><h4>현재 여행: '+esc(t.name)+'</h4><button class="btn ghost" data-act="editTrip">여행 정보 수정</button><button class="btn danger" data-act="delTrip">여행 삭제</button></div>':'')+
+  (t?'<div class="set"><h4>현재 여행: '+esc(t.name)+'</h4><button class="btn ghost" data-act="editTrip">여행 정보 수정</button><button class="btn ghost" data-act="shareSheet">📤 HTML로 공유</button><button class="btn danger" data-act="delTrip">여행 삭제</button></div>':'')+
   (IS_DALA?'':'<div class="set"><h4>샘플 데이터</h4><button class="btn ghost" data-act="loadSample">샘플 3개 여행 다시 넣기</button><button class="btn danger" data-act="delSample">샘플 삭제</button></div>')+
   '<div class="set"><h4>상단 티커</h4><button class="btn ghost" data-act="tickToggle">'+(cfg.tickOff?'티커 켜기':'티커 끄기')+'</button></div>'+
   '<div class="set"><h4>구글 지도</h4><div class="note">내 구글 지도(My Maps) 연동은 여행 → 지도·동선 탭의 ⚙️에서 여행별로 설정합니다.</div><input class="inp" id="gkey" value="'+esc(cfg.gkey||'')+'" placeholder="Google Maps Embed API 키 (선택)" autocomplete="off" style="margin-top:6px"><div class="btns"><button class="btn ghost" data-act="gkeySave">키 저장</button></div></div>'+
   '<div class="set"><h4>AI 장소 정리 (선택)</h4><div class="note">가볼곳의 "AI로 정리"는 Anthropic API(Claude)와 웹 검색을 직접 호출합니다. 키는 이 기기 브라우저에만 저장되며 사용량만큼 과금됩니다. 공용 기기에서는 넣지 마세요.</div><input class="inp" id="aiKey" value="'+esc(cfg.aiKey||'')+'" placeholder="sk-ant-…" autocomplete="off" style="margin-top:6px"><input class="inp" id="aiModel" value="'+esc(cfg.aiModel||'claude-sonnet-5-5')+'" placeholder="모델 ID" style="margin-top:6px"><div class="btns"><button class="btn ghost" data-act="aiSave">저장</button></div></div>'+
+  '<div class="set"><h4>여행 공유 (HTML 파일)</h4><div class="note">여행을 HTML 파일 하나로 만들어 카톡·메일로 보냅니다. 받은 사람은 바로 열어 보고, 원하면 자기 여행크루로 복사해 쓸 수 있습니다.</div><div class="btns"><button class="btn" data-act="shareSheet">📤 HTML로 공유</button></div></div>'+(IS_DALA?'':'<details class="adv"><summary>고급: 실시간 공유 (직접 Firebase 설정 필요)</summary>')+
   '<div class="set"><h4>부부 실시간 공유 <span class="chip '+(sync.state==='on'?'ok':sync.state==='err'?'bad':'gray')+'">'+(on?esc(sync.msg):'미설정')+'</span></h4><details'+(on?'':' open')+'><summary class="note" style="cursor:pointer;margin-bottom:6px">처음 설정하는 방법 (1회, 약 5분)</summary><ol><li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase 콘솔</a>에서 프로젝트 생성</li><li>빌드 → Realtime Database → 데이터베이스 만들기(잠금 모드)</li><li>규칙 탭에 아래를 붙여넣고 게시<pre>{"rules":{"rooms":{"$room":{".read":true,".write":true}}}}</pre></li><li>프로젝트 설정 → 내 앱 → 웹 앱 추가 → firebaseConfig를 아래에 붙여넣기</li><li>방 코드 생성 → 저장·연결 → 초대 링크를 배우자에게 전달</li></ol></details><div class="fld"><label>firebaseConfig</label><textarea id="fbcfg" class="inp" rows="4">'+(cfg.fb?esc(JSON.stringify(cfg.fb)):'')+'</textarea></div><div class="fld"><label>방 코드</label><input id="room" class="inp" value="'+esc(cfg.room||'')+'" autocomplete="off" autocapitalize="off"></div><button class="btn ghost" data-act="genRoom">방 코드 생성</button><button class="btn" data-act="syncSave">저장·연결</button>'+(on?'<button class="btn ghost" data-act="invite">초대 링크 복사</button><button class="btn danger" data-act="syncOff">연결 해제</button>':'')+'<div class="note">방 코드를 아는 사람은 누구나 데이터를 볼 수 있습니다.</div></div>'+
-  '<div class="set"><h4>백업</h4><button class="btn ghost" data-act="exportJson">JSON 내보내기</button><button class="btn ghost" data-act="importJson">JSON 가져오기</button></div><div class="note">TripCrew v'+APP_VER+' ('+APP_BUILD+')</div>');
+  (IS_DALA?'':'</details>')+'<div class="set"><h4>백업</h4><button class="btn ghost" data-act="exportJson">JSON 내보내기</button><button class="btn ghost" data-act="importJson">JSON 가져오기</button></div><div class="note">TripCrew v'+APP_VER+' ('+APP_BUILD+')</div>');
 }
 function applyMode(){document.documentElement.dataset.mode=cfg.mode==='J'?'J':'P'}
 function applyTheme(){applyMode();const th=cfg.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=th;document.querySelector('meta[name=theme-color]').content=th==='dark'?'#0d1216':'#0f766e'}
@@ -1265,5 +1311,7 @@ function connect(){
     S.prefs.dataVer=DATA_VER;S.meta.updated=Date.now();persist();saveCfg();
   }
   if(!S.meta.updated){S.meta.updated=Date.now();persist()}
+  importFromHash();
+  window.addEventListener('hashchange',()=>{if(/^#import=/.test(location.hash)){importFromHash();render()}});
   render();refreshData();connect();setInterval(refreshData,30*60e3);
 })();
