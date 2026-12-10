@@ -324,7 +324,7 @@ table.pm .sug{margin-left:2px}
  #nav .car.op{transform:rotate(90deg)}
  .navsub{margin-bottom:4px}.navlab{font-size:11px;color:var(--sub);padding:6px 10px 2px;border-top:1px dashed var(--line);margin-top:2px}.navsub button.on{color:var(--ac)!important;background:var(--ac2)!important;border-radius:8px;font-weight:800!important;box-shadow:inset 3px 0 0 var(--ac)}.navsub+.navtrips{margin-top:-2px}
  .navtrips i{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
- .tripbar.mob{display:none}
+ .tripbar.mob,.tbw.mob{display:none}
 }
 .tripbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 0 12px}
 .tripbar::-webkit-scrollbar{display:none}
@@ -441,5 +441,24 @@ html[data-theme=dark] .smpmini{background:#2b2108;color:#fde68a;border-color:#a1
 .row.tdy .tm{width:46px;flex:none;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums}.row.tdy.nx{background:var(--ac2);border-radius:10px}
 .stc{border-left:5px solid var(--tc);border-radius:0 12px 12px 0}
 @media(max-width:1023px){#nav > button{font-size:12.5px;padding-left:8px;padding-right:8px}}
-.tripbar .tedit{border-style:dashed!important;color:var(--sub)}
 .ter{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}.ter>i{width:10px;height:10px;border-radius:50%;flex:none}.ter .btn{padding:4px 9px}.ter .btn[disabled]{opacity:.3}
+.ovs{display:grid;grid-template-columns:repeat(4,1fr) repeat(3,1.2fr);gap:10px 16px;align-items:center}
+.ovm .srow{font-size:12.5px;margin-bottom:3px}
+@media(max-width:900px){.ovs{grid-template-columns:repeat(2,1fr)}.ovs .ovm{grid-column:span 2}}
+.tl{display:grid;grid-template-columns:repeat(var(--n),minmax(190px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.tlc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;scroll-snap-align:start;background:var(--bg)}
+.tlh{display:flex;align-items:baseline;gap:6px;padding:8px 10px;background:var(--dc);color:#fff;cursor:pointer}.tlh b{font-size:16px}.tlh span{font-size:12.5px;font-weight:700;opacity:.95}.tlh em{font-style:normal;font-size:11px;background:rgba(255,255,255,.25);border-radius:5px;padding:0 5px;margin-left:auto}
+.tlb{flex:1;padding:6px;display:flex;flex-direction:column;gap:4px;position:relative}
+.ev{display:grid;grid-template-columns:40px 20px 1fr;gap:4px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px;font-size:12.5px;cursor:pointer;line-height:1.35}
+.ev .et{font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums}.ev .ei{font-size:13px}.ev .en{min-width:0;word-break:keep-all}
+.ev small{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 4px}.ev small.ok{background:#dcfce7;color:#166534}.ev small.need{background:#fef3c7;color:#92400e}
+.ev.rs{border-left:3px solid #f59e0b}.ev.pk{border-color:#f59e0b;background:#fffbeb}.ev i{font-style:normal}
+html[data-theme=dark] .ev.pk{background:#2b2108}
+.tlf{padding:6px 10px;font-size:12px;color:var(--sub);border-top:1px dashed var(--line);background:var(--card)}
+@media(max-width:700px){.tl{grid-template-columns:repeat(var(--n),78%)}}
+.tbw{display:flex;align-items:flex-start;gap:8px;padding:0 0 12px}.tbw>.tripbar{flex:1;min-width:0;padding:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);padding-right:20px}
+.tedit{flex:none;display:flex;align-items:center;gap:5px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--sub);padding:6px 4px 6px 12px;font-size:13px;font-weight:700;cursor:pointer}.tedit span{width:28px;height:28px;border-radius:8px;background:var(--line);display:grid;place-items:center;font-size:14px}.tedit:hover{color:var(--tx)}
+@media(max-width:600px){.tedit b{display:none}.tedit{padding-left:8px}}
+.navedit{color:var(--sub)!important;font-size:12.5px!important;border-top:1px dashed var(--line)!important;border-radius:0!important;margin-top:4px}
+.tetab{display:flex;gap:6px;margin-bottom:10px}.tetab button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px;font-weight:700}.tetab button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.ter .tnm{border:0;background:transparent;padding:0;font:inherit;font-weight:800;text-align:left;cursor:pointer;color:var(--tx)}.ter .tnm:after{content:' ✎';font-weight:400;color:var(--sub);font-size:12px}
