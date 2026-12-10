@@ -320,6 +320,7 @@ table.pm .sug{margin-left:2px}
  .navtrips{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px 14px;padding-left:10px;border-left:2px solid var(--line)}
  .navtrips button{font-size:13px!important;padding:6px 10px!important;font-weight:600!important;display:flex;align-items:center;gap:6px;color:var(--sub)}
  .navtrips button.on{background:transparent!important;color:var(--tx)!important;font-weight:800!important}
+ .navsub{margin-bottom:4px}.navlab{font-size:11px;color:var(--sub);padding:6px 10px 2px;border-top:1px dashed var(--line);margin-top:2px}.navsub button.on{color:var(--ac)!important}.navsub+.navtrips{margin-top:-2px}
  .navtrips i{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
  .tripbar.mob{display:none}
 }
@@ -388,7 +389,7 @@ html[data-theme=dark] .sug{background:#3a2c0a;color:#fbbf24}
 <script>
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.2.14', APP_BUILD='2026-12-10';
+const APP_VER='0.2.15', APP_BUILD='2026-12-10';
 const DATA_VER=5;
 const LS='travelnote.data.v1', LSC='travelnote.cfg.v1', LSK='tripcrew.cache.v1';
 const PLANE='<svg viewBox="0 0 48 48"><defs><clipPath id="jpc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#jpc)"><rect width="48" height="48" fill="#0ea5e9"/><path d="M0 0H48L0 48Z" fill="#f97316"/><rect y="37.5" width="48" height="10.5" fill="#000" opacity=".2"/></g><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 8.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 8.5h8" stroke-width="1.8"/><rect x="6" y="14" width="5" height="5" rx="1.2" stroke-width="1.6"/><path d="M7.2 16.6l1.2 1.2 2.2-2.6" stroke-width="1.5"/><path d="M14 16.5h5" stroke-width="1.8"/><path d="M6.5 27c2.5-3 6-4.4 10-4" stroke-width="1.4" stroke-dasharray="1.5 2.2"/><path d="M29 32.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0" stroke-width="1.9"/></g><circle cx="38.5" cy="20" r="3.8" fill="#fff"/><g transform="translate(23.2 25.2) rotate(112) scale(.62) translate(-11.5 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g><text x="24" y="45.8" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.6" fill="#fff">TRIP</text></svg>';
@@ -1316,7 +1317,7 @@ function viewPrepEasy(){
 
 /* ================= 렌더 ================= */
 function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span></a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J"><small>꼼꼼</small>J<small>모드</small></button><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P"><small>간편</small>P<small>모드</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib" data-act="theme" aria-label="화면 모드" title="밝게/다크">'+(dark?'☀️':'🌙')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
-function navHtml(){const t=T();return MENUS.map(m=>'<button class="'+(ui.menu===m[0]?'on':'')+'" data-act="menu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+'</button>'+(m[0]==='trip'?'<div class="navtrips">'+trips().map(x=>'<button class="'+(t&&x.id===t.id&&TRIP_MENUS.indexOf(ui.menu)>=0?'on':'')+'" data-act="openTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>':'')).join('')}
+function navHtml(){const t=T();return MENUS.map(m=>'<button class="'+(ui.menu===m[0]?'on':'')+'" data-act="menu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+'</button>'+(ui.menu===m[0]&&SUBSF()[m[0]]&&SUBSF()[m[0]].length>1?'<div class="navtrips navsub">'+SUBSF()[m[0]].map(x=>'<button class="'+(sub()===x[0]?'on':'')+'" data-act="navSub" data-m="'+m[0]+'" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':'')+(m[0]==='trip'?'<div class="navtrips">'+(ui.menu==='trip'?'<div class="navlab">여행 선택</div>':'')+trips().map(x=>'<button class="'+(t&&x.id===t.id&&TRIP_MENUS.indexOf(ui.menu)>=0?'on':'')+'" data-act="openTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>':'')).join('')}
 function footHtml(){return '여행크루 J&amp;P <b>v'+APP_VER+'</b> ('+APP_BUILD+' 빌드) · '+(isJ()?'꼼꼼J모드':'간편P모드')+' · 데이터 최종 업데이트 <b>'+dtStr(S.meta.updated)+'</b> · '+esc(sync.msg)+'<br><span>환율 open.er-api·Frankfurter · 날씨 Open-Meteo · 지도 Google·OpenStreetMap · 뉴스 Google News</span>'}
 const FAB={trip:{sch:'plan',res:'res',place:'places'},money:{exp:'exp',save:'deps',fx:'fxb',quick:'exp'},pack:{todo:'todos'},home:{_:'event'},plan:{docs:'doc'}};
 function render(){
@@ -1355,6 +1356,7 @@ function render(){
 function geoPendingRun(t){const ps=lst(t,'pins').filter(p=>!hasLL(p));if(!ps.length)return;toast(ps.length+'개 핀 위치 검색 중…');let i=0,ok=0;const step=()=>{if(i>=ps.length){toast('위치 확인 '+ok+' / '+ps.length);render();return}const p=ps[i++];geocode(p.q||p.name).then(g=>{if(g[0]){ok++;put('trips/'+t.id+'/pins/'+p.id,Object.assign({},p,{lat:g[0].lat,lng:g[0].lng}),true)}}).catch(()=>{}).finally(()=>setTimeout(step,1100))};step()}
 const A={
   menu(d){ui.menu=d.v;render();window.scrollTo(0,0)},
+  navSub(d){ui.menu=d.m;ui.sub[d.m]=d.v;render();window.scrollTo(0,0)},
   sub(d){ui.sub[ui.menu]=d.v;render();window.scrollTo(0,0)},
   msub(d){ui.msub=d.v;render()},
   openTrip(d){cfg.cur=d.v;ui.menu='trip';ui.sub.trip=ui.sub.trip||'ov';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
