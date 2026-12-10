@@ -526,3 +526,10 @@ html[data-theme=dark] .stp span.d{background:#14532d;color:#dcfce7}
 .ci.b0{border-color:var(--ac);background:var(--ac2)}
 .fuelg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kv .v.sm{font-size:14px}
 .bbi.dup{opacity:.6}.bbi.dup b{text-decoration:line-through}.dupt{display:block;color:var(--sub);font-size:11px}.dupc{text-decoration:line-through;opacity:.6}
+/* v0.7.5 일정표: 일정·장소 칸 넓게, 체크 칩 줄바꿈 */
+table.dt td:nth-child(2){min-width:170px;width:38%}
+table.dt td:nth-child(5){min-width:120px}
+table.dt td .chip{white-space:normal;line-height:1.35;display:inline-block;max-width:100%;text-align:left}
+table.dt td:nth-child(2) .sub{word-break:keep-all;overflow-wrap:anywhere}
+@media(min-width:1024px){table.dt td:nth-child(2){width:42%;min-width:240px}}
+table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-space:nowrap}
