@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.7.2', APP_BUILD='2026-12-10';
+const APP_VER='0.7.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -613,6 +613,7 @@ function viewBud(t){
   let h=flowNote(0)+'<div class="card"><h3>① 예산 계획 <span class="note">최초 예산(계획 수립 단계)은 고정, 현재 예산은 예약·새 정보로 갱신</span></h3>'+tbl(['분류',['최초 예산','n gL'],['현재 예산','n'],['변동','n'],['예약 확정액','n gR'],''],rows.concat(['<tr class="tot"><td>합계</td><td class="n gL">'+fmt(s0)+'</td><td class="n">'+fmt(s)+'</td><td class="n '+(s-s0>0?'neg':'pos')+'">'+(s-s0>=0?'+':'')+fmt(s-s0)+'</td><td class="n gR">'+fmt(sr)+'</td><td></td></tr>']))+
    (ui.bud0Edit?'<div class="notebox" style="margin-top:8px">✏️ <b>최초 예산 직접 수정 중</b> — 왼쪽 칸의 금액을 고친 뒤 저장하세요. 현재 예산·지출·일정·메모는 바뀌지 않습니다.</div><div class="btns"><button class="btn" data-act="bud0Save">최초 예산 저장</button><button class="btn ghost" data-act="bud0Edit">취소</button></div>':'<div class="btns"><button class="btn" data-act="budSave">현재 예산 저장</button><button class="btn ghost" data-act="budApplyAll">예약 확정액 일괄 반영</button><button class="btn ghost" data-act="bud0Edit">✏️ 최초 예산 직접 수정</button><button class="btn ghost" data-act="bud0Set">↺ 현재 예산으로 최초 예산 다시 잡기</button></div>')+'<div class="note" style="margin-top:6px">'+(t.bud0at?'최초 예산 기준일 '+t.bud0at+(t.bud0src?' ('+esc(t.bud0src)+')':'')+' · ':'')+'예약 확정액은 예약 탭의 금액(취소 제외)을 분류별로 합산한 값입니다. 숙박·항공처럼 예약으로 확정되는 분류는 "예약액 적용"을 누르면 현재 예산이 그 금액으로 바뀝니다.</div></div>';
   h+='<div class="card"><h3>계획 수립에서 본 큰 틀</h3><div class="grid4"><div class="kv"><div class="k">최초 예산</div><div class="v">'+won(s0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+won(s)+'</div></div><div class="kv"><div class="k">1인당(현재)</div><div class="v">'+won(s/Math.max(1,members(t).length))+'</div></div><div class="kv"><div class="k">1박당(현재)</div><div class="v">'+won(s/Math.max(1,nDays(t)-1))+'</div></div></div>'+(t.miles?'<div class="note" style="margin-top:8px">🎫 '+esc(t.miles)+'</div>':'')+'</div>';
+  h+=fuelCard(t);
   h+=budBreak(t);
   return h;
 }
@@ -972,12 +973,26 @@ function routeDay(t,d){
   return{rows,tot,warn,miss,better,end:cur};
 }
 function routeCard(t,d){const r=routeDay(t,d);if(!r.rows.length)return'';
-  return '<div class="card rcard"><h3>🚗 동선 검토 <span class="note">'+md(d)+' · 이동 합계 약 '+r.tot+'분'+(r.end!=null?' · 예상 종료 '+toT(r.end):'')+'</span></h3>'+(r.warn.length?'<div class="notebox warn">'+r.warn.map(esc).join('<br>')+'</div>':'<div class="notebox ok">✅ 이날 동선은 무리가 없어 보입니다'+(r.miss?' (위치 미확인 '+r.miss+'곳 제외)':'')+'</div>')+
+  return '<div class="card rcard"><h3>🚗 동선 검토 <span class="note">'+md(d)+' · 이동 합계 약 '+r.tot+'분'+(function(){const km=r.rows.reduce((a,o)=>a+(o.leg&&o.leg.how==='차'?o.leg.km*1.35:0),0),c=carOf(),pr=num(c.price)||num(FUEL_P[c.fuel]);return km?' · 차 '+Math.round(km)+'km'+(num(c.eff)&&pr?' · ⛽ 약 '+won(Math.round(km/num(c.eff)*pr/100)*100):''):''})()+(r.end!=null?' · 예상 종료 '+toT(r.end):'')+'</span></h3>'+(r.warn.length?'<div class="notebox warn">'+r.warn.map(esc).join('<br>')+'</div>':'<div class="notebox ok">✅ 이날 동선은 무리가 없어 보입니다'+(r.miss?' (위치 미확인 '+r.miss+'곳 제외)':'')+'</div>')+
   '<div class="rlist">'+r.rows.map(o=>(o.leg?'<div class="rleg">↓ '+o.leg.how+' 약 '+o.leg.m+'분 · '+o.leg.km.toFixed(1)+'km</div>':'')+'<div class="rit'+(o.late?' late':'')+'"><span class="rt">'+(o.x.time||'--:--')+'</span><span class="ra">예상 '+toT(o.arr)+'</span><b>'+esc(o.x.title)+'</b>'+(o.x.c?'':' <span class="chip warn">위치 미확인</span>')+'</div>').join('')+'</div>'+
   (r.better?'<div class="notebox" style="margin-top:8px">💡 순서를 <b>'+r.better.order.map(x=>esc(x.title)).join(' → ')+'</b>로 바꾸면 이동이 약 '+r.better.save+'분 줄어듭니다. <button class="btn sm" data-act="routeReorder" data-v="'+d+'">이 순서로 시간 다시 배치</button></div>':'')+
   (r.miss?'<div class="note" style="margin-top:6px">위치를 모르는 일정은 이동 시간을 계산하지 못했습니다. 지도 › "위치 미확인 핀 자동 검색"으로 핀 위치를 찾으면 정확해집니다.</div>':'')+'</div>'}
 function routeSummary(t){const ds=tripDays(t);if(!ds.length)return'';const rs=ds.map(d=>({d,r:routeDay(t,d)})).filter(o=>o.r.rows.length);if(!rs.length)return'';
   return '<div class="rsum">'+rs.map((o,i)=>'<button class="rsb'+(o.r.warn.length?' w':'')+'" data-act="goDay" data-v="'+o.d+'"><b>'+md(o.d)+'</b><span>🚗 '+o.r.tot+'분</span>'+(o.r.warn.length?'<em>⚠ '+o.r.warn.length+'</em>':'<em class="ok">✓</em>')+'</button>').join('')+'</div>'}
+
+/* ---- 주유비 ---- */
+const FUEL_P={'휘발유':1850,'하이브리드(휘발유)':1850,'경유':1840,'LPG':'','전기':''};
+const FUEL_NOTE='기본 유가는 2026년 12월 첫째 주 오피넷 전국 평균(휘발유 1,853원·경유 1,841원)을 반올림한 값입니다. 주유할 곳 가격으로 고쳐 쓰세요.';
+const carOf=()=>Object.assign({name:'',fuel:'휘발유',eff:'',price:''},(S.prefs||{}).car||{});
+function driveKm(t){let km=0;tripDays(t).forEach(d=>{const r=routeDay(t,d);r.rows.forEach(o=>{if(o.leg&&o.leg.how==='차')km+=o.leg.km*1.35})});return km}
+function fuelCalc(t){const c=carOf(),dv=t.drive||{},eff=num(c.eff),pr=num(c.price)||num(FUEL_P[c.fuel]),local=Math.round(driveKm(t)),round=num(dv.roundKm),km=local+round,ev=c.fuel==='전기';
+  const qty=eff?km/eff:0,cost=Math.round(qty*pr/100)*100,toll=num(dv.toll);return{c,eff,pr,local,round,km,qty,cost,toll,total:cost+toll,ev,ok:!!(eff&&pr)}}
+function fuelCard(t){const f=fuelCalc(t),c=f.c,bt=num((t.bud||{})['교통']);
+  return '<div class="card"><h3>⛽ 주유비 계산 <span class="note">차량 연비 × 이동 거리 · 추정치</span></h3>'+
+  '<div class="fuelg"><div class="kv"><div class="k">차량</div><div class="v sm">'+(c.name?esc(c.name)+' · ':'')+esc(c.fuel)+(f.eff?' · '+f.eff+(f.ev?'km/kWh':'km/L'):' · 연비 미입력')+'</div></div><div class="kv"><div class="k">'+(f.ev?'전기 요금':'유가')+'</div><div class="v sm">'+(f.pr?fmt(f.pr)+(f.ev?'원/kWh':'원/L'):'미입력')+'</div></div><div class="kv"><div class="k">이동 거리</div><div class="v sm">'+fmt(f.km)+'km <small class="krw">왕복 '+fmt(f.round)+' + 현지 '+fmt(f.local)+'</small></div></div><div class="kv"><div class="k">예상 '+(f.ev?'충전비':'주유비')+(f.toll?' + 통행료':'')+'</div><div class="v">'+(f.ok?won(f.total):'-')+'</div></div></div>'+
+  (f.ok?'<div class="note" style="margin-top:6px">'+fmt(f.km)+'km ÷ '+f.eff+' = 약 '+f.qty.toFixed(1)+(f.ev?'kWh':'L')+' × '+fmt(f.pr)+'원 = '+won(f.cost)+(f.toll?' · 통행료 '+won(f.toll):'')+'</div>':'<div class="notebox warn" style="margin-top:6px">차량 연비'+(f.pr?'':'와 유가')+'를 넣으면 계산됩니다.</div>')+
+  '<div class="btns"><button class="btn ghost sm" data-act="carEdit">🚗 차량·연비·유가</button><button class="btn ghost sm" data-act="driveEdit">🛣️ 왕복 거리·통행료</button>'+(f.ok?'<button class="btn sm" data-act="fuelToBud">교통 예산에 반영'+(bt?' (지금 '+won(bt)+')':'')+'</button>':'')+'</div>'+
+  '<div class="note" style="margin-top:6px">현지 이동은 일정의 위치(좌표)로 계산한 차량 구간 합계에 도로 보정(×1.35)을 곱한 값입니다. 집↔여행지 왕복 거리는 네이버·카카오 길찾기 거리를 넣어 주세요. '+FUEL_NOTE+'</div></div>'}
 
 /* ---- 단계 확정 ---- */
 const planHash=t=>{const a=lst(t,'plan').map(p=>(p.date||'')+(p.time||'')+(p.title||'')).sort().join('|');let h=0;for(let i=0;i<a.length;i++)h=(h*31+a.charCodeAt(i))|0;return String(h)};
@@ -1397,6 +1412,11 @@ const A={
   bud0Set(){const t=T(),b={};const ins=document.querySelectorAll('[data-bud]');if(ins.length)ins.forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud]=v});else Object.assign(b,t.bud||{});
     if(!Object.keys(b).length)return toast('현재 예산이 비어 있습니다');if(!confirm('최초 예산을 지금 화면의 현재 예산('+won(budTot(b))+')으로 다시 잡을까요?\n현재 예산도 이 값으로 저장되며, 지출·일정·메모는 그대로입니다.'))return;
     put('trips/'+t.id+'/bud',b,true);put('trips/'+t.id+'/bud0',Object.assign({},b),true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','현재 예산으로 다시 잡음',true);render();toast('최초 예산을 '+won(budTot(b))+'으로 다시 잡았습니다')},
+  carEdit(){const c=carOf();openForm({title:'🚗 차량·연비·유가',v:c,top:'<div class="note">가족 차량 정보는 모든 여행에 함께 쓰입니다. '+FUEL_NOTE+'</div>',fields:[{k:'name',label:'차량 이름 (선택)',ph:'예: 카니발 9인승'},{k:'fuel',label:'연료',type:'select',opts:Object.keys(FUEL_P)},{k:'eff',label:'연비 (km/L, 전기차는 km/kWh)',type:'number',ph:'예: 10.5'},{k:'price',label:'유가 (원/L, 전기차는 원/kWh) — 비우면 기본값',type:'number',ph:'휘발유 1850 · 경유 1840'}],
+    onSave:r=>{put('prefs/car',{name:r.name||'',fuel:r.fuel||'휘발유',eff:num(r.eff)||'',price:num(r.price)||''})}})},
+  driveEdit(){const t=T(),dv=t.drive||{};openForm({title:'🛣️ 집↔여행지 왕복 거리·통행료',v:dv,top:'<div class="note">네이버·카카오 지도 길찾기의 편도 거리 × 2를 넣으세요.</div><div class="btns" style="margin:4px 0"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://map.naver.com/p/directions/-/-/-/car">네이버 길찾기</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://map.kakao.com/">카카오 길찾기</a></div>',fields:[{k:'roundKm',label:'왕복 거리 (km)',type:'number',ph:'예: 130'},{k:'toll',label:'통행료·주차비 합계 (원, 선택)',type:'number',ph:'예: 12000'}],
+    onSave:r=>{put('trips/'+t.id+'/drive',{roundKm:num(r.roundKm)||'',toll:num(r.toll)||''})}})},
+  fuelToBud(){const t=T(),f=fuelCalc(t),cur=num((t.bud||{})['교통']);if(!confirm('현재 교통 예산을 '+won(cur)+' → '+won(f.total)+'(주유비'+(f.toll?'+통행료':'')+')으로 바꿀까요?\n최초 예산과 지출은 그대로입니다.'))return;put('trips/'+t.id+'/bud/교통',f.total);toast('교통 예산을 '+won(f.total)+'으로 바꿨습니다')},
   bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
   bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
     put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
