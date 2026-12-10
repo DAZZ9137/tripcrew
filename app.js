@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.3.9', APP_BUILD='2026-12-10';
+const APP_VER='0.3.10', APP_BUILD='2026-12-10';
 const DATA_VER=6;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -354,13 +354,13 @@ const FORMS={todos:todoForm,places:placeForm,res:resForm,plan:planForm,exp:expFo
 function tripForm(t){
   const isNew=!t;t=t||{};
   openForm({title:isNew?'새 여행':'여행 정보',v:Object.assign({members:'',cur:'KRW'},t),
-    fields:[{k:'name',label:'여행 이름',req:1},{k:'dest',label:'여행지'},{k:'start',label:'출발일',type:'date'},{k:'end',label:'귀국일',type:'date'},{k:'cur',label:'현지 통화',type:'select',opts:CURS},{k:'rate',label:'기본 환율 (비우면 실시간 환율)',type:'number'},{k:'members',label:'구성원(쉼표로 구분)'},{k:'miles',label:'마일리지 사용 메모'},{k:'wxnote',label:'날씨·시기 메모'},{k:'newsq',label:'뉴스 키워드(비우면 자동)'},{k:'lat',label:'위도(비우면 여행지로 자동 검색)',type:'number'},{k:'lng',label:'경도',type:'number'}],
+    fields:[{k:'name',label:'여행 이름',req:1},{k:'dest',label:'여행지 (날씨·지도는 여기로 자동 검색)'},{k:'start',label:'출발일',type:'date'},{k:'end',label:'귀국일',type:'date'},{k:'cur',label:'현지 통화',type:'select',opts:CURS},{k:'members',label:'함께 가는 사람 (선택, 쉼표로 구분)'}].concat(isJ()?[{k:'rate',label:'기본 환율 (선택, 비우면 실시간)',type:'number'},{k:'miles',label:'항공·마일리지 메모 (선택)'},{k:'wxnote',label:'날씨·시기 메모 (선택)'},{k:'newsq',label:'뉴스 키워드 (선택, 비우면 자동)'}]:[]),
     validate:r=>(r.start&&r.end&&r.end<r.start)?'귀국일이 출발일보다 빠릅니다':'',
     onSave:async r=>{
       let id=t.id;r.scope=(!r.cur||r.cur==='KRW')?'국내':'해외';
       if(isNew){id=uid();cfg.cur=id;saveCfg();put('trips/'+id,Object.assign({id,ts:Date.now(),color:TRIP_COLORS[trips().length%TRIP_COLORS.length]},r))}
       else{Object.keys(r).forEach(k=>put('trips/'+id+'/'+k,r[k],true));render()}
-      if(!r.lat&&r.dest){try{const g=await geocode(r.dest);if(g[0]){put('trips/'+id+'/lat',g[0].lat,true);put('trips/'+id+'/lng',g[0].lng);refreshData()}}catch(e){}}
+      if(r.dest&&(isNew||!t.lat||r.dest!==t.dest)){try{const g=await geocode(r.dest);if(g[0]){put('trips/'+id+'/lat',g[0].lat,true);put('trips/'+id+'/lng',g[0].lng);refreshData()}}catch(e){}}
     }});
 }
 
