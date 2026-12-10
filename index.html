@@ -206,6 +206,14 @@ footer b{color:var(--tx)}
 .rk{font-weight:800;color:var(--ac);text-align:center}
 
 /* v2.1 */
+.mrec{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
+.mc.now{border:2px solid var(--ac);background:linear-gradient(180deg,var(--ac2),var(--card) 60%)}
+.mc .mh{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:var(--ac)}
+.mp2{display:flex;flex-direction:column;padding:7px 10px;border-radius:10px;background:var(--bg)}
+.mp2 b{font-size:15px}.mp2 span{font-size:12.5px;color:var(--sub)}
+.mc .mw{margin-top:auto;font-size:11.5px;color:var(--sub);opacity:.8;padding-top:4px;border-top:1px dashed var(--line)}
+
 .navtrips{display:none}
 @media(min-width:1024px){
  .navtrips{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px 14px;padding-left:10px;border-left:2px solid var(--line)}
@@ -986,7 +994,10 @@ document.addEventListener('keydown',e=>{
 function focusAdd(sel){setTimeout(()=>{const x=document.querySelector(sel);if(x)x.focus()},30)}
 
 /* ---- 계획 수립 ---- */
-function viewMonth(){const cm=new Date().getMonth()+1;return '<div class="notebox">일반적인 기후·시즌 경향을 정리한 참고표입니다. 해마다 날씨·요금이 다르므로 확정 전 예보와 항공 가격을 확인하세요.</div>'+tbl(['월','추천 여행지 (이유)','주의'],MONTHREC.map(r=>'<tr'+(r[0]===cm?' style="background:var(--ac2)"':'')+'><td class="rk">'+r[0]+'월</td><td>'+r[1].map(p=>'<div><b>'+p[0]+'</b> <span class="note">'+p[1]+'</span></div>').join('')+'</td><td class="note">'+r[2]+'</td></tr>'))}
+function viewMonth(){
+  const cm=new Date().getMonth()+1,SEA={12:'❄️',1:'❄️',2:'❄️',3:'🌸',4:'🌸',5:'🌸',6:'☀️',7:'☀️',8:'☀️',9:'🍁',10:'🍁',11:'🍁'};
+  return '<div class="note" style="margin-bottom:10px">일반적인 기후·시즌 경향 기준 참고표입니다. 확정 전 예보와 항공 가격을 확인하세요.</div><div class="mrec">'+MONTHREC.map(r=>'<div class="mc'+(r[0]===cm?' now':'')+'"><div class="mh"><b>'+SEA[r[0]]+' '+r[0]+'월</b>'+(r[0]===cm?'<span class="chip">이번 달</span>':'')+'</div>'+r[1].map(p=>'<div class="mp2"><b>'+p[0]+'</b><span>'+p[1]+'</span></div>').join('')+'<div class="mw">⚠ '+r[2]+'</div></div>').join('')+'</div>';
+}
 function viewTripsCmp(){
   const ts=trips();if(!ts.length)return noTrip();
   const rows=[['여행지',t=>esc(t.dest||'')],['일정',t=>t.start?md(t.start)+' ~ '+md(t.end):'-'],['기간',t=>t.start?(nDays(t)-1)+'박 '+nDays(t)+'일':'-'],['D-day',t=>tripStatus(t).txt],['쉬는 날',t=>{if(!t.start)return'-';const h=tripDays(t).filter(d=>HOL[d]||[0,6].indexOf(parseD(d).getDay())>=0).length;return h+'일 · 연차 '+Math.max(0,nDays(t)-h)+'일'}],['최초 예산',t=>won(budgetSum(t).budget0)],['현재 예산',t=>won(budgetSum(t).budget)],['1인당',t=>won(budgetSum(t).budget/Math.max(1,members(t).length))],['마일리지',t=>esc(t.miles||'-')],['날씨·시기',t=>esc(t.wxnote||'-')],['예약 필요',t=>lst(t,'res').filter(r=>r.status==='예약필요').length+'건']];
