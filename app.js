@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.9', APP_BUILD='2026-12-10';
+const APP_VER='0.11.0', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -740,10 +740,17 @@ function msItems(t){const seen={},out=[],add=(name,q,date,time,src)=>{const nm=m
 function msLinks(t,it){const dom=isDom(t),m=isMob(),q=encodeURIComponent(dom&&t.dest&&it.q.indexOf(t.dest)<0&&it.q===it.name?it.q+' '+String(t.dest).replace(/[·()]/g,' '):it.q);
   return dom?[['k','🟡 카카오맵',m?'kakaomap://search?q='+q:'https://map.kakao.com/?q='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]
     :[['g','🔵 구글 지도','https://www.google.com/maps/search/?api=1&query='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]}
+const PK_RULES='아래 [장소 목록]의 장소들을 네이버 지도·카카오맵 즐겨찾기에 담을 수 있도록 정리해줘.\n\n규칙:\n1. 출력은 {"places":[...]} 형태의 JSON 하나만. 설명 문장은 쓰지 말 것.\n2. 각 항목의 필드: name(지도에 검색될 정식 명칭), address(도로명 주소), lat, lng(소수점 6자리), category(관광지/식당/카페/실내체험/숙소 중 하나), memo(한 줄 특징)\n3. 확인되지 않은 값은 지어내지 말고 null 또는 빈 문자열로 둘 것.\n4. 같은 장소가 여러 이름으로 중복되면 하나로 합칠 것.\n5. 지도 검색이 안 될 이름은 \'지역 + 상호\' 형태로 보정할 것.\n6. 폐업·휴무·공사 여부가 확인되면 memo에 표시할 것.\n\n[장소 목록]\n';
+function pkInfo(t,x){const nk=_nk(x.name),hit=o=>o&&(_nk(o.name||o.title||'')===nk||_nk(o.q||o.place||'')===nk||_nk(msName(o.name||o.title||''))===nk);
+  const pl=lst(t,'places').find(hit),pn=lst(t,'pins').find(p=>hit(p)&&hasLL(p)),pp=lst(t,'plan').find(p=>hit(p)&&hasLL(p)),c=(pl&&hasLL(pl)&&pl)||pn||pp||null,ty=(pl&&pl.type)||'';
+  const cat=x.src==='숙소'||ty==='숙소'?'숙소':ty==='식당·카페'?(/카페|커피|베이커리|빵/.test(x.name)?'카페':'식당'):/놀이|체험|물놀이/.test(ty)?'실내체험':/식당|막국수|설렁탕|국밥|순대|닭갈비|돌솥|식당|맛집/.test(x.name)?'식당':/카페|커피/.test(x.name)?'카페':'관광지';
+  return{addr:(pl&&pl.addr)||(c&&c.addr)||'',lat:c?(+c.lat).toFixed(6):'',lng:c?(+c.lng).toFixed(6):'',cat,memo:(pl&&(pl.memo||pl.tip))||''}}
+function pkText(t){const its=msItems(t);return PK_RULES+'(여행: '+(t.name||'')+(t.dest?' / 지역: '+t.dest:'')+' — 즐겨찾기 폴더 이름은 "'+(t.name||'여행')+'"로 해 줘)\n'+its.map((x,i)=>{const f=pkInfo(t,x);return (i+1)+'. '+x.name+[f.addr&&'주소: '+f.addr,f.lat&&'좌표: '+f.lat+','+f.lng,'분류(추정): '+f.cat,x.also.length&&'관련 일정: '+x.also.join(', '),x.date&&'방문: '+md(x.date)+(x.time?' '+x.time:'')].filter(Boolean).map(v=>' | '+v).join('')}).join('\n')}
 function viewMapSave(t){const its=msItems(t),sv=t.mapSave||{},dom=isDom(t),apps=dom?['k','n']:['g','n'],an={k:'카카오',n:'네이버',g:'구글'},app=ui.msApp||apps[0],done=its.filter(x=>(sv[x.k]||{})[app]).length;
   let h='<div class="card"><h3>⭐ 지도 앱에 저장하기 <span class="note">'+esc(t.name)+' · '+its.length+'곳</span></h3>'+
     '<div class="chips" style="margin-bottom:8px">'+apps.map(a=>'<button class="fc '+(app===a?'on':'')+'" data-act="msApp" data-v="'+a+'">'+an[a]+' 저장 현황 '+its.filter(x=>(sv[x.k]||{})[a]).length+'/'+its.length+'</button>').join('')+(done<its.length?'<button class="fc" data-act="msNext">▶ 다음 장소 열기</button>':'')+'</div>'+
-    '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">처음 쓰는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
+    '<div class="notebox" style="margin-bottom:8px;font-size:12.5px"><b>🥒 피클 AI로 한 번에 저장</b> — 규칙과 장소 목록(주소·좌표·분류 포함)을 복사해 피클 AI에 붙여넣으면 네이버·카카오 즐겨찾기에 한꺼번에 담아 줍니다.<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="pkCopy">📋 피클 AI용 목록 복사 ('+its.length+'곳)</button><button class="btn ghost sm" data-act="pkView">내용 미리보기</button></div>'+(ui.pkView?'<pre class="mono" style="white-space:pre-wrap;max-height:240px;overflow:auto;font-size:11.5px;margin-top:6px">'+esc(pkText(t))+'</pre>':'')+'</div>'+
+    '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">하나씩 직접 저장하는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
     (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.also.length?'일정: '+x.also.join(', '):''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="_blank" rel="noopener" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
   return h}
 function viewMap(t){
@@ -1729,6 +1736,7 @@ const A={
   msub(d){ui.msub=d.v;render()},
   openTrip(d){cfg.cur=d.v;const st=tripStage(S.trips[d.v]||{})[1];ui.menu=st==='on'?'go':st==='post'?'review':st==='prep'?'prep':'plan';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
   goMyCmp(){ui.menu='review';ui.sub.review='mycmp';render();window.scrollTo(0,0)},
+  pkCopy(){const t=T();copyText(pkText(t));toast('피클 AI용 목록을 복사했습니다 · 피클 AI 대화창에 붙여넣으세요')},pkView(){ui.pkView=!ui.pkView;render()},
   msApp(d){ui.msApp=d.v;render()},
   msTgl(d){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),cur=((t.mapSave||{})[d.v]||{})[app];put('trips/'+t.id+'/mapSave/'+d.v+'/'+app,cur?null:1)},
   msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'_blank')},
