@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.6', APP_BUILD='2026-12-10';
+const APP_VER='0.9.7', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -550,11 +550,32 @@ const seKey=id=>KP+'se_'+id,seOn=t=>!!(ui.se&&t&&ui.se.tid===t.id);
 const seClone=o=>JSON.parse(JSON.stringify(o||{}));
 function seKeep(){if(!ui.se)return;try{localStorage.setItem(seKey(ui.se.tid),JSON.stringify(ui.se))}catch(e){}}
 function seDrop(id){try{localStorage.removeItem(seKey(id))}catch(e){}}
-function seView(t){return seOn(t)?Object.assign({},t,{plan:ui.se.plan}):t}
+function seView(t){return seOn(t)?Object.assign({},t,{plan:ui.se.plan},ui.se.start?{start:ui.se.start,end:ui.se.end}:{}):t}
+/* 날짜·기간 편집(초안): 날짜 재배치 함수 f(원래 날짜→새 날짜, null=삭제)를 일정 초안에 바로 적용하고, 지도 핀·예약은 '적용' 때 같은 규칙으로 반영 */
+function seRemap(t,f,ns,ne,msg){const se=ui.se;se.map=se.map||{};const keys=new Set([...tripDays(seView(t)),...lst(t,'plan').map(x=>x.date),...lst(t,'pins').map(x=>x.day),...lst(t,'res').flatMap(x=>[x.date,x.end])].filter(Boolean));
+  keys.forEach(k=>{if(!(k in se.map))se.map[k]=k});Object.keys(se.map).forEach(k=>{if(se.map[k]!=null)se.map[k]=f(se.map[k])});
+  Object.values(se.plan).forEach(p=>{if(!p.date)return;const n=f(p.date);if(n==null)delete se.plan[p.id];else p.date=n});
+  se.start=ns;se.end=ne;if(ui.day){const n=f(ui.day);ui.day=n||ns}if(msg)toast(msg);seMark()}
+const seRange=t=>{const v=seView(t);return [v.start,v.end]};
+function seShift(t,n){const [s,e]=seRange(t);seRemap(t,d=>addDays(d,n),addDays(s,n),addDays(e,n),'전체 일정을 '+Math.abs(n)+'일 '+(n<0?'앞당겼습니다':'미뤘습니다'))}
+function seDatesView(t){const v=seView(t),days=tripDays(v),se=ui.se,cnt=d=>Object.values(se.plan).filter(p=>p.date===d).length;
+  const moved=se.map?Object.keys(se.map).filter(k=>se.map[k]!==k):[];
+  const rs=lst(t,'res').filter(r=>r.date&&se.map&&se.map[r.date]!==undefined&&se.map[r.date]!==r.date);
+  let h='<div class="sdtop"><b>'+md(v.start)+' ~ '+md(v.end)+'</b> <span class="note">'+days.length+'일'+(v.start!==t.start||v.end!==t.end?' (원래 '+md(t.start)+' ~ '+md(t.end)+')':'')+'</span></div>';
+  h+='<div class="btns" style="gap:6px;margin:6px 0"><button class="btn ghost sm" data-act="sdShift" data-v="-1">◀ 전체 하루 앞당기기</button><button class="btn ghost sm" data-act="sdShift" data-v="1">전체 하루 미루기 ▶</button><label class="note" style="display:inline-flex;gap:4px;align-items:center">시작일 지정 <input type="date" id="sdStart" value="'+v.start+'" style="width:auto;padding:3px 6px"></label><button class="btn ghost sm" data-act="sdStart">이동</button></div>';
+  h+='<div class="btns" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm" data-act="sdEdge" data-v="-1">＋ 앞에 빈 날 ('+md(addDays(v.start,-1))+')</button><button class="btn ghost sm" data-act="sdEdge" data-v="1">＋ 뒤에 빈 날 ('+md(addDays(v.end,1))+')</button></div>';
+  h+=days.map((d,i)=>'<div class="sdrow"><span class="mpn" style="background:'+DAY_COLORS[i%8]+'">D'+(i+1)+'</span><b style="min-width:76px">'+md(d)+'</b><span class="note grow">일정 '+cnt(d)+'개</span>'+
+    (i>0?'<button class="ib sm" data-act="sdSwap" data-v="'+d+'" title="앞 날짜와 일정 맞바꾸기">↑</button>':'')+(i<days.length-1?'<button class="ib sm" data-act="sdSwap" data-v="'+days[i+1]+'" title="뒤 날짜와 일정 맞바꾸기">↓</button>':'')+
+    (i<days.length-1?'<button class="btn ghost sm" data-act="sdIns" data-v="'+d+'" title="이 날 뒤에 빈 날을 넣고 이후 일정을 하루씩 미룸">＋ 뒤에 빈 날</button>':'')+(days.length>1?'<button class="btn ghost sm" data-act="sdDel" data-v="'+d+'">이 날 삭제</button>':'')+'</div>').join('');
+  h+='<label class="chk" style="margin-top:10px"><input type="checkbox" data-act="sdRes"'+(se.resMove?' checked':'')+'> 예약 날짜도 함께 옮기기 (앱에 적힌 날짜를 바꾸고, 업체 변경 요청 할 일을 만듭니다)</label>';
+  if(rs.length)h+='<div class="notebox warn" style="margin-top:6px;font-size:12.5px">📌 날짜가 바뀌는 예약 '+rs.length+'건: '+rs.map(r=>esc(r.title)+' '+md(r.date)+'→'+(se.map[r.date]?md(se.map[r.date]):'삭제된 날')).join(', ')+'<br>'+(se.resMove?'적용하면 예약 날짜를 바꾸고, 업체에 날짜 변경을 요청하라는 할 일을 준비 단계에 만듭니다.':'예약 날짜는 그대로 두고, "예약 날짜 확인" 할 일을 준비 단계에 만듭니다.')+'</div>';
+  if(moved.length)h+='<div class="note" style="margin-top:6px">적용하면 일정·지도 핀·여행 기간'+(se.resMove?'·예약':'')+'에 함께 반영됩니다. 삭제한 날의 일정은 "빠진 일정"으로 보관됩니다.</div>';
+  return h}
+
 function seStart(t){let loc=null;try{loc=JSON.parse(localStorage.getItem(seKey(t.id))||'null')}catch(e){}const sh=t.planDraft;
   if(loc&&loc.dirty&&loc.plan){ui.se=loc;toast('이 기기에 남아 있던 편집본을 이어서 엽니다')}
-  else if(sh&&sh.plan&&confirm('임시저장된 편집본이 있습니다('+new Date(sh.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+').\n이어서 편집할까요?\n[취소]를 누르면 현재 일정으로 새로 시작합니다.'))ui.se={tid:t.id,plan:seClone(sh.plan),dirty:false,savedAt:sh.at};
-  else ui.se={tid:t.id,plan:seClone(t.plan),dirty:false};
+  else if(sh&&sh.plan&&confirm('임시저장된 편집본이 있습니다('+new Date(sh.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+').\n이어서 편집할까요?\n[취소]를 누르면 현재 일정으로 새로 시작합니다.'))ui.se={tid:t.id,plan:seClone(sh.plan),dirty:false,savedAt:sh.at,start:sh.start||t.start,end:sh.end||t.end,map:sh.map||{},resMove:!!sh.resMove};
+  else ui.se={tid:t.id,plan:seClone(t.plan),dirty:false,start:t.start,end:t.end,map:{}};
   ui.sePick=null;seKeep();render()}
 function seMark(){ui.se.dirty=true;seKeep();render()}
 function seSet(obj){const id=obj.id||uid();ui.se.plan[id]=Object.assign({},obj,{id,ts:obj.ts||Date.now()});seMark()}
@@ -565,7 +586,7 @@ function seInsert(t,src,i){const tv=seView(t);if(src.startsWith('it:')&&i!=null)
   if(src.startsWith('pl:')){const x=(t.places||{})[src.slice(3)];if(!x)return;seSet({title:x.name,date:ui.day,time:tm,place:x.q||((x.area?x.area+' ':'')+x.name),cat:x.type==='식당·카페'?'식비':'입장·체험',memo:[x.fee&&'요금: '+x.fee,x.hours&&'운영: '+x.hours].filter(Boolean).join(' / '),url:x.url||'',from:'place:'+x.id});toast('"'+x.name+'"을(를) '+tm+'에 넣었습니다')}
   else if(src.startsWith('it:')){const p=ui.se.plan[src.slice(3)];if(!p)return;p.date=ui.day;p.time=tm;seMark()}
   ui.sePick=null}
-function seEditor(t){const tv=seView(t),days=tripDays(t),its=dayItems(tv,ui.day),pl=ui.se.plan,inDraft={};
+function seEditor(t){const tv=seView(t),days=tripDays(tv),its=dayItems(tv,ui.day),pl=ui.se.plan,inDraft={};
   Object.values(pl).forEach(p=>{const k=(p.from||'').startsWith('place:')?p.from.slice(6):null;const di=days.indexOf(p.date);(lst(t,'places').filter(x=>x.id===k||x.name===p.title)).forEach(x=>{(inDraft[x.id]=inDraft[x.id]||[]).push('D'+(di+1))})});
   const pick=ui.sePick,gap=i=>'<div class="sgap'+(pick?' show':'')+'" data-segap="'+i+'"'+(pick?' data-act="seGap" data-v="'+i+'"':'')+'>'+(pick?'＋ 여기에 넣기':'')+'</div>';
   let L='<div class="chips" style="margin-bottom:6px">'+days.map((d,i)=>'<button class="dchip '+(d===ui.day?'on':'')+'" data-act="day" data-v="'+d+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></button>').join('')+'</div>';
@@ -579,21 +600,28 @@ function seEditor(t){const tv=seView(t),days=tripDays(t),its=dayItems(tv,ui.day)
   const st=ui.se.dirty?'<span class="chip warn">변경 있음 · 아직 적용 안 됨</span>':'<span class="chip gray">변경 없음</span>';
   return '<div class="card seb"><div class="sebar"><b>🧩 일정 편집 중</b>'+st+(ui.se.savedAt?'<span class="note">임시저장 '+new Date(ui.se.savedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</span>':'')+'<span class="sp"></span><button class="btn ghost sm" data-act="seSave">💾 임시저장</button><button class="btn sm" data-act="seApply">✅ 일정에 적용</button><button class="btn ghost sm" data-act="seCancel">닫기</button></div>'+
     '<div class="note" style="margin:2px 0 8px">'+(pick?'👉 왼쪽에서 넣을 위치(＋ 여기에 넣기)를 누르세요 · <button class="btn ghost sm" data-act="sePick" data-v="">선택 취소</button>':'오른쪽 가볼곳을 왼쪽으로 끌어 놓거나, 눌러서 고른 뒤 넣을 위치를 누르세요. ＋는 이 날 맨 끝에 넣습니다. 시간은 앞뒤 일정 사이로 자동 배정되고 바로 고칠 수 있습니다.')+'</div>'+
-    '<div class="sew"><div class="sel"><h4>📅 만들고 있는 일정 · D'+(days.indexOf(ui.day)+1)+' '+md(ui.day)+'</h4>'+L+'</div><div class="ser"><h4>📍 가볼곳 '+xs.length+'</h4>'+R+'</div></div></div>'}
-function seApply(t){const cur=t.plan||{},nw=ui.se.plan,gone=Object.keys(cur).filter(k=>!nw[k]);
+    '<div class="chips" style="margin:0 0 8px"><button class="fc '+(ui.seTab==='date'?'':'on')+'" data-act="seTab" data-v="put">🧩 일정 넣기</button><button class="fc '+(ui.seTab==='date'?'on':'')+'" data-act="seTab" data-v="date">📆 날짜·기간</button></div>'+(ui.seTab==='date'?'<div class="sel" style="max-height:none">'+seDatesView(t)+'</div></div>':'<div class="sew"><div class="sel"><h4>📅 만들고 있는 일정 · D'+(days.indexOf(ui.day)+1)+' '+md(ui.day)+'</h4>'+L+'</div><div class="ser"><h4>📍 가볼곳 '+xs.length+'</h4>'+R+'</div></div></div>')}
+function seApply(t){const cur=t.plan||{},nw=ui.se.plan,gone=Object.keys(cur).filter(k=>!nw[k]),se=ui.se,mp=se.map||{},mv=d=>d&&(d in mp)?mp[d]:d;
   if(!confirm('편집본을 실제 일정에 적용할까요?'+(gone.length?'\n편집본에서 뺀 '+gone.length+'개는 "빠진 일정"으로 옮겨 둡니다.':'')))return;
   gone.forEach(k=>put('trips/'+t.id+'/planOut/'+k,Object.assign({},cur[k],{outAt:Date.now()}),true));
   put('trips/'+t.id+'/plan',seClone(nw),true);
+  let extra=[];if(se.start&&(se.start!==t.start||se.end!==t.end)){put('trips/'+t.id+'/start',se.start,true);put('trips/'+t.id+'/end',se.end,true);extra.push('여행 기간')}
+  let np=0;lst(t,'pins').forEach(p=>{if(!p.day||!(p.day in mp)||mp[p.day]===p.day)return;put('trips/'+t.id+'/pins/'+p.id+'/day',mp[p.day]||'',true);np++});if(np)extra.push('지도 핀 '+np+'개');
+  let nr=0;lst(t,'res').forEach(r=>{const od=r.date,oe=r.end,nd=mv(od),ne=mv(oe);if(!od||(nd===od&&ne===oe))return;const id=uid(),inf=[r.conf&&'확인번호 '+r.conf,r.url].filter(Boolean).join(' / ');
+    const rg=(a,b)=>(a?md(a):'삭제된 날')+(oe?'~'+(b?md(b):'삭제된 날'):''),from=rg(od,oe),to=rg(nd,ne);
+    if(se.resMove&&nd){put('trips/'+t.id+'/res/'+r.id+'/date',nd,true);if(oe&&ne)put('trips/'+t.id+'/res/'+r.id+'/end',ne,true);put('trips/'+t.id+'/todos/'+id,{id,title:'📞 예약 날짜 변경 요청: '+r.title+' ('+from+' → '+to+')',due:today(),who:'공통',memo:'앱의 예약 날짜는 바꿔 두었습니다. 업체(사이트·전화)에서 실제 날짜 변경이 필요합니다.'+(inf?'\n'+inf:''),ts:Date.now()+nr},true)}
+    else put('trips/'+t.id+'/todos/'+id,{id,title:'⚠ 예약 날짜 확인: '+r.title+' (예약 '+from+' / 바뀐 일정 기준 '+to+')',due:today(),who:'공통',memo:'일정 날짜를 바꿨지만 예약 날짜는 그대로입니다. 업체 예약을 바꿀지 확인하세요.'+(inf?'\n'+inf:''),ts:Date.now()+nr},true);nr++});
+  if(nr)extra.push('예약 할 일 '+nr+'건');
   Object.values(nw).forEach(p=>{const k=(p.from||'').startsWith('place:')?p.from.slice(6):null,x=k&&(t.places||{})[k];if(x&&(!x.status||x.status==='후보'))put('trips/'+t.id+'/places/'+k+'/status','확정',true)});
-  put('trips/'+t.id+'/planDraft',null);seDrop(t.id);ui.se=null;ui.sePick=null;toast('일정에 적용했습니다');render()}
+  put('trips/'+t.id+'/planDraft',null);seDrop(t.id);ui.se=null;ui.sePick=null;toast('일정에 적용했습니다'+(extra.length?' · '+extra.join(', ')+' 반영':''));render()}
 function viewSch(t){
   if(!t.start||!t.end)return empty('여행 날짜를 먼저 설정하세요','여행 정보 수정','editTrip');
-  const days=tripDays(t),td=today();
+  const T0=t;t=seView(t);const days=tripDays(t),td=today();
   if(!ui.day||ui.day<t.start||ui.day>t.end)ui.day=(td>=t.start&&td<=t.end)?td:t.start;
-  const t0=t;t=seView(t);const ed=seOn(t0);
-  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">🧩 가볼곳에서 골라 편집</button>');
+  const t0=T0;const ed=seOn(t0);
+  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">✏️ 일정표 편집</button>');
   if(!ed&&t0.planDraft&&t0.planDraft.plan)h+='<div class="bsel" style="margin-bottom:10px">💾 임시저장된 편집본이 있습니다 ('+new Date(t0.planDraft.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+') <button class="btn sm" data-act="seOpen">이어서 편집</button></div>';
-  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3>'+(t.start&&t.end?'<div class="btns" style="margin:-4px 0 8px;gap:6px"><button class="btn ghost sm" data-act="dayAdd" data-v="-1">＋ 앞에 하루 ('+md(addDays(t.start,-1))+')</button><button class="btn ghost sm" data-act="dayAdd" data-v="1">＋ 뒤에 하루 ('+md(addDays(t.end,1))+')</button>'+(days.length>1?'<button class="btn ghost sm" data-act="dayCut" data-v="-1">− 첫날 빼기</button><button class="btn ghost sm" data-act="dayCut" data-v="1">− 마지막 날 빼기</button>':'')+'</div>':'')+'<div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
+  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3>'+'<div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
   if(ed)return h+seEditor(t0);
   h+='<div class="chips">'+days.map((d,i)=>'<button class="dchip '+(d===ui.day?'on':'')+'" data-act="day" data-v="'+d+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></button>').join('')+'</div>';
   const d=ui.day,its=dayItems(t,d);
@@ -1657,7 +1685,7 @@ const A={
   addPlan(){planForm(T())},addRes(){resForm(T())},addTodo(){todoForm(T())},addDep(){depForm(T())},addFxb(){fxbForm(T())},addPlace(){placeForm(T())},
   edit(d){const t=T(),src=d.k==='plan'&&seOn(t)?ui.se.plan:t[d.k];const x=src&&src[d.id];if(x)FORMS[d.k](t,x)},
   seOpen(){const t=T();ui.menu='plan';ui.sub.plan='sch';seStart(t)},
-  seSave(){const t=T();if(!seOn(t))return;const at=Date.now();put('trips/'+t.id+'/planDraft',{plan:seClone(ui.se.plan),at},true);ui.se.dirty=false;ui.se.savedAt=at;seKeep();toast('임시저장했습니다 · 다른 기기에서도 이어서 편집할 수 있습니다');render()},
+  seSave(){const t=T();if(!seOn(t))return;const at=Date.now();put('trips/'+t.id+'/planDraft',{plan:seClone(ui.se.plan),at,start:ui.se.start||t.start,end:ui.se.end||t.end,map:seClone(ui.se.map||{}),resMove:!!ui.se.resMove},true);ui.se.dirty=false;ui.se.savedAt=at;seKeep();toast('임시저장했습니다 · 다른 기기에서도 이어서 편집할 수 있습니다');render()},
   seApply(){const t=T();if(seOn(t))seApply(t)},
   seCancel(){if(!ui.se)return;if(ui.se.dirty&&!confirm('임시저장하지 않은 변경이 있습니다. 버리고 닫을까요?\n(남기려면 [취소] 후 💾 임시저장)'))return;seDrop(ui.se.tid);ui.se=null;ui.sePick=null;render()},
   sePick(d,e){if(e)e.preventDefault();ui.sePick=ui.sePick===d.v?null:(d.v||null);render()},
@@ -1734,6 +1762,16 @@ const A={
     ui.bulk.filter(b=>b.on).forEach(b=>{if(b.m){const cur=(t.places||{})[b.m];if(!cur)return;Object.keys(b.x).forEach(k=>{if(k==='name')return;if(cur[k]==null||cur[k]===''||(k==='lat'&&!hasLL(cur))){put('trips/'+t.id+'/places/'+b.m+'/'+k,b.x[k],true)}});upd++}
       else{const id=uid();put('trips/'+t.id+'/places/'+id,Object.assign({id,status:'후보',pri:'0',ts:Date.now()+add},b.x),true);add++}});
     ui.bulk=null;closeModal();toast('가볼곳 '+add+'곳 추가'+(upd?' · '+upd+'곳 보완':''));ui.menu='plan';ui.sub.plan='place';render()},
+  seTab(d){ui.seTab=d.v;render()},
+  sdShift(d){const t=T();if(seOn(t))seShift(t,+d.v)},
+  sdStart(){const t=T(),v=($('#sdStart')||{}).value;if(!seOn(t)||!v)return;const [s]=seRange(t),n=Math.round((parseD(v)-parseD(s))/864e5);if(n)seShift(t,n)},
+  sdEdge(d){const t=T();if(!seOn(t))return;const [s,e]=seRange(t);if(+d.v<0)seRemap(t,x=>x,addDays(s,-1),e,md(addDays(s,-1))+'을(를) 앞에 추가했습니다');else seRemap(t,x=>x,s,addDays(e,1),md(addDays(e,1))+'을(를) 뒤에 추가했습니다')},
+  sdIns(d){const t=T();if(!seOn(t))return;const [s,e]=seRange(t);seRemap(t,x=>x>d.v?addDays(x,1):x,s,addDays(e,1),md(d.v)+' 뒤에 빈 날을 넣었습니다')},
+  sdDel(d){const t=T();if(!seOn(t))return;const [s,e]=seRange(t),n=Object.values(ui.se.plan).filter(p=>p.date===d.v).length;if(n&&!confirm(md(d.v)+'을(를) 삭제할까요? 이 날 일정 '+n+'개는 적용할 때 "빠진 일정"으로 보관됩니다.'))return;
+    if(d.v===s)seRemap(t,x=>x===d.v?null:x,addDays(s,1),e,md(d.v)+'을(를) 뺐습니다');else seRemap(t,x=>x===d.v?null:(x>d.v?addDays(x,-1):x),s,addDays(e,-1),md(d.v)+'을(를) 뺐습니다')},
+  sdSwap(d){const t=T();if(!seOn(t))return;const days=tripDays(seView(t)),i=days.indexOf(d.v),a=days[i-1]&&days.indexOf(d.v)>0&&d.v,b=null;const [s,e]=seRange(t);
+    const x1=d.v,x0=days[i-1];if(!x0)return;seRemap(t,x=>x===x0?x1:x===x1?x0:x,s,e,md(x0)+'과 '+md(x1)+' 일정을 맞바꿨습니다')},
+  sdRes(d,e){ui.se.resMove=!ui.se.resMove;seMark()},
   dayAdd(d){const t=T();if(!t.start||!t.end)return;if(+d.v<0){const n=addDays(t.start,-1);put('trips/'+t.id+'/start',n);ui.day=n;toast(md(n)+'을(를) 첫날로 추가했습니다 · 날짜 번호(D1…)가 하루씩 밀립니다')}else{const n=addDays(t.end,1);put('trips/'+t.id+'/end',n);ui.day=n;toast(md(n)+'을(를) 마지막 날로 추가했습니다')}},
   dayCut(d){const t=T();if(!t.start||!t.end||t.start===t.end)return;const day=+d.v<0?t.start:t.end,its=lst(t,'plan').filter(x=>x.date===day),rs=lst(t,'res').filter(x=>(x.date||'')===day);
     if(!confirm(md(day)+'을(를) 여행 기간에서 뺄까요?'+(its.length?'\n이 날 일정 '+its.length+'개는 "빠진 일정"으로 옮겨 두고 언제든 다시 넣을 수 있습니다.':'')+(rs.length?'\n이 날 예약 '+rs.length+'개는 그대로 남으니 따로 확인하세요.':'')))return;
