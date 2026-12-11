@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.6', APP_BUILD='2026-12-10';
+const APP_VER='0.8.7', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -569,7 +569,7 @@ function viewMap(t){
   h+='<div class="chips"><button class="fc '+(sel==='all'?'on':'')+'" data-act="mapDay" data-v="all">전체 동선</button>'+days.map((d,i)=>'<button class="fc '+(sel===d?'on':'')+'" data-act="mapDay" data-v="'+d+'" style="'+(sel===d?'':'border-color:'+DAY_COLORS[i%8])+'">D'+(i+1)+' '+md(d)+'</button>').join('')+'<button class="fc '+(sel==='none'?'on':'')+'" data-act="mapDay" data-v="none">미지정</button></div>';
   h+='<div class="card" style="padding:10px"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><input class="inp" id="geoq" placeholder="장소 검색 후 핀 저장 (예: Yufuin Station)" style="flex:1;min-width:180px;font-size:15px"><button class="btn" data-act="geoSearch">검색</button>'+(ui.mapMode==='osm'?'<button class="btn '+(ui.mapAdd?'':'ghost')+'" data-act="mapAddMode">'+(ui.mapAdd?'지도 탭하여 추가 중…':'지도 탭으로 추가')+'</button>':'')+'</div><div id="geores"></div>';
   h+='<div class="mvw"><div class="mvmap">';
-  if(ui.mapMode==='k')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'')+'<div id="kmap"'+(ui.locFor?' class="locmode"':'')+'></div><div class="note" style="margin-top:6px">날짜별 색 번호 핀과 동선선. 핀을 누르면 그 날짜로 바뀝니다. 핀을 끌어 옮기려면 "핀 편집 지도"를 쓰세요.</div>';
+  if(ui.mapMode==='k')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'')+'<div class="kbar">'+(ui.mapDay==='all'?tripDays(t).map((d,i)=>'<span><i style="background:'+DAY_COLORS[i%8]+'"></i>D'+(i+1)+'</span>').join(''):'')+'<span class="sp" id="kroad"></span>'+(ui.mapDay!=='all'?'<button class="fc sm '+(ui.kNames!==false?'on':'')+'" data-act="kNames">이름</button>':'')+'<button id="kfar" class="fc sm '+(ui.kHome?'on':'')+'" data-act="kHome">먼 곳(집 등) 포함</button></div><div id="kmap"'+(ui.locFor?' class="locmode"':'')+'></div><div class="note" style="margin-top:6px">전체 동선에서 번호를 누르면 그 날짜를 크게 봅니다. 같은 곳에 여러 번 가면 번호가 한 핀에 모입니다. 도로 경로는 오픈스트리트맵 도로망 기준의 참고용이며, 실제 길안내는 아래 🟡 카카오 버튼을 쓰세요.</div><div id="ktip" class="note"></div>';
   else if(ui.mapMode==='my')h+=mm?'<iframe class="gframe" src="'+esc(mm)+'" loading="lazy"></iframe>':'<div class="empty">내 구글 지도가 아직 연동되지 않았습니다.<br><br><button class="btn" data-act="gsetToggle">연동 설정 열기</button></div>';
   else if(ui.mapMode==='osm')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'<div class="note" style="margin-bottom:6px">핀을 끌어서 위치를 옮길 수 있습니다.</div>')+'<div id="lmap"'+(ui.locFor?' class="locmode"':'')+'></div>';
   else h+='<iframe class="gframe" src="'+esc(gEmbed(t,located))+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="note" style="margin-top:6px">'+(cfg.gkey?'Google Maps Embed API로 표시합니다.':'API 키 없이 표시하는 구글 지도입니다. 경로가 보이지 않으면 아래 "구글 지도 앱에서 열기"를 쓰거나 연동 설정에서 키·내 지도를 등록하세요.')+'</div>';
@@ -581,16 +581,54 @@ function viewMap(t){
 }
 /* ---- 카카오 지도 (국내 기본): 날짜별 색 번호 핀 + 날짜별 동선선 ---- */
 let kmap=null;
+// 도로 경로: OSRM 공개 서버(키 없음, 오픈스트리트맵 도로망). 기기에 30일 캐시, 1초 간격 순차 조회
+const ROAD_URL='https://router.project-osrm.org/route/v1/driving/';
+function roadCache(){try{return JSON.parse(localStorage.getItem(KP+'roadc')||'{}')}catch(e){return {}}}
+async function roadPath(pts){const key=pts.map(p=>(+p.lng).toFixed(4)+','+(+p.lat).toFixed(4)).join(';'),c=roadCache(),hit=c[key];
+  if(hit&&Date.now()-hit.t<30*864e5)return hit;
+  const wait=Math.max(0,(roadPath.last||0)+1100-Date.now());if(wait)await new Promise(r=>setTimeout(r,wait));roadPath.last=Date.now();
+  const r=await fetch(ROAD_URL+key+'?overview=full&geometries=geojson');if(!r.ok)throw new Error('route '+r.status);const j=await r.json();
+  if(j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error(j.code||'noroute');const rt=j.routes[0];
+  const step=Math.max(1,Math.ceil(rt.geometry.coordinates.length/400)),line=rt.geometry.coordinates.filter((x,i,a)=>i%step===0||i===a.length-1).map(x=>[+x[1].toFixed(5),+x[0].toFixed(5)]);
+  const v={t:Date.now(),line,km:Math.round(rt.distance/100)/10,min:Math.round(rt.duration/60)},c2=roadCache();c2[key]=v;
+  const ks=Object.keys(c2);if(ks.length>80)ks.sort((a,b)=>c2[a].t-c2[b].t).slice(0,ks.length-80).forEach(k=>delete c2[k]);
+  try{localStorage.setItem(KP+'roadc',JSON.stringify(c2))}catch(e){}return v}
 async function mountKakao(t){const el=$('#kmap');if(!el)return;let k;try{k=await kakaoReady()}catch(e){el.innerHTML='<div class="empty">카카오 지도를 불러오지 못했습니다. 잠시 뒤 다시 시도하거나 "핀 편집 지도"를 쓰세요.</div>';return}
   if(!$('#kmap'))return;const sel=ui.mapDay,ps=pinsSorted(t).filter(p=>hasLL(p)&&(sel==='all'||(sel==='none'?!p.day:p.day===sel)));
-  kmap=new k.maps.Map(el,{center:new k.maps.LatLng(+t.lat||37.6,+t.lng||127.4),level:9});kmap.addControl(new k.maps.ZoomControl(),k.maps.ControlPosition.RIGHT);
-  const bounds=new k.maps.LatLngBounds(),groups={};ps.forEach(p=>{(groups[p.day||'']=groups[p.day||'']||[]).push(p)});
-  Object.keys(groups).forEach(d=>{const i=dayIdx(t,d),col=i>=0?DAY_COLORS[i%8]:'#64748b',g=groups[d];
-    if(d&&g.length>1)new k.maps.Polyline({map:kmap,path:g.map(p=>new k.maps.LatLng(+p.lat,+p.lng)),strokeWeight:5,strokeColor:col,strokeOpacity:.85,strokeStyle:'solid'});
-    g.forEach((p,n)=>{const ll=new k.maps.LatLng(+p.lat,+p.lng);bounds.extend(ll);const div=document.createElement('div');div.className='kmk';div.style.background=col;div.innerHTML='<b>'+(d?'D'+(i+1)+'·':'')+(n+1)+'</b><span>'+esc(p.name.length>12?p.name.slice(0,12)+'…':p.name)+'</span>';
-      div.onclick=()=>{ui.mapDay=d||'none';render()};new k.maps.CustomOverlay({map:kmap,position:ll,content:div,yAnchor:1.15,zIndex:d===sel?3:2})})});
-  if(ps.length>1)kmap.setBounds(bounds,40,40,40,40);else if(ps.length)kmap.setCenter(new k.maps.LatLng(+ps[0].lat,+ps[0].lng));
-  k.maps.event.addListener(kmap,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})}
+  const map=kmap=new k.maps.Map(el,{center:new k.maps.LatLng(+t.lat||37.6,+t.lng||127.4),level:9});map.addControl(new k.maps.ZoomControl(),k.maps.ControlPosition.RIGHT);
+  const LL=p=>new k.maps.LatLng(+p.lat,+p.lng);
+  // 같은 위치(150m 이내) 핀은 하나로 묶기
+  const groups={};ps.forEach(p=>{(groups[p.day||'']=groups[p.day||'']||[]).push(p)});
+  const spots=[];Object.keys(groups).forEach(d=>{const i=dayIdx(t,d),col=i>=0?DAY_COLORS[i%8]:'#64748b';groups[d].forEach((p,n)=>{
+    let s=spots.find(s=>hav(s.p,p)<0.15);if(!s){s={p,items:[]};spots.push(s)}s.items.push({p,d,n:n+1,i,col})})});
+  // 시작 범위: 여행지 중심에서 30km 넘게 떨어진 곳(집 출발·귀가 등)은 제외 — 버튼으로 포함 가능
+  const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]},cen=spots.length?{lat:med(spots.map(s=>+s.p.lat)),lng:med(spots.map(s=>+s.p.lng))}:null;
+  const near=cen?spots.filter(s=>hav(s.p,cen)<30):[],fit=ui.kHome||!near.length?spots:near,far=spots.length-near.length;
+  const fb=$('#kfar');if(fb)fb.style.display=far?'':'none';
+  const bounds=new k.maps.LatLngBounds();fit.forEach(s=>bounds.extend(LL(s.p)));
+  if(fit.length>1)map.setBounds(bounds,50,50,50,50);else if(fit.length)map.setCenter(LL(fit[0].p));
+  // 마커: 작은 번호 원. 이름은 날짜를 고른 경우에만(이름 표시 켜짐)
+  const showName=sel!=='all'&&ui.kNames!==false;
+  spots.forEach(s=>{const div=document.createElement('div');div.className='kmk2';
+    const its=sel==='all'&&s.items.length>2?s.items.slice(0,1):s.items,more=s.items.length-its.length;const nums=its.map(o=>'<i style="background:'+o.col+'">'+(sel==='all'&&o.d?'D'+(o.i+1)+'·':'')+o.n+'</i>').join('')+(more?'<i style="background:#334155">+'+more+'</i>':'');
+    const names=[...new Set(s.items.map(o=>o.p.name))],nm=names[0].length>14?names[0].slice(0,14)+'…':names[0];
+    div.innerHTML=nums+(showName?'<span>'+esc(nm)+(names.length>1?' 외 '+(names.length-1):'')+'</span>':'');
+    div.title=s.items.map(o=>(o.d?'D'+(o.i+1)+'·':'')+o.n+' '+o.p.name).join('\n');
+    div.onclick=ev=>{ev.stopPropagation();if(sel==='all'){ui.mapDay=s.items[0].d||'none';render();return}
+      const tip=$('#ktip');if(tip)tip.innerHTML=s.items.map(o=>'<b style="color:'+o.col+'">'+o.n+'</b> '+esc(o.p.name)).join(' · ')};
+    new k.maps.CustomOverlay({map,position:LL(s.p),content:div,yAnchor:.5,xAnchor:.5,zIndex:3})});
+  k.maps.event.addListener(map,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})
+  // 동선선: 우선 옅은 점선(직선)으로 그리고, 도로 경로를 받으면 도로를 따라 다시 그림
+  const st=$('#kroad'),days=Object.keys(groups).filter(d=>d&&groups[d].length>1);let ok=0,fail=0,km=0,mins=0;
+  const draw=()=>{if(st)st.textContent=days.length?(fail&&!ok?'도로 경로를 받지 못해 직선으로 표시 중':'도로 경로 '+ok+'/'+days.length+'일'+(fail?' (일부 직선)':'')+(ok&&sel!=='all'?' · 약 '+km+'km, '+Math.floor(mins/60)+'시간 '+mins%60+'분':'')):''};draw();
+  for(const d of days){const i=dayIdx(t,d),col=DAY_COLORS[i%8],g=groups[d],w=sel==='all'?4:6,op=sel==='all'?.7:.9;
+    const tmp=new k.maps.Polyline({map,path:g.map(LL),strokeWeight:2,strokeColor:col,strokeOpacity:.45,strokeStyle:'shortdash'});
+    try{const r=await roadPath(g);if(kmap!==map)return;tmp.setMap(null);
+      new k.maps.Polyline({map,path:r.line.map(x=>new k.maps.LatLng(x[0],x[1])),strokeWeight:w+3,strokeColor:'#ffffff',strokeOpacity:.9});
+      new k.maps.Polyline({map,path:r.line.map(x=>new k.maps.LatLng(x[0],x[1])),strokeWeight:w,strokeColor:col,strokeOpacity:op});ok++;km+=r.km;mins+=r.min}
+    catch(e){if(kmap!==map)return;fail++}
+    draw()}
+}
 async function mountMap(t){
   if(lmap){try{lmap.remove()}catch(e){}lmap=null}
   const el=$('#lmap');if(!el)return;
@@ -1545,6 +1583,8 @@ const A={
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
   imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgHid',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
+  kNames(){ui.kNames=ui.kNames===false;render()},
+  kHome(){ui.kHome=!ui.kHome;render()},
   bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
   bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
     put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
