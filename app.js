@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.0', APP_BUILD='2026-12-10';
+const APP_VER='0.8.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -234,7 +234,16 @@ function wxPast(lat,lng,start,end){
 const wxPastGet=t=>{const k=Object.keys(cache).find(k=>k.indexOf('wxp_'+llk(t))===0);return k&&cache[k].v};
 function newsQ(t){return t.newsq||((t.dest||t.name).split(/[·,( ]/)[0]+' 지진 OR 태풍 OR 폭우 OR 폭설 OR 사고 OR 결항')}
 function newsFetch(q){return cached('nw_'+q,90*60e3,async()=>{const rss='https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:14d')+'&hl=ko&gl=KR&ceid=KR:ko';const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));if(j.status!=='ok')throw new Error('news');return j.items.slice(0,10).map(i=>({title:i.title,link:i.link,date:i.pubDate}))})}
-async function geocode(q,limit){const j=await getJSON('https://nominatim.openstreetmap.org/search?format=json&accept-language=ko&limit='+(limit||1)+'&q='+encodeURIComponent(q));return j.map(x=>({lat:+x.lat,lng:+x.lon,name:x.display_name}))}
+async function osmGeocode(q,limit){const j=await getJSON('https://nominatim.openstreetmap.org/search?format=json&accept-language=ko&limit='+(limit||1)+'&q='+encodeURIComponent(q));return j.map(x=>({lat:+x.lat,lng:+x.lon,name:x.display_name}))}
+/* ---- 카카오 장소 검색 (국내) — JavaScript 키는 등록 도메인(dazz9137.github.io)에서만 작동 ---- */
+const KAKAO_JS='e2594ef2c037a9001d28f444168a808d';
+let _kk=null;function kakaoReady(){if(_kk)return _kk;const key=cfg.kakaoKey||KAKAO_JS;if(!key)return Promise.reject(new Error('no key'));
+  _kk=loadScript('https://dapi.kakao.com/v2/maps/sdk.js?appkey='+key+'&libraries=services&autoload=false').then(()=>new Promise((res,rej)=>{if(!window.kakao||!kakao.maps)return rej(new Error('kakao sdk'));kakao.maps.load(()=>res(kakao))})).catch(e=>{_kk=null;throw e});return _kk}
+const hasHangul=q=>/[가-힣]/.test(q||'');
+const useKakao=q=>{const t=typeof T==='function'&&T();return hasHangul(q)||(t&&(t.scope||'국내')==='국내')};
+const kkType=c=>{c=c||'';return /워터파크|수영|해수욕|계곡/.test(c)?'물놀이':/음식점|카페|제과|술집/.test(c)?'식당·카페':/숙박|호텔|펜션|캠핑|휴양림/.test(c)?'숙소':/쇼핑|마트|시장|백화점|아울렛/.test(c)?'쇼핑':/테마파크|놀이|체험|동물원|아쿠아|키즈|스키|썰매|레저|스포츠/.test(c)?'놀이·체험':'명소'};
+async function kakaoPlaces(q,limit){const k=await kakaoReady();return new Promise(res=>{try{new k.maps.services.Places().keywordSearch(q,(data,st)=>{if(st!==k.maps.services.Status.OK)return res([]);res(data.slice(0,limit||6).map(x=>({name:x.place_name,q:x.place_name,lat:+x.y,lng:+x.x,area:(x.road_address_name||x.address_name||'').split(' ').slice(0,2).join(' '),addr:x.road_address_name||x.address_name||'',type:kkType(x.category_name),hours:'',url:x.place_url||'',phone:x.phone||'',full:[x.category_name,x.road_address_name||x.address_name,x.phone].filter(Boolean).join(' · '),src:'kakao'})))})}catch(e){res([])}})}
+async function geocode(q,limit){if(useKakao(q)){try{const r=await kakaoPlaces(q,limit||1);if(r.length)return r.map(x=>({lat:x.lat,lng:x.lng,name:x.name+(x.addr?', '+x.addr:'')}))}catch(e){}}return osmGeocode(q,limit)}
 function osmType(c,ty){
   if(['zoo','aquarium','theme_park'].indexOf(ty)>=0)return'놀이·체험';
   if(ty==='beach'||ty==='water_park'||ty==='swimming_pool')return'물놀이';
@@ -244,6 +253,7 @@ function osmType(c,ty){
   return'명소';
 }
 async function placeLookup(q){
+  if(useKakao(q)){try{const r=await kakaoPlaces(q,6);if(r.length)return r}catch(e){}}
   const j=await getJSON('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&extratags=1&namedetails=1&accept-language=ko&limit=6&q='+encodeURIComponent(q));
   return j.map(x=>{const a=x.address||{},e=x.extratags||{},n=x.namedetails||{};return{name:n['name:ko']||n.name||x.display_name.split(',')[0],q:n['name:en']||n.name||x.display_name.split(',')[0],lat:+x.lat,lng:+x.lon,area:a.city||a.town||a.village||a.suburb||a.county||a.state||'',type:osmType(x.class,x.type),hours:e.opening_hours||'',url:e.website||e['contact:website']||'',full:x.display_name}});
 }
@@ -581,7 +591,7 @@ function viewRes(t){
 }
 function viewPlace(t){
   const all=lst(t,'places');
-  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button></div><div id="plres" style="margin-top:8px"></div><div class="note">검색·정리: 지도 데이터(OpenStreetMap)와 위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
+  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button></div><div id="plres" style="margin-top:8px"></div><div class="note">검색·정리: 국내는 카카오맵 장소 검색, 해외는 지도 데이터(OpenStreetMap)·위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
   if(!all.length)return h+empty('가고 싶은 놀이시설·명소·식당을 모아 보세요');
   const xs=all.filter(x=>(ui.plf==='전체'||x.type===ui.plf)&&(ui.pst==='전체'||x.status===ui.pst)).sort((a,b)=>num(b.pri)-num(a.pri)||(a.ts||0)-(b.ts||0));
   h+='<div class="chips">'+['전체'].concat(PLACE_TYPES).map(p=>'<button class="fc '+(p===ui.plf?'on':'')+'" data-act="plf" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="chips">'+['전체'].concat(PLACE_ST).map(p=>'<button class="fc '+(p===ui.pst?'on':'')+'" data-act="pst" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
@@ -1365,7 +1375,7 @@ function render(){
 }
 
 /* ================= 액션 ================= */
-function geoPendingRun(t){const ps=lst(t,'pins').filter(p=>!hasLL(p));if(!ps.length)return;toast(ps.length+'개 핀 위치 검색 중…');let i=0,ok=0;const step=()=>{if(i>=ps.length){toast('위치 확인 '+ok+' / '+ps.length);render();return}const p=ps[i++];geocode(p.q||p.name).then(g=>{if(g[0]){ok++;put('trips/'+t.id+'/pins/'+p.id,Object.assign({},p,{lat:g[0].lat,lng:g[0].lng}),true)}}).catch(()=>{}).finally(()=>setTimeout(step,1100))};step()}
+function geoPendingRun(t){const ps=lst(t,'pins').filter(p=>!hasLL(p));if(!ps.length)return;toast(ps.length+'개 핀 위치 검색 중…');let i=0,ok=0;const step=()=>{if(i>=ps.length){toast('위치 확인 '+ok+' / '+ps.length);render();return}const p=ps[i++];geocode(hasHangul(p.name)?p.name:(p.q||p.name)).then(g=>{if(g[0]){ok++;put('trips/'+t.id+'/pins/'+p.id,Object.assign({},p,{lat:g[0].lat,lng:g[0].lng}),true)}}).catch(()=>{}).finally(()=>setTimeout(step,useKakao(p.name)?250:1100))};step()}
 const A={
   menu(d){ui.menu=d.v;render();window.scrollTo(0,0)},
   navMenu(d){const m=d.v;ui.navOpen=ui.navOpen||{};if(ui.menu===m&&matchMedia('(min-width:1024px)').matches){ui.navOpen[m]=!navOpen(m);render();return}ui.navOpen[m]=true;A.menu(d)},
@@ -1427,11 +1437,11 @@ const A={
   geoPick(d){const r=ui.geoRes[+d.i];pinForm(T(),{name:ui.geoQ,q:ui.geoQ,lat:r.lat,lng:r.lng,day:ui.mapDay!=='all'&&ui.mapDay!=='none'?ui.mapDay:''})},
   geoPending(){geoPendingRun(T())},
   pinMove(d){const t=T(),p=t.pins[d.id];if(!p)return;const g=pinsSorted(t).filter(x=>(x.day||'')===(p.day||''));const i=g.findIndex(x=>x.id===p.id),j=i+(+d.v);if(j<0||j>=g.length)return;[g[i],g[j]]=[g[j],g[i]];g.forEach((x,k)=>put('trips/'+t.id+'/pins/'+x.id+'/ord',k+1,true));render()},
-  plSearch(){const q=($('#plq')||{}).value;if(!q)return toast('장소 이름을 입력하세요');const box=$('#plres');box.innerHTML='<div class="note">검색 중…</div>';plFind(q).then(({rs,used})=>{ui.plRes=rs;box.innerHTML=(rs.length&&used!==q?'<div class="note">"'+esc(q)+'" 그대로는 지도 데이터에 없어 "'+esc(used)+'"(으)로 찾은 결과입니다. 축제·행사·작은 가게는 지도 데이터에 없는 경우가 많습니다.</div>':'')+(rs.length?rs.map((r,i)=>'<div class="row"><div class="grow"><div class="ti">'+esc(r.name)+' <span class="chip">'+r.type+'</span></div><div class="sub">'+esc(r.full)+'</div></div><button class="btn sm" data-act="plPick" data-i="'+i+'">정리해서 넣기</button></div>').join(''):'<div class="note">지도 데이터(OpenStreetMap)에 "'+esc(q)+'"이(가) 없습니다. 축제·행사·작은 가게는 없는 경우가 많습니다.</div>')+plFallback(q)}).catch(()=>box.innerHTML='<div class="note">검색 실패(네트워크)</div>'+plFallback(q))},
+  plSearch(){const q=($('#plq')||{}).value;if(!q)return toast('장소 이름을 입력하세요');const box=$('#plres');box.innerHTML='<div class="note">검색 중…</div>';plFind(q).then(({rs,used})=>{ui.plRes=rs;box.innerHTML=(rs.length&&used!==q?'<div class="note">"'+esc(q)+'" 그대로는 지도 데이터에 없어 "'+esc(used)+'"(으)로 찾은 결과입니다. 축제·행사·작은 가게는 지도 데이터에 없는 경우가 많습니다.</div>':'')+(rs.length?rs.map((r,i)=>'<div class="row"><div class="grow"><div class="ti">'+esc(r.name)+' <span class="chip">'+r.type+'</span></div><div class="sub">'+esc(r.full)+'</div></div><button class="btn sm" data-act="plPick" data-i="'+i+'">정리해서 넣기</button></div>').join(''):'<div class="note">카카오맵·지도 데이터에서 "'+esc(q)+'"을(를) 찾지 못했습니다. 축제·행사·작은 가게는 없는 경우가 많습니다.</div>')+plFallback(q)}).catch(()=>box.innerHTML='<div class="note">검색 실패(네트워크)</div>'+plFallback(q))},
   plManual(d){placeForm(T(),{name:d.v,status:'후보',pri:'0'})},
   plPrompt(d){const t=T(),q=d.v||($('#plq')||{}).value||'';if(!q)return toast('장소 이름을 입력하세요');const pr=placePrompt(q,t);copyText(pr);const box=$('#plres');box.innerHTML='<textarea class="inp mono" rows="3" readonly style="font-size:11px">'+esc(pr)+'</textarea><div class="notebox ok">📋 프롬프트를 복사했습니다(안 되면 위 칸을 길게 눌러 복사). Claude 앱(웹 검색 켜기)에 붙여넣고, 받은 JSON을 아래에 붙여넣으세요. <a class="btn ghost sm" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a></div><textarea class="inp mono" id="plJson" rows="5" placeholder="AI가 준 JSON"></textarea><div class="btns"><button class="btn sm" data-act="plJsonGo">내용 확인 → 가볼곳에 넣기</button></div>'},
   plJsonGo(){const t=T();try{const txt=$('#plJson').value,m=/\{[\s\S]*\}/.exec(txt);if(!m)throw 0;const o=JSON.parse(m[0]);if(PLACE_TYPES.indexOf(o.type)<0)o.type='명소';const ll=num(o.lat)&&num(o.lng)?{lat:+o.lat,lng:+o.lng}:{};delete o.lat;delete o.lng;placeForm(t,Object.assign({status:'후보',pri:'0',src:'AI 정리 결과 붙여넣기 — 사실 여부를 확인하세요'},o,ll))}catch(e){toast('JSON을 찾지 못했습니다')}},
-  plPick(d){const r=ui.plRes[+d.i];wikiMemo(r.name).then(memo=>placeForm(T(),{name:r.name,q:r.q,type:r.type,area:r.area,hours:r.hours,url:r.url,memo,lat:r.lat,lng:r.lng,status:'후보',pri:'0',src:'지도 데이터·위키백과에서 자동 정리'+(memo?'':' (소개 없음)')}))},
+  plPick(d){const r=ui.plRes[+d.i];if(r.src==='kakao')return placeForm(T(),{name:r.name,q:r.q,type:r.type,area:r.area,url:r.url,memo:[r.addr,r.phone].filter(Boolean).join(' · '),lat:r.lat,lng:r.lng,status:'후보',pri:'0',src:'카카오맵 장소 검색 — 요금·운영시간은 카카오맵 링크에서 확인'});wikiMemo(r.name).then(memo=>placeForm(T(),{name:r.name,q:r.q,type:r.type,area:r.area,hours:r.hours,url:r.url,memo,lat:r.lat,lng:r.lng,status:'후보',pri:'0',src:'지도 데이터·위키백과에서 자동 정리'+(memo?'':' (소개 없음)')}))},
   plAI(){if(!cfg.aiKey){openSettings();return toast('설정 → AI 장소 정리에 Anthropic API 키를 넣어주세요')}const q=($('#plq')||{}).value;if(!q)return toast('장소 이름을 입력하세요');const box=$('#plres');box.innerHTML='<div class="note">Claude가 웹 검색으로 정리하는 중… (10~30초)</div>';const t=T();aiPlace(q,t).then(async o=>{box.innerHTML='';let ll={};try{const g=await geocode(o.q||o.name);if(g[0])ll={lat:g[0].lat,lng:g[0].lng}}catch(e){}placeForm(t,Object.assign({status:'후보',pri:'0',src:'AI(Claude) 웹 검색 정리 — 사실 여부를 확인하세요'},o,ll))}).catch(e=>box.innerHTML='<div class="note">AI 정리 실패: '+esc(e.message||'')+'</div>')},
   incPend(){ui.incPend=!ui.incPend;render()},
   budSave(){const t=T(),b={};document.querySelectorAll('[data-bud]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud]=v});put('trips/'+t.id+'/bud',Object.keys(b).length?b:null,true);if(!t.bud0&&Object.keys(b).length){put('trips/'+t.id+'/bud0',b,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','첫 현재 예산 저장',true)}render();toast('현재 예산을 저장했습니다')},
