@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.11.0', APP_BUILD='2026-12-10';
+const APP_VER='0.11.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -737,10 +737,10 @@ function msItems(t){const seen={},out=[],add=(name,q,date,time,src)=>{const nm=m
   lst(t,'res').filter(r=>/숙|호텔|펜션|리조트|휴양림/.test((r.type||'')+(r.title||''))).forEach(r=>add(r.title,r.place?msName(r.place):'',r.date,'','숙소'));
   lst(t,'places').filter(x=>x.status!=='제외').forEach(x=>add(x.name,x.q,'','','가볼곳'));
   return out.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||''))}
-function msLinks(t,it){const dom=isDom(t),m=isMob(),q=encodeURIComponent(dom&&t.dest&&it.q.indexOf(t.dest)<0&&it.q===it.name?it.q+' '+String(t.dest).replace(/[·()]/g,' '):it.q);
-  return dom?[['k','🟡 카카오맵',m?'kakaomap://search?q='+q:'https://map.kakao.com/?q='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]
-    :[['g','🔵 구글 지도','https://www.google.com/maps/search/?api=1&query='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]}
-const PK_RULES='아래 [장소 목록]의 장소들을 네이버 지도·카카오맵 즐겨찾기에 담을 수 있도록 정리해줘.\n\n규칙:\n1. 출력은 {"places":[...]} 형태의 JSON 하나만. 설명 문장은 쓰지 말 것.\n2. 각 항목의 필드: name(지도에 검색될 정식 명칭), address(도로명 주소), lat, lng(소수점 6자리), category(관광지/식당/카페/실내체험/숙소 중 하나), memo(한 줄 특징)\n3. 확인되지 않은 값은 지어내지 말고 null 또는 빈 문자열로 둘 것.\n4. 같은 장소가 여러 이름으로 중복되면 하나로 합칠 것.\n5. 지도 검색이 안 될 이름은 \'지역 + 상호\' 형태로 보정할 것.\n6. 폐업·휴무·공사 여부가 확인되면 memo에 표시할 것.\n\n[장소 목록]\n';
+function msLinks(t,it){const dom=isDom(t),m=isMob(),q=encodeURIComponent(it.q),f=pkInfo(t,it),c=f.lat?{lat:f.lat,lng:f.lng}:null,ap=encodeURIComponent(location.origin);
+  /* 검색어는 장소 이름 그대로(여행 지역명을 덧붙이면 다른 지역 장소가 검색되지 않음). 좌표를 알면 그 위치를 기준으로 검색 */
+  const kk=m?'kakaomap://search?q='+q+(c?'&p='+c.lat+','+c.lng:''):'https://map.kakao.com/?q='+q,nv=m?'nmap://search?query='+q+'&appname='+ap:'https://map.naver.com/p/search/'+q+(c?'?c='+c.lng+','+c.lat+',15,0,0,0,dh':'');
+  return dom?[['k','🟡 카카오맵',kk],['n','🟢 네이버지도',nv]]:[['g','🔵 구글 지도','https://www.google.com/maps/search/?api=1&query='+q],['n','🟢 네이버지도',nv]]}
 function pkInfo(t,x){const nk=_nk(x.name),hit=o=>o&&(_nk(o.name||o.title||'')===nk||_nk(o.q||o.place||'')===nk||_nk(msName(o.name||o.title||''))===nk);
   const pl=lst(t,'places').find(hit),pn=lst(t,'pins').find(p=>hit(p)&&hasLL(p)),pp=lst(t,'plan').find(p=>hit(p)&&hasLL(p)),c=(pl&&hasLL(pl)&&pl)||pn||pp||null,ty=(pl&&pl.type)||'';
   const cat=x.src==='숙소'||ty==='숙소'?'숙소':ty==='식당·카페'?(/카페|커피|베이커리|빵/.test(x.name)?'카페':'식당'):/놀이|체험|물놀이/.test(ty)?'실내체험':/식당|막국수|설렁탕|국밥|순대|닭갈비|돌솥|식당|맛집/.test(x.name)?'식당':/카페|커피/.test(x.name)?'카페':'관광지';
