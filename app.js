@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.8', APP_BUILD='2026-12-10';
+const APP_VER='0.8.9', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -719,9 +719,30 @@ async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{i
   let rq=0;const rr=()=>{if(rq)return;rq=setTimeout(()=>{rq=0;if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()},350)};
   const one=async x=>{_imgTried.add(t.id+x.id);let r=null;if(tourOn(t)&&!quota){try{r=await tourImage(x);if(r&&(x.imgSkip||[]).indexOf(r.title)>=0)r=null}catch(e){if(e.message==='quota')quota=true}}if(!r){try{r=await commonsImage(x,x.imgSkip||[])}catch(e){return}}if(!r&&quota)return;if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])return;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true);if(tourOn(t))put('trips/'+t.id+'/places/'+x.id+'/imgV3',1,true)}rr()};
   const q=todo.slice();try{await Promise.all(Array.from({length:Math.min(4,q.length)},async()=>{while(q.length){try{await one(q.shift())}catch(e){}}}))}finally{_imgRun=false}}
-function placeImg(x){if(x.photo)return '<div class="plph"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
-  if(!x.img)return x.imgNone?'':'<div class="plph ph0"><span>📷 사진 찾는 중…</span></div>';const m=x.img;
-  return '<div class="plph'+(m.ty===3?' t3':'')+'"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">'+(m.v===3?'출처':'Commons')+'</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="사진 숨기기">✕</button></div></div>'}
+/* ---- 내 사진(장소별 여러 장) — 목록은 여행 데이터에, 이미지 본문은 별도 경로(rooms/{방}_ph)와 기기 IndexedDB에 보관 ---- */
+const _ph={},_phWait=new Set();let _phIdb=null,_phR=0;
+function phIdb(){if(_phIdb)return _phIdb;_phIdb=new Promise((res,rej)=>{const o=indexedDB.open(KP+'photos',1);o.onupgradeneeded=()=>o.result.createObjectStore('p');o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});return _phIdb}
+async function idbGet(k){try{const d=await phIdb();return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await phIdb();await new Promise(r=>{const tx=d.transaction('p','readwrite');v==null?tx.objectStore('p').delete(k):tx.objectStore('p').put(v,k);tx.oncomplete=r;tx.onerror=r})}catch(e){}}
+const phRef=pid=>db&&cfg.room?db.ref('rooms/'+cfg.room+'_ph/'+pid):null;
+function phRerender(){if(_phR)return;_phR=setTimeout(()=>{_phR=0;if(!$('#modal').innerHTML)render()},250)}
+function phSrc(pid){if(_ph[pid])return _ph[pid];if(!_phWait.has(pid)){_phWait.add(pid);(async()=>{let v=await idbGet(pid);if(!v){const r=phRef(pid);if(r){try{v=(await r.once('value')).val()}catch(e){}if(v)idbSet(pid,v)}}if(v){_ph[pid]=v;phRerender()}else setTimeout(()=>_phWait.delete(pid),30000)})()}return null}
+function shrinkImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let [w,h]=[im.naturalWidth,im.naturalHeight];const mx=1000,s=Math.min(1,mx/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);let d=c.toDataURL('image/jpeg',.75);if(d.length>260000)d=c.toDataURL('image/jpeg',.55);res(d)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+function phPick(pid){let f=$('#phf');if(!f){f=document.createElement('input');f.type='file';f.id='phf';f.accept='image/*';f.multiple=true;f.hidden=true;document.body.appendChild(f);
+  f.addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';const id=f.dataset.pl,t=T();if(!t||!fs.length)return;toast('사진 '+fs.length+'장 넣는 중…');let n=0;
+    for(const file of fs){try{const d=await shrinkImg(file),k=uid();_ph[k]=d;await idbSet(k,d);const r=phRef(k);if(r)await r.set(d);put('trips/'+t.id+'/places/'+id+'/photos/'+k,{t:Date.now()+n},true);n++}catch(err){toast(file.name+': 사진을 읽지 못했습니다')}}
+    if(n){toast('사진 '+n+'장을 넣었습니다');render()}})}
+  f.dataset.pl=pid;f.click()}
+function placeImg(x){const own=Object.entries(x.photos||{}).filter(([,v])=>v).sort((a,b)=>num(a[1].t)-num(b[1].t)),sl=[];
+  if(x.photo)sl.push('<div class="gs"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>');
+  own.forEach(([k,v])=>{const src=v.u||phSrc(k);sl.push('<div class="gs">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<div class="gph">불러오는 중…</div>')+'<div class="plcr">📷 내 사진</div><div class="plpb"><button class="ib sm" data-act="phDel" data-id="'+x.id+'" data-v="'+k+'" title="이 사진 삭제">✕</button></div></div>')});
+  if(x.img){const m=x.img;sl.push('<div class="gs'+(m.ty===3?' t3':'')+'"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">'+(m.v===3?'출처':'Commons')+'</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="자동 사진 숨기기">✕</button></div></div>')}
+  else if(!x.imgNone&&!own.length&&!x.photo)sl.push('<div class="gs"><div class="gph">📷 사진 찾는 중…</div></div>');
+  sl.push('<div class="gs"><div class="gph add"><b>'+(sl.length?'사진 더 넣기':'사진 없음')+'</b><button class="btn ghost sm" data-act="phAdd" data-id="'+x.id+'">📷 사진 넣기</button><button class="btn ghost sm" data-act="phUrl" data-id="'+x.id+'">🔗 주소로</button>'+(x.imgNone?'<button class="btn ghost sm" data-act="imgRetry" data-id="'+x.id+'">↻ 자동 다시 찾기</button>':'')+'<small>여러 장 선택 가능</small></div></div>');
+  const n=sl.length;return '<div class="plph gal"><div class="gtrack" onscroll="galScroll(this)">'+sl.join('')+'</div>'+(n>1?'<button class="gnav l" onclick="galGo(this,-1)">‹</button><button class="gnav r" onclick="galGo(this,1)">›</button><span class="gcnt">1/'+n+'</span>':'')+'</div>'}
+function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
+function galGo(b,d){const el=b.parentNode.querySelector('.gtrack');el.scrollBy({left:d*el.clientWidth,behavior:'smooth'})}
 function viewTodo(t){
   const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
   let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
@@ -1590,6 +1611,10 @@ const A={
   locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode=(t.scope||'국내')==='국내'?'k':'osm';ui.mapModeSet=1;if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
+  phAdd(d){phPick(d.id)},
+  phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
+  phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
+  imgRetry(d){const t=T(),b='trips/'+t.id+'/places/'+d.id+'/';['imgNone','imgHid','imgSkip'].forEach(k=>put(b+k,null,true));_imgTried.delete(t.id+d.id);render()},
   imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgHid',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
   kNames(){ui.kNames=ui.kNames===false;render()},
   kHome(){ui.kHome=!ui.kHome;render()},
