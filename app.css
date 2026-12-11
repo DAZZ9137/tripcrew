@@ -561,3 +561,14 @@ table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-spa
 .mli .kchk{width:17px;height:17px;flex:none;margin:0;accent-color:var(--ac)}.mli.off{opacity:.45}.mli.off .grow{text-decoration:line-through}.mli.hl{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac2)}
 .mleg.pick{cursor:pointer;border-radius:6px}.mleg.pick:hover{background:var(--ac2)}.mleg.on{background:var(--ac2);color:var(--ac);font-weight:700;border-radius:6px}.maddr{display:block;font-size:11px;color:var(--sub)}
 .kmk2.dim{opacity:.35}
+.sebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sebar .sp{flex:1}
+.sew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.sew h4{margin:0 0 6px;font-size:13.5px}
+.sel,.ser{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);max-height:72vh;overflow:auto}
+.sit{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px}.sit.res{opacity:.8;border-style:dashed}.sit .grow{flex:1;min-width:0;cursor:pointer}.sit .stm{font-weight:700;font-size:12px;width:44px;flex:none}
+.sit .setime{width:112px;flex:none;padding:3px 4px;font-size:12.5px}.sgrip{cursor:grab;color:var(--sub);flex:none}
+.sgap{height:6px;border-radius:6px;margin:1px 0;transition:all .1s}.sgap.dov{height:26px;background:var(--ac2);outline:2px dashed var(--ac)}
+.sgap.show{height:auto;padding:4px;margin:3px 0;text-align:center;font-size:12px;font-weight:700;color:var(--ac);border:1.5px dashed var(--ac);background:var(--ac2);cursor:pointer}
+.spl{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:5px;cursor:grab;font-size:13px}.spl.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac2)}
+.spl .grow{flex:1;min-width:0;cursor:pointer}.spl small{display:block;color:var(--sub);font-size:11.5px}.spl .chip{margin-top:2px}
+@media(max-width:600px){.sew{gap:6px}.sel,.ser{padding:5px}.sit,.spl{font-size:12px}.sit .setime{width:78px}.sebar .btn{padding:4px 8px}}
+@media(max-width:600px){.sit{flex-wrap:wrap;row-gap:4px}.sit .grow{flex:1 0 100%;order:-1}.sgrip{display:none}.sit .setime{flex:1;width:auto;min-width:0}.sit.res .stm{order:-2}}

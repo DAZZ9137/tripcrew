@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.1', APP_BUILD='2026-12-10';
+const APP_VER='0.9.2', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -371,7 +371,7 @@ function resForm(t,x){x=x||{};openForm({title:x.id?'예약 수정':'예약 추�
 function planForm(t,x){x=x||{};openForm({title:x.id?'일정 수정':'일정 추가',v:Object.assign({date:ui.day||tripDefaultDate(t)},x),
   fields:[{k:'title',label:'일정',req:1},{k:'date',label:'날짜',type:'date',req:1},{k:'time',label:'시간',type:'time'},{k:'place',label:'장소(지도 검색용)'},{k:'cost',label:'예상 비용(원)',type:'number'},{k:'cat',label:'비용 분류',type:'select',opts:CATS,def:'입장·체험'},{k:'dupOff',label:'예약과 중복',type:'check',text:'예약과 별개 비용으로 따로 계산 (체크 안 하면 같은 날·같은 분류 예약과 겹치는 비용은 한 번만 셈)'},{k:'chk',label:'체크할 내용',ph:'예: 정글버스 예약 확인, 물때 확인'},{k:'pick',label:'오늘의 PICK',type:'check',text:'이 날 꼭 할 것으로 표시 (가이드북에 사진과 함께 강조)'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>locOf(t,r.cost)?'≈ '+locOf(t,r.cost)+' (현지 통화 환산)':'',
-  onSave:r=>{ui.day=r.date;saveItem(t,'plan',Object.assign({},x,r))},onDel:delBtn(t,'plan',x),delLabel:'완전 삭제',delAsk:'이 일정을 완전히 삭제할까요? 되돌릴 수 없습니다.\n(가볼곳·일정 후보에 있는 같은 장소는 그대로 남습니다)',onOut:x.id?()=>planOut(t,x.id):null,outLabel:'일정에서 빼기'})}
+  onSave:r=>{ui.day=r.date;if(seOn(t))seSet(Object.assign({},x,r));else saveItem(t,'plan',Object.assign({},x,r))},onDel:seOn(t)?(x.id?()=>{delete ui.se.plan[x.id];seMark()}:null):delBtn(t,'plan',x),delLabel:'완전 삭제',delAsk:'이 일정을 완전히 삭제할까요? 되돌릴 수 없습니다.\n(가볼곳·일정 후보에 있는 같은 장소는 그대로 남습니다)',onOut:x.id&&!seOn(t)?()=>planOut(t,x.id):null,outLabel:'일정에서 빼기'})}
 function planOut(t,id){const x=(t.plan||{})[id];if(!x)return;put('trips/'+t.id+'/planOut/'+id,Object.assign({},x,{outAt:Date.now()}),true);put('trips/'+t.id+'/plan/'+id,null);toast('일정에서 뺐습니다 · 아래 "빠진 일정"에서 다시 넣을 수 있습니다')}
 function expForm(t,x){
   x=x||{};const last=cfg.last||{};const local=t.cur&&t.cur!=='KRW';const ms=members(t);
@@ -507,12 +507,56 @@ function viewTripOv(t){
 }
 
 /* ---- 여행: 일정 ---- */
+/* ---- 일정 편집기: 초안(편집본)에서 고치고 '적용'해야 실제 일정이 바뀜. 이 기기에는 자동 보관, '임시저장'은 가족 공유 ---- */
+const seKey=id=>KP+'se_'+id,seOn=t=>!!(ui.se&&t&&ui.se.tid===t.id);
+const seClone=o=>JSON.parse(JSON.stringify(o||{}));
+function seKeep(){if(!ui.se)return;try{localStorage.setItem(seKey(ui.se.tid),JSON.stringify(ui.se))}catch(e){}}
+function seDrop(id){try{localStorage.removeItem(seKey(id))}catch(e){}}
+function seView(t){return seOn(t)?Object.assign({},t,{plan:ui.se.plan}):t}
+function seStart(t){let loc=null;try{loc=JSON.parse(localStorage.getItem(seKey(t.id))||'null')}catch(e){}const sh=t.planDraft;
+  if(loc&&loc.dirty&&loc.plan){ui.se=loc;toast('이 기기에 남아 있던 편집본을 이어서 엽니다')}
+  else if(sh&&sh.plan&&confirm('임시저장된 편집본이 있습니다('+new Date(sh.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+').\n이어서 편집할까요?\n[취소]를 누르면 현재 일정으로 새로 시작합니다.'))ui.se={tid:t.id,plan:seClone(sh.plan),dirty:false,savedAt:sh.at};
+  else ui.se={tid:t.id,plan:seClone(t.plan),dirty:false};
+  ui.sePick=null;seKeep();render()}
+function seMark(){ui.se.dirty=true;seKeep();render()}
+function seSet(obj){const id=obj.id||uid();ui.se.plan[id]=Object.assign({},obj,{id,ts:obj.ts||Date.now()});seMark()}
+const toMin=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?(+m[1])*60+(+m[2]):null},mm2=n=>{n=Math.max(0,Math.min(23*60+59,Math.round(n/5)*5));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+function seSlot(items,i){const pv=i>0?toMin(items[i-1].time):null,nx=i<items.length?toMin(items[i].time):null;
+  if(pv!=null&&nx!=null)return mm2(nx-pv>=90?pv+60:(pv+nx)/2);if(pv!=null)return mm2(pv+60);if(nx!=null)return mm2(nx-60);return '10:00'}
+function seInsert(t,src,i){const tv=seView(t);if(src.startsWith('it:')&&i!=null){const oi=dayItems(tv,ui.day).findIndex(x=>x.id===src.slice(3));if(oi>=0&&oi<i)i--}const its=dayItems(tv,ui.day).filter(x=>!(src.startsWith('it:')&&x.id===src.slice(3)));if(i==null||i>its.length)i=its.length;const tm=seSlot(its,i);
+  if(src.startsWith('pl:')){const x=(t.places||{})[src.slice(3)];if(!x)return;seSet({title:x.name,date:ui.day,time:tm,place:x.q||((x.area?x.area+' ':'')+x.name),cat:x.type==='식당·카페'?'식비':'입장·체험',memo:[x.fee&&'요금: '+x.fee,x.hours&&'운영: '+x.hours].filter(Boolean).join(' / '),url:x.url||'',from:'place:'+x.id});toast('"'+x.name+'"을(를) '+tm+'에 넣었습니다')}
+  else if(src.startsWith('it:')){const p=ui.se.plan[src.slice(3)];if(!p)return;p.date=ui.day;p.time=tm;seMark()}
+  ui.sePick=null}
+function seEditor(t){const tv=seView(t),days=tripDays(t),its=dayItems(tv,ui.day),pl=ui.se.plan,inDraft={};
+  Object.values(pl).forEach(p=>{const k=(p.from||'').startsWith('place:')?p.from.slice(6):null;const di=days.indexOf(p.date);(lst(t,'places').filter(x=>x.id===k||x.name===p.title)).forEach(x=>{(inDraft[x.id]=inDraft[x.id]||[]).push('D'+(di+1))})});
+  const pick=ui.sePick,gap=i=>'<div class="sgap'+(pick?' show':'')+'" data-segap="'+i+'"'+(pick?' data-act="seGap" data-v="'+i+'"':'')+'>'+(pick?'＋ 여기에 넣기':'')+'</div>';
+  let L='<div class="chips" style="margin-bottom:6px">'+days.map((d,i)=>'<button class="dchip '+(d===ui.day?'on':'')+'" data-act="day" data-v="'+d+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></button>').join('')+'</div>';
+  L+=its.map((x,i)=>gap(i)+(x.kind==='res'?'<div class="sit res"><span class="stm">'+(x.time||'—')+'</span><span class="grow">🔖 '+esc(x.title)+' <small class="note">예약</small></span></div>'
+    :'<div class="sit" draggable="true" data-sedrag="it:'+x.id+'"><span class="sgrip" title="끌어서 옮기기">⠿</span><input type="time" class="setime" data-id="'+x.id+'" value="'+esc(x.time||'')+'"><span class="grow" data-act="edit" data-k="plan" data-id="'+x.id+'">'+esc(x.title)+(num(x.cost)?' <small class="note">'+won(num(x.cost))+'</small>':'')+'</span><button class="ib sm" data-act="seMove" data-id="'+x.id+'" data-v="'+(pick?'':'pick')+'" title="옮길 위치 고르기">↕</button><button class="ib sm" data-act="seDel" data-id="'+x.id+'" title="편집본에서 빼기">✕</button></div>')).join('')+gap(its.length);
+  if(!its.length)L+='<div class="empty" style="padding:14px">이 날은 비어 있습니다. 오른쪽에서 골라 넣으세요.</div>';
+  L+='<div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-act="addPlan">＋ 직접 입력</button></div>';
+  const ty=ui.seTy||'',xs=lst(t,'places').filter(x=>x.status!=='제외'&&(!ty||x.type===ty)).sort((a,b)=>num(b.pri)-num(a.pri)||(a.name||'').localeCompare(b.name||''));
+  let R='<input id="seq" placeholder="가볼곳 검색" value="'+esc(ui.seq||'')+'" autocomplete="off"><div class="chips" style="margin:6px 0">'+['',...PLACE_TYPES].map(v=>'<button class="fc sm '+(ty===v?'on':'')+'" data-act="seTy" data-v="'+v+'">'+(v||'전체')+'</button>').join('')+'</div>';
+  R+=xs.length?xs.map(x=>'<div class="spl'+(pick==='pl:'+x.id?' on':'')+'" draggable="true" data-sedrag="pl:'+x.id+'" data-nm="'+esc((x.name+' '+(x.area||'')+' '+(x.type||'')).toLowerCase())+'"'+(ui.seq&&(x.name+' '+(x.area||'')+' '+(x.type||'')).toLowerCase().indexOf(ui.seq.toLowerCase())<0?' style="display:none"':'')+'><span class="grow" data-act="sePick" data-v="pl:'+x.id+'"><b>'+esc(x.name)+'</b>'+(num(x.pri)?' <span style="color:#f59e0b">'+'★'.repeat(num(x.pri))+'</span>':'')+'<small>'+esc([x.type,x.area,x.dur].filter(Boolean).join(' · '))+'</small>'+(inDraft[x.id]?'<span class="chip ok">✓ '+[...new Set(inDraft[x.id])].join('·')+'</span>':'')+'</span><button class="btn sm" data-act="seAddEnd" data-v="pl:'+x.id+'" title="이 날 끝에 넣기">＋</button></div>').join(''):'<div class="empty">가볼곳이 없습니다. "가볼곳" 탭에서 먼저 모아 주세요.</div>';
+  const st=ui.se.dirty?'<span class="chip warn">변경 있음 · 아직 적용 안 됨</span>':'<span class="chip gray">변경 없음</span>';
+  return '<div class="card seb"><div class="sebar"><b>🧩 일정 편집 중</b>'+st+(ui.se.savedAt?'<span class="note">임시저장 '+new Date(ui.se.savedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</span>':'')+'<span class="sp"></span><button class="btn ghost sm" data-act="seSave">💾 임시저장</button><button class="btn sm" data-act="seApply">✅ 일정에 적용</button><button class="btn ghost sm" data-act="seCancel">닫기</button></div>'+
+    '<div class="note" style="margin:2px 0 8px">'+(pick?'👉 왼쪽에서 넣을 위치(＋ 여기에 넣기)를 누르세요 · <button class="btn ghost sm" data-act="sePick" data-v="">선택 취소</button>':'오른쪽 가볼곳을 왼쪽으로 끌어 놓거나, 눌러서 고른 뒤 넣을 위치를 누르세요. ＋는 이 날 맨 끝에 넣습니다. 시간은 앞뒤 일정 사이로 자동 배정되고 바로 고칠 수 있습니다.')+'</div>'+
+    '<div class="sew"><div class="sel"><h4>📅 만들고 있는 일정 · D'+(days.indexOf(ui.day)+1)+' '+md(ui.day)+'</h4>'+L+'</div><div class="ser"><h4>📍 가볼곳 '+xs.length+'</h4>'+R+'</div></div></div>'}
+function seApply(t){const cur=t.plan||{},nw=ui.se.plan,gone=Object.keys(cur).filter(k=>!nw[k]);
+  if(!confirm('편집본을 실제 일정에 적용할까요?'+(gone.length?'\n편집본에서 뺀 '+gone.length+'개는 "빠진 일정"으로 옮겨 둡니다.':'')))return;
+  gone.forEach(k=>put('trips/'+t.id+'/planOut/'+k,Object.assign({},cur[k],{outAt:Date.now()}),true));
+  put('trips/'+t.id+'/plan',seClone(nw),true);
+  Object.values(nw).forEach(p=>{const k=(p.from||'').startsWith('place:')?p.from.slice(6):null,x=k&&(t.places||{})[k];if(x&&(!x.status||x.status==='후보'))put('trips/'+t.id+'/places/'+k+'/status','확정',true)});
+  put('trips/'+t.id+'/planDraft',null);seDrop(t.id);ui.se=null;ui.sePick=null;toast('일정에 적용했습니다');render()}
 function viewSch(t){
   if(!t.start||!t.end)return empty('여행 날짜를 먼저 설정하세요','여행 정보 수정','editTrip');
   const days=tripDays(t),td=today();
   if(!ui.day||ui.day<t.start||ui.day>t.end)ui.day=(td>=t.start&&td<=t.end)?td:t.start;
-  let h=addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button>');
-  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">요일별 · 항목을 누르면 수정</span></h3><div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
+  const t0=t;t=seView(t);const ed=seOn(t0);
+  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">🧩 가볼곳에서 골라 편집</button>');
+  if(!ed&&t0.planDraft&&t0.planDraft.plan)h+='<div class="bsel" style="margin-bottom:10px">💾 임시저장된 편집본이 있습니다 ('+new Date(t0.planDraft.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+') <button class="btn sm" data-act="seOpen">이어서 편집</button></div>';
+  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3><div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
+  if(ed)return h+seEditor(t0);
   h+='<div class="chips">'+days.map((d,i)=>'<button class="dchip '+(d===ui.day?'on':'')+'" data-act="day" data-v="'+d+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></button>').join('')+'</div>';
   const d=ui.day,its=dayItems(t,d);
   const rows=its.map(x=>{
@@ -1573,7 +1617,17 @@ const A={
   fab(d){const t=T();if(d.v==='event')return eventForm();if(d.v==='doc')return A.docUp();if(t&&FORMS[d.v])FORMS[d.v](t)},
   add(){const k=FAB[ui.menu]&&FAB[ui.menu][sub()];if(k)A.fab({v:k})},
   addPlan(){planForm(T())},addRes(){resForm(T())},addTodo(){todoForm(T())},addDep(){depForm(T())},addFxb(){fxbForm(T())},addPlace(){placeForm(T())},
-  edit(d){const t=T();const x=t[d.k]&&t[d.k][d.id];if(x)FORMS[d.k](t,x)},
+  edit(d){const t=T(),src=d.k==='plan'&&seOn(t)?ui.se.plan:t[d.k];const x=src&&src[d.id];if(x)FORMS[d.k](t,x)},
+  seOpen(){const t=T();ui.menu='plan';ui.sub.plan='sch';seStart(t)},
+  seSave(){const t=T();if(!seOn(t))return;const at=Date.now();put('trips/'+t.id+'/planDraft',{plan:seClone(ui.se.plan),at},true);ui.se.dirty=false;ui.se.savedAt=at;seKeep();toast('임시저장했습니다 · 다른 기기에서도 이어서 편집할 수 있습니다');render()},
+  seApply(){const t=T();if(seOn(t))seApply(t)},
+  seCancel(){if(!ui.se)return;if(ui.se.dirty&&!confirm('임시저장하지 않은 변경이 있습니다. 버리고 닫을까요?\n(남기려면 [취소] 후 💾 임시저장)'))return;seDrop(ui.se.tid);ui.se=null;ui.sePick=null;render()},
+  sePick(d,e){if(e)e.preventDefault();ui.sePick=ui.sePick===d.v?null:(d.v||null);render()},
+  seMove(d){ui.sePick=d.v?'it:'+d.id:null;render()},
+  seGap(d){const t=T();if(ui.sePick)seInsert(t,ui.sePick,+d.v)},
+  seAddEnd(d){const t=T();seInsert(t,d.v,null)},
+  seDel(d){if(!ui.se)return;delete ui.se.plan[d.id];seMark()},
+  seTy(d){ui.seTy=d.v;render()},
   tgl(d){const t=T(),x=t[d.k][d.id];if(x)put('trips/'+t.id+'/'+d.k+'/'+d.id,Object.assign({},x,{[d.f]:!x[d.f]}))},
   tglT(d){const t=S.trips[d.t],x=t&&t[d.k][d.id];if(x)put('trips/'+t.id+'/'+d.k+'/'+d.id,Object.assign({},x,{[d.f]:!x[d.f]}))},
   toPlan(d){const t=T(),x=t.places[d.id];if(x)planForm(t,{title:x.name,place:x.q||((x.area?x.area+' ':'')+x.name),memo:[x.fee&&'요금: '+x.fee,x.hours&&'운영: '+x.hours].filter(Boolean).join(' / '),url:x.url||'',date:ui.day||tripDefaultDate(t),cat:x.type==='식당·카페'?'식비':'입장·체험'})},
@@ -1796,6 +1850,11 @@ const A={
   exportJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='tripcrew-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
   importJson(){$('#impf').click()}
 };
+document.addEventListener('dragstart',e=>{const g=e.target.closest&&e.target.closest('[data-sedrag]');if(g){e.dataTransfer.setData('text/plain',g.dataset.sedrag);e.dataTransfer.effectAllowed='copyMove'}});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&(e.target.closest('.sgap')||e.target.closest('.sit'));if(z&&$('.seb')){e.preventDefault();document.querySelectorAll('.sgap.dov').forEach(x=>x.classList.remove('dov'));const gp=z.classList.contains('sgap')?z:(e.offsetY<z.offsetHeight/2?z.previousElementSibling:z.nextElementSibling);if(gp&&gp.classList.contains('sgap'))gp.classList.add('dov')}});
+document.addEventListener('drop',e=>{const z=$('.sgap.dov');if(z&&$('.seb')){e.preventDefault();const v=e.dataTransfer.getData('text/plain');z.classList.remove('dov');if(v&&/^(pl|it):/.test(v))seInsert(T(),v,+z.dataset.segap)}});
+document.addEventListener('input',e=>{if(e.target.id==='seq'){ui.seq=e.target.value;const q=ui.seq.toLowerCase();document.querySelectorAll('.spl').forEach(r=>r.style.display=!q||r.dataset.nm.indexOf(q)>=0?'':'none')}});
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('setime')&&ui.se){const p=ui.se.plan[e.target.dataset.id];if(p){p.time=e.target.value;seMark()}}});
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-card]');if(c){e.dataTransfer.setData('text/plain',c.dataset.card);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();z.classList.add('dov')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z)z.classList.remove('dov')});
