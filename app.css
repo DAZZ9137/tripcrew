@@ -545,3 +545,4 @@ table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-spa
 .mfh{flex:none;width:72px;color:#fff;border-radius:8px;padding:4px 8px;font-weight:800;font-size:12.5px;cursor:pointer}.mfh small{display:block;font-weight:500;opacity:.9;font-size:11px}
 .mff{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;min-width:0}.mfc{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 3px;background:var(--card);font-size:12.5px;cursor:pointer}.mfc.m{border-color:#f59e0b;background:#fffbeb}html[data-theme=dark] .mfc.m{background:#2b2108}.mff .arr{color:var(--sub);font-size:11px}
 .mvmap #lmap,.mvmap .gframe{height:56vh}
+.plph.t3 img{object-fit:contain;background:#f1f5f9}

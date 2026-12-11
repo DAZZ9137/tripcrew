@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.4', APP_BUILD='2026-12-10';
+const APP_VER='0.8.5', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -607,7 +607,7 @@ function viewRes(t){
 }
 function viewPlace(t){
   const all=lst(t,'places');
-  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button></div><div id="plres" style="margin-top:8px"></div><div class="note">검색·정리: 국내는 카카오맵 장소 검색, 해외는 지도 데이터(OpenStreetMap)·위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
+  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button></div><div id="plres" style="margin-top:8px"></div>'+(tourOn(t)?'<div class="note">📷 '+tourStatus()+'</div>':'')+'<div class="note">검색·정리: 국내는 카카오맵 장소 검색, 해외는 지도 데이터(OpenStreetMap)·위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
   if(!all.length)return h+empty('가고 싶은 놀이시설·명소·식당을 모아 보세요');
   const xs=all.filter(x=>(ui.plf==='전체'||x.type===ui.plf)&&(ui.pst==='전체'||x.status===ui.pst)).sort((a,b)=>num(b.pri)-num(a.pri)||(a.ts||0)-(b.ts||0));
   h+='<div class="chips">'+['전체'].concat(PLACE_TYPES).map(p=>'<button class="fc '+(p===ui.plf?'on':'')+'" data-act="plf" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="chips">'+['전체'].concat(PLACE_ST).map(p=>'<button class="fc '+(p===ui.pst?'on':'')+'" data-act="pst" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
@@ -630,13 +630,38 @@ async function commonsImage(x,skip){skip=skip||[];const terms=geoTerms(x.name,''
     let m={};try{m=pickImg(await commonsQuery('titles='+encodeURIComponent(ft)),[])||{}}catch(e){}
     return{title:ft,thumb:pg.thumbnail.source,page:m.page||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(ft)),credit:m.credit||'위키미디어 공용',lic:m.lic||'자유 라이선스',how:lang+' 위키백과 「'+pg.title+'」',v:2}
   }catch(e){}}}return null}
-async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
-  const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id));if(!todo.length)return;_imgRun=true;
-  try{for(const x of todo){_imgTried.add(t.id+x.id);const r=await commonsImage(x,x.imgSkip||[]);if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true)}
+/* ---- 한국관광공사 TourAPI (DALA 전용) — 일일 트래픽 절대 보호 ----
+   공식 한도: 기능별 하루 1,000건. 우리 상한: 가족 전체 하루 250건(공유 카운터), 이 기기 하루 150건, 한 번 화면에 최대 20곳.
+   상한·오류(한도 초과) 시 그날은 더 이상 호출하지 않음. 결과는 30일 캐시, 장소별 결과는 데이터에 저장해 다시 묻지 않음. */
+const TOUR_KEY='7e8606eaac6120c313ea894349f928598053ecfe47bda7a9788fbd0f7b63a5d3',TOUR_BASE='https://apis.data.go.kr/B551011/KorService2/',TOUR_CAP=250,TOUR_DEV_CAP=150,TOUR_BATCH=20;
+const tourOn=t=>IS_DALA&&t&&(t.scope||'국내')==='국내';
+function tourQ(){let q={};try{q=JSON.parse(localStorage.getItem(KP+'tourq')||'{}')}catch(e){}if(q.d!==today())q={d:today(),n:0,stop:0};return q}
+function tourQSave(q){try{localStorage.setItem(KP+'tourq',JSON.stringify(q))}catch(e){}}
+function tourShared(){const m=(S.meta||{}).tourq||{};return num(m[today()])}
+async function tourTake(){const q=tourQ();if(q.stop||q.n>=TOUR_DEV_CAP||tourShared()>=TOUR_CAP)return false;
+  if(db&&cfg.room){try{const r=await db.ref('rooms/'+cfg.room+'/meta/tourq/'+today()).transaction(v=>{v=num(v);if(v>=TOUR_CAP)return;return v+1});if(!r.committed)return false}catch(e){return false}}
+  q.n++;tourQSave(q);return true}
+function tourCache(){try{return JSON.parse(localStorage.getItem(KP+'tourc')||'{}')}catch(e){return{}}}
+async function tourCall(op,params){const ck=op+'?'+params,c=tourCache(),hit=c[ck];if(hit&&Date.now()-hit.t<30*864e5)return hit.v;
+  if(!(await tourTake()))throw new Error('quota');
+  const r=await fetch(TOUR_BASE+op+'?MobileOS=ETC&MobileApp=tripcrew&_type=json&serviceKey='+TOUR_KEY+'&'+params);const txt=await r.text();
+  if(r.status===429||/LIMITED_NUMBER|EXCEEDS|\"22\"/.test(txt)){const q=tourQ();q.stop=1;tourQSave(q);throw new Error('quota')}
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error('tour '+r.status)}const h=((j.response||{}).header)||{};if(h.resultCode&&h.resultCode!=='0000')throw new Error('tour '+h.resultCode);
+  let it=(((j.response||{}).body||{}).items||{}).item||[];if(!Array.isArray(it))it=[it];
+  const c2=tourCache();c2[ck]={t:Date.now(),v:it};const ks=Object.keys(c2);if(ks.length>400)ks.sort((a,b)=>c2[a].t-c2[b].t).slice(0,ks.length-400).forEach(k=>delete c2[k]);try{localStorage.setItem(KP+'tourc',JSON.stringify(c2))}catch(e){}
+  return it}
+const _nk=x=>String(x||'').replace(/\s|[()\[\]·,.\-—]/g,'');
+async function tourImage(x){for(const term of geoTerms(x.name,'',x.q).slice(0,2)){const it=await tourCall('searchKeyword2','numOfRows=5&pageNo=1&arrange=A&keyword='+encodeURIComponent(term));
+  const n=_nk(term),m=it.find(i=>i.firstimage&&(_nk(i.title)===n||_nk(i.title).indexOf(n)>=0||n.indexOf(_nk(i.title))>=0))||(it.length===1&&it[0].firstimage?it[0]:null);
+  if(m){const ty=m.cpyrhtDivCd==='Type3'?3:1;return{title:'tour:'+m.contentid,thumb:m.firstimage2||m.firstimage,full:m.firstimage,page:'https://korean.visitkorea.or.kr/search/search_list.do?keyword='+encodeURIComponent(m.title),credit:'한국관광공사',lic:'공공누리 제'+ty+'유형'+(ty===3?'(변경금지)':''),ty,how:'관광공사 「'+m.title+'」',addr:m.addr1||'',tid:m.contentid,v:3}}}return null}
+function tourStatus(){const q=tourQ();return '관광공사 사진 조회 오늘 '+Math.max(q.n,tourShared())+'회 / 상한 '+TOUR_CAP+'회'+(q.stop?' · 오늘은 한도 보호로 중지':'')}
+async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)||(tourOn(t)&&x.imgNone&&!x.imgV3&&!x.imgHid)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
+  const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id)).slice(0,TOUR_BATCH);if(!todo.length)return;_imgRun=true;let quota=false;
+  try{for(const x of todo){_imgTried.add(t.id+x.id);let r=null;if(tourOn(t)&&!quota){try{r=await tourImage(x);if(r&&(x.imgSkip||[]).indexOf(r.title)>=0)r=null}catch(e){if(e.message==='quota')quota=true}}if(!r)r=await commonsImage(x,x.imgSkip||[]);if(!r&&quota)continue;if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true);if(tourOn(t))put('trips/'+t.id+'/places/'+x.id+'/imgV3',1,true)}
     if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()}}finally{_imgRun=false}}
 function placeImg(x){if(x.photo)return '<div class="plph"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
   if(!x.img)return x.imgNone?'':'<div class="plph ph0"><span>📷 사진 찾는 중…</span></div>';const m=x.img;
-  return '<div class="plph"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">Commons</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="사진 숨기기">✕</button></div></div>'}
+  return '<div class="plph'+(m.ty===3?' t3':'')+'"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">'+(m.v===3?'출처':'Commons')+'</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="사진 숨기기">✕</button></div></div>'}
 function viewTodo(t){
   const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
   let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
@@ -1504,7 +1529,7 @@ const A={
   locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode='osm';if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
-  imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
+  imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgHid',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
   bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
   bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
     put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
