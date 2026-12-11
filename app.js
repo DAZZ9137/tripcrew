@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.0', APP_BUILD='2026-12-10';
+const APP_VER='0.10.2', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -495,6 +495,12 @@ function calCard(opt){
 }
 
 /* ---- 홈 ---- */
+function homeTripSum(t){const days=tripDays(t);let h='',g='';
+  h+='<div class="card"><h3>📅 한눈에 보는 일정 <span class="note">'+esc(t.name)+'</span><button class="btn ghost sm" data-act="openTrip" data-v="'+t.id+'" style="margin-left:auto">자세히</button></h3>'+(days.length?'<div class="hsum" style="grid-template-columns:repeat('+Math.min(days.length,7)+',minmax(120px,1fr))">'+days.slice(0,14).map((d,i)=>{const its=dayItems(t,d);return '<div class="hsd"><b style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</b>'+(its.length?its.slice(0,8).map(x=>'<div class="hsi"><span>'+(x.time||'')+'</span>'+esc(lnCore(x.title).slice(0,16))+'</div>').join('')+(its.length>8?'<div class="note">+'+(its.length-8)+'개</div>':''):'<div class="note">비어 있음</div>')+'</div>'}).join('')+'</div>':'<div class="note">여행 날짜가 아직 없습니다.</div>')+'</div>';
+  const res=lst(t,'res').filter(r=>r.status!=='취소'),plan=lst(t,'plan').filter(p=>num(p.cost)),b=budgetSum(t);
+  const rows=CATS.map(c=>{const rv=res.filter(r=>(RES_CAT[r.type]||'기타')===c).reduce((a,r)=>a+toKrw(t,r.cost,r.cur,r.rate),0),pv=plan.filter(p=>(p.cat||'입장·체험')===c).reduce((a,p)=>a+(dupRes(t,p)?0:num(p.cost)),0);return [c,rv+pv]}).filter(r=>r[1]>0),est=sum(rows.map(r=>r[1]));
+  g+='<div class="card"><h3>💰 예상 금액</h3><div class="hmon"><div><span class="note">일정·예약 기준 예상</span><b>'+won(est)+'</b></div><div><span class="note">세운 예산</span><b>'+(b.budget?won(b.budget):'—')+'</b></div><div><span class="note">지금까지 지출</span><b>'+won(b.spent)+'</b></div></div>'+(rows.length?'<div class="hbar">'+rows.map(r=>'<div class="srow"><span>'+r[0]+'</span><span><b style="color:var(--tx)">'+won(r[1])+'</b> <small class="note">'+Math.round(r[1]/est*100)+'%</small></span></div>').join('')+'</div>':'<div class="note">일정·예약에 금액을 넣으면 분류별로 보입니다.</div>')+(b.budget&&est>b.budget?'<div class="chip warn" style="margin-top:6px">예산보다 '+won(est-b.budget)+' 많음</div>':'')+'</div>';
+  return [h,g]}
 function viewHome(){
   const up=upcoming();
   let h='';
@@ -503,10 +509,11 @@ function viewHome(){
   const f=ui.homeF||[],sel=homeTrips(),upS=up.filter(t=>sel.indexOf(t)>=0);
   h+='<div class="tbw"><div class="tripbar"><button class="'+(f.length?'':'on')+'" data-act="homeF" data-v="">전체 보기</button>'+trips().map(x=>'<button class="'+(f.indexOf(x.id)>=0?'on':'')+'" data-act="homeF" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'<button data-act="newTrip">＋ 새 여행</button></div>'+TEDIT+'</div>';
   h+='<div class="cols c3">'+(upS.length?upS:sel).map(t=>{const b=budgetSum(t),st=tripStatus(t),todo=lst(t,'todos'),need=lst(t,'res').filter(r=>r.status==='예약필요').length;
-    return '<div class="card hero" style="--tc:'+tColor(t)+'" data-act="openTrip" data-v="'+t.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+stageChip(t)+' '+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div><div class="sm" style="margin-top:8px">현재 예산 '+man(b.budget)+' · 준비 '+todo.filter(x=>x.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div>'+(t.miles?'<div class="sm">🎫 '+esc(t.miles)+'</div>':'')+'</div>'}).join('')+'</div><div style="height:12px"></div>';
-  h+='<div class="cols c2"><div>'+calCard()+'</div><div>';
+    const on=f.length===1&&f[0]===t.id;return '<div class="card hero'+(on?' sel':'')+'" style="--tc:'+tColor(t)+'" data-act="homeCard" data-v="'+t.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+stageChip(t)+' '+esc(t.dest||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'')+'</div><div class="sm" style="margin-top:8px">현재 예산 '+man(b.budget)+' · 준비 '+todo.filter(x=>x.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div>'+(t.miles?'<div class="sm">🎫 '+esc(t.miles)+'</div>':'')+'<button class="hgo" data-act="openTrip" data-v="'+t.id+'">들어가기 ›</button></div>'}).join('')+'</div><div class="note" style="margin:4px 0 12px">카드를 누르면 아래 요약이 그 여행으로 바뀌고, 한 번 더 누르거나 "들어가기"를 누르면 들어갑니다.</div>';
+  const one=f.length===1&&S.trips[f[0]];
+  const hs=one?homeTripSum(one):null;h+=one?hs[0]+'<div class="cols c2"><div>'+hs[1]+'</div><div>':'<div class="cols c2"><div>'+calCard()+'</div><div>';
   const fx=cache.fx&&cache.fx.v;
-  h+='<div class="card"><h3>💱 관심 환율 <button class="btn ghost sm" data-act="goRate" style="margin-left:auto">전체</button></h3>'+(S.prefs.fxFocus||[]).map(c=>'<div class="srow"><span>'+FX_NAME[c]+' '+c+(fxUnit(c)>1?' '+fxUnit(c):'')+'</span><span><b style="color:var(--tx)">'+(fx&&fx.rates[c]?(fx.rates[c]*fxUnit(c)).toLocaleString('ko-KR',{maximumFractionDigits:2})+'원':'-')+'</b></span></div>').join('')+'<div class="note">'+(fx?'기준 '+dtStr(fx.upd):'환율을 불러오는 중이거나 네트워크 오류입니다')+'</div></div>';
+  if(!one||(one.scope||'국내')!=='국내')h+='<div class="card"><h3>💱 관심 환율 <button class="btn ghost sm" data-act="goRate" style="margin-left:auto">전체</button></h3>'+(S.prefs.fxFocus||[]).map(c=>'<div class="srow"><span>'+FX_NAME[c]+' '+c+(fxUnit(c)>1?' '+fxUnit(c):'')+'</span><span><b style="color:var(--tx)">'+(fx&&fx.rates[c]?(fx.rates[c]*fxUnit(c)).toLocaleString('ko-KR',{maximumFractionDigits:2})+'원':'-')+'</b></span></div>').join('')+'<div class="note">'+(fx?'기준 '+dtStr(fx.upd):'환율을 불러오는 중이거나 네트워크 오류입니다')+'</div></div>';
   const chk=[];upS.forEach(t=>lst(t,'todos').filter(x=>!x.done).forEach(x=>chk.push([x.due||'9999',t,x])));chk.sort((a,b)=>a[0].localeCompare(b[0]));
   h+='<div class="card"><h3>✅ 다가오는 할 일</h3>'+(chk.length?chk.slice(0,8).map(c=>'<div class="row"><button class="cb" data-act="tglT" data-t="'+c[1].id+'" data-k="todos" data-id="'+c[2].id+'" data-f="done">✓</button><div class="grow"><div class="ti">'+esc(c[2].title)+'</div><div class="sub"><span class="chip" style="background:'+tColor(c[1])+';color:#fff">'+esc(c[1].name)+'</span>'+(c[2].due?md(c[2].due)+' '+dday(c[2].due):'기한 없음')+'</div></div></div>').join(''):'<div class="note">남은 할 일이 없습니다</div>')+'</div></div></div>';
   return h;
@@ -1579,7 +1586,7 @@ function viewHomeP(){
   if(!t&&IS_DALA)return h+noTrip();
   if(!t)return h+'<div class="empty">🧳<br>아직 여행이 없어요. 위의 <b>AI로 계획 세우기</b>로 시작해 보세요.<br><br><button class="btn ghost sm" data-act="loadSample">샘플 3개 여행 둘러보기</button></div>';
   h+='<div class="cols c3 hgrid">'+trips().map(x=>{const b=budgetSum(x),st=tripStatus(x),todo=lst(x,'todos'),need=lst(x,'res').filter(r=>r.status==='예약필요').length,on=x.id===t.id;
-    return '<div class="card hero'+(on?' sel':'')+'" style="--tc:'+tColor(x)+';cursor:pointer" data-act="openTrip" data-v="'+x.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+stageChip(x)+' '+esc(x.dest||'')+'</div><div class="big">'+esc(x.name)+(x.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(x.start?md(x.start)+' ~ '+md(x.end)+' · '+(nDays(x)-1)+'박 '+nDays(x)+'일':'')+'</div><div class="sm" style="margin-top:8px">남은 예산 '+man(b.left)+' · 할 일 '+todo.filter(y=>y.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div><button class="hgo" data-act="openTrip" data-v="'+x.id+'">열기 ›</button></div>'}).join('')+'</div><div style="height:12px"></div>';
+    return '<div class="card hero'+(on?' sel':'')+'" style="--tc:'+tColor(x)+'" data-act="homeCard" data-v="'+x.id+'"><span class="dd">'+st.txt+'</span><div class="sm">'+stageChip(x)+' '+esc(x.dest||'')+'</div><div class="big">'+esc(x.name)+(x.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(x.start?md(x.start)+' ~ '+md(x.end)+' · '+(nDays(x)-1)+'박 '+nDays(x)+'일':'')+'</div><div class="sm" style="margin-top:8px">남은 예산 '+man(b.left)+' · 할 일 '+todo.filter(y=>y.done).length+'/'+todo.length+(need?' · 예약 필요 '+need+'건':'')+'</div><button class="hgo" data-act="openTrip" data-v="'+x.id+'">들어가기 ›</button></div>'}).join('')+'</div><div style="height:12px"></div>';
   const acts=nextActions(t).slice(0,3);
   h+='<div class="card"><h3>✅ 지금 할 일 <span class="note">'+esc(t.name)+'</span></h3>'+(acts.length?acts.map(a=>'<div class="row"><button class="cb" data-act="'+a.act+'" data-t="'+a.t.id+'" data-k="'+(a.k||'')+'" data-id="'+(a.id||'')+'" data-f="done">✓</button><div class="grow"><div class="ti">'+esc(a.txt)+'</div><div class="sub">'+esc(a.t.name)+(a.d<'9990'?' · '+md(a.d)+' '+dday(a.d):'')+'</div></div></div>').join(''):'<div class="note">급한 일이 없어요. 여유롭게!</div>')+'</div>';
   h+='<div class="qgrid" style="grid-template-columns:repeat(4,1fr)"><button data-act="quickExp">💸<b>지출 기록</b></button><button data-act="goSch">🗓️<b>일정 보기</b></button><button data-act="goPack">🎒<b>준비 체크</b></button><button data-act="goAI">🤖<b>AI로 계획</b></button></div>';
@@ -1673,6 +1680,7 @@ const A={
   sub(d){ui.sub[ui.menu]=d.v;render();window.scrollTo(0,0)},
   msub(d){ui.msub=d.v;render()},
   openTrip(d){cfg.cur=d.v;const st=tripStage(S.trips[d.v]||{})[1];ui.menu=st==='on'?'go':st==='post'?'review':st==='prep'?'prep':'plan';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
+  homeCard(d){if(!isJ()){if(cfg.cur===d.v)return A.openTrip(d);return A.openTripKeep(d)}const f=ui.homeF||[];if(f.length===1&&f[0]===d.v)return A.openTrip(d);ui.homeF=[d.v];render()},
   openTripKeep(d){cfg.cur=d.v;ui.day=null;ui.eday=null;ui.mapDay='all';render()},
   goDay(d){ui.day=d.v;ui.menu='plan';ui.sub.plan='sch';render();window.scrollTo(0,0)},
   theme(){cfg.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme();saveCfg();render()},
