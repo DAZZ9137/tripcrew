@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.7', APP_BUILD='2026-12-10';
+const APP_VER='0.8.8', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -675,13 +675,16 @@ async function commonsQuery(params){const u='https://commons.wikimedia.org/w/api
 function pickImg(pages,skip){for(const p of pages){const ii=(p.imageinfo||[])[0];if(!ii||!/image\/(jpeg|png|webp)/.test(ii.mime||'')||skip.indexOf(p.title)>=0)continue;const m=ii.extmetadata||{};
   return{title:p.title,thumb:ii.thumburl||ii.url,page:ii.descriptionurl,credit:stripHtml((m.Artist||{}).value).slice(0,60)||'작자 미상',lic:stripHtml((m.LicenseShortName||{}).value)||'자유 라이선스'}}return null}
 /* v2: 위키백과에 '그 장소 이름의 문서'가 있을 때만, 그 문서의 자유 라이선스 대표 사진을 씀 (엉뚱한 사진 방지) */
-async function commonsImage(x,skip){skip=skip||[];const terms=geoTerms(x.name,'',x.q).slice(0,3);
-  for(const lang of ['ko','en']){for(const q of terms){try{
-    const j=await getJSON('https://'+lang+'.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=name|thumbnail&pithumbsize=480&pilicense=free&titles='+encodeURIComponent(q));
-    const pg=Object.values((j.query||{}).pages||{}).find(p=>p.pageimage&&p.thumbnail);if(!pg)continue;const ft='File:'+pg.pageimage;if(skip.indexOf(ft)>=0)continue;
-    let m={};try{m=pickImg(await commonsQuery('titles='+encodeURIComponent(ft)),[])||{}}catch(e){}
-    return{title:ft,thumb:pg.thumbnail.source,page:m.page||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(ft)),credit:m.credit||'위키미디어 공용',lic:m.lic||'자유 라이선스',how:lang+' 위키백과 「'+pg.title+'」',v:2}
-  }catch(e){}}}return null}
+async function commonsImage(x,skip){skip=skip||[];const terms=geoTerms(x.name,'',x.q).slice(0,3);if(!terms.length)return null;
+  // 한·영 위키백과를 동시에, 후보 이름 여러 개를 한 번에 조회(장소당 2회 요청)
+  const js=await Promise.all(['ko','en'].map(lang=>getJSON('https://'+lang+'.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=name|thumbnail&pithumbsize=480&pilicense=free&titles='+encodeURIComponent(terms.join('|')),{signal:AbortSignal.timeout(8000)}).then(j=>({lang,j})).catch(()=>null)));
+  if(!js[0]&&!js[1])throw new Error('net');
+  for(const o of js){if(!o||!o.j.query)continue;const q=o.j.query,pages=Object.values(q.pages||{});
+    for(const term of terms){let tt=term;const nm=(q.normalized||[]).find(n=>n.from===tt);if(nm)tt=nm.to;const rd=(q.redirects||[]).find(n=>n.from===tt);if(rd)tt=rd.to;
+      const pg=pages.find(p=>p.title===tt&&p.pageimage&&p.thumbnail);if(!pg)continue;const ft='File:'+pg.pageimage;if(skip.indexOf(ft)>=0)continue;
+      let m={};try{m=pickImg(await Promise.race([commonsQuery('titles='+encodeURIComponent(ft)),new Promise((_,r)=>setTimeout(()=>r(new Error('to')),5000))]),[])||{}}catch(e){}
+      return{title:ft,thumb:pg.thumbnail.source,page:m.page||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(ft)),credit:m.credit||'위키미디어 공용',lic:m.lic||'자유 라이선스',how:o.lang+' 위키백과 「'+pg.title+'」',v:2}}}
+  return null}
 /* ---- 한국관광공사 TourAPI (DALA 전용) — 일일 트래픽 절대 보호 ----
    공식 한도: 기능별 하루 1,000건. 우리 상한: 가족 전체 하루 250건(공유 카운터), 이 기기 하루 150건, 한 번 화면에 최대 20곳.
    상한·오류(한도 초과) 시 그날은 더 이상 호출하지 않음. 결과는 30일 캐시, 장소별 결과는 데이터에 저장해 다시 묻지 않음. */
@@ -690,13 +693,17 @@ const tourOn=t=>IS_DALA&&t&&(t.scope||'국내')==='국내';
 function tourQ(){let q={};try{q=JSON.parse(localStorage.getItem(KP+'tourq')||'{}')}catch(e){}if(q.d!==today())q={d:today(),n:0,stop:0};return q}
 function tourQSave(q){try{localStorage.setItem(KP+'tourq',JSON.stringify(q))}catch(e){}}
 function tourShared(){const m=(S.meta||{}).tourq||{};return num(m[today()])}
-async function tourTake(){const q=tourQ();if(q.stop||q.n>=TOUR_DEV_CAP||tourShared()>=TOUR_CAP)return false;
-  if(db&&cfg.room){try{const r=await db.ref('rooms/'+cfg.room+'/meta/tourq/'+today()).transaction(v=>{v=num(v);if(v>=TOUR_CAP)return;return v+1});if(!r.committed)return false}catch(e){return false}}
+let _tourRes={d:'',n:0};
+async function tourTake(){const q=tourQ();if(q.stop||q.n>=TOUR_DEV_CAP)return false;if(_tourRes.d!==today())_tourRes={d:today(),n:0};
+  if(_tourRes.n>0){_tourRes.n--;q.n++;tourQSave(q);return true}
+  if(tourShared()>=TOUR_CAP)return false;
+  if(db&&cfg.room){let got=0;try{const r=await db.ref('rooms/'+cfg.room+'/meta/tourq/'+today()).transaction(v=>{v=num(v);if(v>=TOUR_CAP)return;got=Math.min(5,TOUR_CAP-v);return v+got});if(!r.committed||!got)return false}catch(e){return false}
+    if(_tourRes.d!==today())_tourRes={d:today(),n:0};_tourRes.n+=got-1}
   q.n++;tourQSave(q);return true}
 function tourCache(){try{return JSON.parse(localStorage.getItem(KP+'tourc')||'{}')}catch(e){return{}}}
 async function tourCall(op,params){const ck=op+'?'+params,c=tourCache(),hit=c[ck];if(hit&&Date.now()-hit.t<30*864e5)return hit.v;
   if(!(await tourTake()))throw new Error('quota');
-  const r=await fetch(TOUR_BASE+op+'?MobileOS=ETC&MobileApp=tripcrew&_type=json&serviceKey='+TOUR_KEY+'&'+params);const txt=await r.text();
+  const r=await fetch(TOUR_BASE+op+'?MobileOS=ETC&MobileApp=tripcrew&_type=json&serviceKey='+TOUR_KEY+'&'+params,{signal:AbortSignal.timeout(8000)});const txt=await r.text();
   if(r.status===429||/LIMITED_NUMBER|EXCEEDS|\"22\"/.test(txt)){const q=tourQ();q.stop=1;tourQSave(q);throw new Error('quota')}
   let j;try{j=JSON.parse(txt)}catch(e){throw new Error('tour '+r.status)}const h=((j.response||{}).header)||{};if(h.resultCode&&h.resultCode!=='0000')throw new Error('tour '+h.resultCode);
   let it=(((j.response||{}).body||{}).items||{}).item||[];if(!Array.isArray(it))it=[it];
@@ -709,8 +716,9 @@ async function tourImage(x){for(const term of geoTerms(x.name,'',x.q).slice(0,2)
 function tourStatus(){const q=tourQ();return '관광공사 사진 조회 오늘 '+Math.max(q.n,tourShared())+'회 / 상한 '+TOUR_CAP+'회'+(q.stop?' · 오늘은 한도 보호로 중지':'')}
 async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)||(tourOn(t)&&x.imgNone&&!x.imgV3&&!x.imgHid)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
   const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id)).slice(0,TOUR_BATCH);if(!todo.length)return;_imgRun=true;let quota=false;
-  try{for(const x of todo){_imgTried.add(t.id+x.id);let r=null;if(tourOn(t)&&!quota){try{r=await tourImage(x);if(r&&(x.imgSkip||[]).indexOf(r.title)>=0)r=null}catch(e){if(e.message==='quota')quota=true}}if(!r)r=await commonsImage(x,x.imgSkip||[]);if(!r&&quota)continue;if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true);if(tourOn(t))put('trips/'+t.id+'/places/'+x.id+'/imgV3',1,true)}
-    if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()}}finally{_imgRun=false}}
+  let rq=0;const rr=()=>{if(rq)return;rq=setTimeout(()=>{rq=0;if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()},350)};
+  const one=async x=>{_imgTried.add(t.id+x.id);let r=null;if(tourOn(t)&&!quota){try{r=await tourImage(x);if(r&&(x.imgSkip||[]).indexOf(r.title)>=0)r=null}catch(e){if(e.message==='quota')quota=true}}if(!r){try{r=await commonsImage(x,x.imgSkip||[])}catch(e){return}}if(!r&&quota)return;if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])return;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true);if(tourOn(t))put('trips/'+t.id+'/places/'+x.id+'/imgV3',1,true)}rr()};
+  const q=todo.slice();try{await Promise.all(Array.from({length:Math.min(4,q.length)},async()=>{while(q.length){try{await one(q.shift())}catch(e){}}}))}finally{_imgRun=false}}
 function placeImg(x){if(x.photo)return '<div class="plph"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
   if(!x.img)return x.imgNone?'':'<div class="plph ph0"><span>📷 사진 찾는 중…</span></div>';const m=x.img;
   return '<div class="plph'+(m.ty===3?' t3':'')+'"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">'+(m.v===3?'출처':'Commons')+'</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="사진 숨기기">✕</button></div></div>'}
