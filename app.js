@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.6', APP_BUILD='2026-12-10';
+const APP_VER='0.10.7', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -212,7 +212,7 @@ const stayOn=(t,d)=>lst(t,'res').find(r=>r.type==='숙박'&&r.status!=='취소'&
 
 /* ================= 외부 데이터 ================= */
 async function cached(key,ttl,fn){const c=cache[key];if(c&&Date.now()-c.t<ttl)return c.v;try{const v=await fn();cache[key]={t:Date.now(),v};saveCache();return v}catch(e){if(c)return c.v;throw e}}
-async function getJSON(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function getJSON(u,o){o=o||{};if(!o.signal&&window.AbortSignal&&AbortSignal.timeout)o=Object.assign({},o,{signal:AbortSignal.timeout(10000)});const r=await fetch(u,o);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function fxLatest(force){
   if(force&&cache.fx)cache.fx.t=0;
   return cached('fx',4*3600e3,async()=>{const j=await getJSON('https://open.er-api.com/v6/latest/KRW');if(j.result!=='success')throw new Error('fx');const rates={};for(const c in j.rates)rates[c]=1/j.rates[c];return{rates,upd:j.time_last_update_unix*1000,next:j.time_next_update_unix*1000}});
@@ -259,15 +259,12 @@ const hasHangul=q=>/[가-힣]/.test(q||'');
 const useKakao=(q,t)=>{t=t||(typeof T==='function'&&T());return t?isDom(t):hasHangul(q)};
 const kkType=c=>{c=c||'';return /워터파크|수영|해수욕|계곡/.test(c)?'물놀이':/음식점|카페|제과|술집/.test(c)?'식당·카페':/숙박|호텔|펜션|캠핑|휴양림/.test(c)?'숙소':/쇼핑|마트|시장|백화점|아울렛/.test(c)?'쇼핑':/테마파크|놀이|체험|동물원|아쿠아|키즈|스키|썰매|레저|스포츠/.test(c)?'놀이·체험':'명소'};
 async function kakaoPlaces(q,limit){const k=await kakaoReady();return new Promise(res=>{try{new k.maps.services.Places().keywordSearch(q,(data,st)=>{if(st!==k.maps.services.Status.OK)return res([]);res(data.slice(0,limit||6).map(x=>({name:x.place_name,q:x.place_name,lat:+x.y,lng:+x.x,area:(x.road_address_name||x.address_name||'').split(' ').slice(0,2).join(' '),addr:x.road_address_name||x.address_name||'',type:kkType(x.category_name),hours:'',url:x.place_url||'',phone:x.phone||'',full:[x.category_name,x.road_address_name||x.address_name,x.phone].filter(Boolean).join(' · '),src:'kakao'})))})}catch(e){res([])}})}
-async function geocode(q,limit,t){t=t||(typeof T==='function'&&T())||null;const c=tripCtr(t),ok=g=>!c||hav(c,g)<=geoRad(t);
+async function geocode(q,limit,t){t=t||(typeof T==='function'&&T())||null;const c=tripCtr(t),ok=g=>(!c||hav(c,g)<=geoRad(t))&&(isDom(t)||!inKR(g));
   if(useKakao(q,t)){try{const r=(await kakaoPlaces(q,Math.max(limit||1,5))).filter(ok);if(r.length)return r.slice(0,limit||1).map(x=>({lat:x.lat,lng:x.lng,name:x.name+(x.addr?', '+x.addr:'')}))}catch(e){}}
-  const okx=g=>ok(g)&&(isDom(t)||!inKR(g));let r=[];
-  try{r=(await photon(q,5,c)).filter(okx)}catch(e){}
-  if(!r.length&&c)try{r=(await osmGeocode(q,5,geoBox(c))).filter(okx)}catch(e){}
-  if(!r.length&&!isDom(t)&&t&&t.dest&&q.indexOf(t.dest)<0)try{r=(await photon(q+' '+String(t.dest).replace(/[·()]/g,' '),5,null)).filter(okx)}catch(e){}
-  if(!r.length&&!isDom(t)&&t&&t.dest&&q.indexOf(t.dest)<0)try{r=(await osmGeocode(q+' '+String(t.dest).replace(/[·()]/g,' '),5)).filter(ok)}catch(e){}
-  if(!r.length&&(isDom(t)||!c))try{r=(await osmGeocode(q,5)).filter(g=>ok(g)&&(isDom(t)||!inKR(g)))}catch(e){}
-  return r.slice(0,limit||1)}
+  const qd=!isDom(t)&&t&&t.dest&&q.indexOf(t.dest)<0?q+' '+String(t.dest).replace(/[·()]/g,' '):null;
+  const tries=[()=>photon(q,5,c),c?()=>osmGeocode(q,5,geoBox(c)):null,qd?()=>photon(qd,5,null):null,qd?()=>osmGeocode(qd,5):null,(isDom(t)||!c)?()=>osmGeocode(q,5):null].filter(Boolean);
+  let tried=0,fail=0;for(const f of tries){tried++;try{const r=(await f()).filter(ok);if(r.length)return r.slice(0,limit||1)}catch(e){fail++}}
+  if(fail===tried)throw new Error('net');return []}
 function osmType(c,ty){
   if(['zoo','aquarium','theme_park'].indexOf(ty)>=0)return'놀이·체험';
   if(ty==='beach'||ty==='water_park'||ty==='swimming_pool')return'물놀이';
@@ -1696,11 +1693,11 @@ function render(){
 const MEALW=/^(아침|점심|저녁|간식|브런치|야식|입실|퇴실|체크인|체크아웃|장보기|카페|휴식|숙소|출발|도착|이동)$/;
 function geoTerms(name,place,q){const out=[],add=x=>{x=String(x||'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\s+/g,' ').trim();if(x&&x.length>=2&&out.indexOf(x)<0)out.push(x)};
   add(place);const parts=String(name||'').split(/\s*[—–\-:·|]\s*/).map(x=>x.trim()).filter(Boolean);parts.filter(x=>!MEALW.test(x.replace(/\s/g,''))).forEach(add);add(name);const w=String(name||'').replace(/\(.*?\)|\[.*?\]/g,' ').trim().split(/\s+/);if(w.length>1&&w[0].length>=3&&!MEALW.test(w[0]))add(w[0]);if(hasHangul(name)||!q)return out;add(q);return out}
-async function geoFind(name,place,q,t){t=t||T();const ts=geoTerms(name,place,q);if(!isDom(t)&&q){const i=ts.indexOf(q);if(i>0)ts.splice(i,1);if(i!==0)ts.unshift(q)}for(const term of ts){try{const g=await geocode(term,1,t);if(g[0])return Object.assign({term},g[0])}catch(e){}}return null}
+async function geoFind(name,place,q,t){t=t||T();const ts=geoTerms(name,place,q);if(!isDom(t)&&q){const i=ts.indexOf(q);if(i>0)ts.splice(i,1);if(i!==0)ts.unshift(q)}let net=0;for(const term of ts){try{const g=await geocode(term,1,t);if(g[0])return Object.assign({term},g[0])}catch(e){if(e.message==='net'&&++net>=2)return{net:true}}}return null}
 async function geoPendingRun(t){await tripCtrFix(t);t=S.trips[t.id]||t;const ps=lst(t,'pins').filter(p=>!hasLL(p)||geoOut(t,p)).map(p=>({k:'pins',x:p,name:p.name,place:'',q:p.q,out:hasLL(p)})),pl=lst(t,'plan').filter(p=>(!coordOf(t,p)||(hasLL(p)&&geoOut(t,p)))&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).map(p=>({k:'plan',x:p,name:p.title,place:p.place,q:''})),all=ps.concat(pl);
   if(!all.length)return toast('위치 미확인 항목이 없습니다');toast('위치 미확인 '+all.length+'곳 검색 중…');let i=0,ok=0;const miss=[];
   const step=()=>{if(i>=all.length){ui.geoMiss=miss;toast('위치 확인 '+ok+' / '+all.length+(miss.length?' · 남은 곳은 "지도에서 위치 지정"으로':''));render();return}const it=all[i++];
-    geoFind(it.name,it.place,it.q,t).then(g=>{const B='trips/'+t.id+'/'+it.k+'/'+it.x.id+'/';if(g){ok++;put(B+'lat',g.lat,true);put(B+'lng',g.lng,true);put(B+'addr',null,true)}else{miss.push(it.name);if(it.out&&!isDom(t)){put(B+'lat',null,true);put(B+'lng',null,true)}}}).catch(()=>miss.push(it.name)).finally(()=>setTimeout(step,useKakao(it.name,t)?200:1100))};step()}
+    geoFind(it.name,it.place,it.q,t).then(g=>{const B='trips/'+t.id+'/'+it.k+'/'+it.x.id+'/';if(g&&g.net){i=all.length;ui.geoMiss=miss;toast('위치 검색 서비스에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요 ('+ok+'곳 완료)');render();return 'stop'}if(g){ok++;put(B+'lat',g.lat,true);put(B+'lng',g.lng,true);put(B+'addr',null,true)}else{miss.push(it.name);if(it.out&&!isDom(t)){put(B+'lat',null,true);put(B+'lng',null,true)}}}).catch(()=>miss.push(it.name)).then(x=>{if(x!=='stop')setTimeout(step,useKakao(it.name,t)?200:1100)})};step()}
 const A={
   menu(d){ui.menu=d.v;render();window.scrollTo(0,0)},
   navMenu(d){const m=d.v;ui.navOpen=ui.navOpen||{};if(ui.menu===m&&matchMedia('(min-width:1024px)').matches){ui.navOpen[m]=!navOpen(m);render();return}ui.navOpen[m]=true;A.menu(d)},
