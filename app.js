@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.4', APP_BUILD='2026-12-10';
+const APP_VER='0.10.5', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -241,7 +241,7 @@ function newsFetch(q){return cached('nw_'+q,90*60e3,async()=>{const rss='https:/
    4) 해외 검색은 여행 지역 상자 안으로 제한하고, 결과가 여행 지역 밖이면 버림(틀린 핀보다 '위치 미확인'이 나음)
    5) 이미 찍힌 좌표도 여행 지역 밖이면 '⚠ 위치 확인 필요'로 표시하고 다시 찾기 대상에 넣음 ---- */
 const isDom=t=>!t||(t.scope||'국내')==='국내';
-const inKR=p=>p&&+p.lat>32.8&&+p.lat<38.9&&+p.lng>124.3&&+p.lng<131.2;
+const inKR=p=>{if(!p)return false;const a=+p.lat,o=+p.lng;return (a>33&&a<38.7&&o>124.5&&o<129.65)||(a>37.1&&a<37.7&&o>130.7&&o<132)};
 const geoRad=t=>isDom(t)?500:300;
 function tripCtr(t){if(!t||!num(t.lat)||!num(t.lng))return null;const c={lat:+t.lat,lng:+t.lng};if(!isDom(t)&&inKR(c))return null;return c}
 function geoOut(t,p){const c=tripCtr(t);return !!(c&&hasLL(p)&&hav(c,p)>geoRad(t))}
