@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.2', APP_BUILD='2026-12-10';
+const APP_VER='0.8.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -597,9 +597,25 @@ function viewPlace(t){
   h+='<div class="chips">'+['전체'].concat(PLACE_TYPES).map(p=>'<button class="fc '+(p===ui.plf?'on':'')+'" data-act="plf" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="chips">'+['전체'].concat(PLACE_ST).map(p=>'<button class="fc '+(p===ui.pst?'on':'')+'" data-act="pst" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
   if(!xs.length)h+='<div class="empty">조건에 맞는 장소가 없습니다</div>';
   h+='<div class="cols c3">'+xs.map(x=>{const stc=x.status==='확정'?'ok':x.status==='제외'?'gray':'warn',info=[['가격',x.fee],['영업',x.hours],['소요',x.dur],['아이',x.kids],['꿀팁',x.tip]].filter(a=>a[1]).map(a=>'<div class="sub"><b>'+a[0]+'</b> '+esc(a[1])+'</div>').join(''),hasPin=lst(t,'pins').some(p=>p.place===x.id);
-    return '<div class="card" style="'+(x.status==='제외'?'opacity:.55':'')+'">'+(x.photo?'<img class="plimg" src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'<div data-act="edit" data-k="places" data-id="'+x.id+'" style="cursor:pointer"><div class="ti">'+esc(x.name)+' <span style="color:#f59e0b">'+'★'.repeat(num(x.pri))+'</span></div><div><span class="chip tchg" data-act="plType" data-v="'+x.id+'" title="눌러서 유형 바꾸기">'+esc(x.type||'유형')+' ✎</span><span class="chip '+stc+'">'+esc(x.status||'후보')+'</span>'+(x.area?'<span class="chip gray">'+esc(x.area)+'</span>':'')+'</div><div style="margin-top:6px">'+info+(x.memo?'<div class="sub">'+esc(x.memo)+'</div>':'')+'</div></div><div class="btns"><button class="btn ghost sm" data-act="toPlan" data-id="'+x.id+'">일정에 추가</button><button class="btn ghost sm" data-act="toPin" data-id="'+x.id+'">'+(hasPin?'핀 있음':'핀 저장')+'</button>'+mapLinks(t,(x.area?x.area+' ':'')+x.name,x.q,x.url)+'</div></div>'}).join('')+'</div>';
+    const pi=placeImg(x);return '<div class="card" style="'+(x.status==='제외'?'opacity:.55':'')+'"><div class="plw'+(pi?' hasimg':'')+'"><div data-act="edit" data-k="places" data-id="'+x.id+'" style="cursor:pointer;min-width:0"><div class="ti">'+esc(x.name)+' <span style="color:#f59e0b">'+'★'.repeat(num(x.pri))+'</span></div><div><span class="chip tchg" data-act="plType" data-v="'+x.id+'" title="눌러서 유형 바꾸기">'+esc(x.type||'유형')+' ✎</span><span class="chip '+stc+'">'+esc(x.status||'후보')+'</span>'+(x.area?'<span class="chip gray">'+esc(x.area)+'</span>':'')+'</div><div style="margin-top:6px">'+info+(x.memo?'<div class="sub">'+esc(x.memo)+'</div>':'')+'</div></div>'+pi+'</div><div class="btns"><button class="btn ghost sm" data-act="toPlan" data-id="'+x.id+'">일정에 추가</button><button class="btn ghost sm" data-act="toPin" data-id="'+x.id+'">'+(hasPin?'핀 있음':'핀 저장')+'</button>'+mapLinks(t,(x.area?x.area+' ':'')+x.name,x.q,x.url)+'</div></div>'}).join('')+'</div>';
   return h;
 }
+/* ---- 장소 대표 사진: 위키미디어 공용(Wikimedia Commons, 자유 라이선스)에서 자동으로 찾기 ---- */
+const _imgTried=new Set();let _imgRun=false;
+const stripHtml=x=>String(x||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+async function commonsQuery(params){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=480&'+params;const j=await getJSON(u);return Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))}
+function pickImg(pages,skip){for(const p of pages){const ii=(p.imageinfo||[])[0];if(!ii||!/image\/(jpeg|png|webp)/.test(ii.mime||'')||skip.indexOf(p.title)>=0)continue;const m=ii.extmetadata||{};
+  return{title:p.title,thumb:ii.thumburl||ii.url,page:ii.descriptionurl,credit:stripHtml((m.Artist||{}).value).slice(0,60)||'작자 미상',lic:stripHtml((m.LicenseShortName||{}).value)||'자유 라이선스'}}return null}
+async function commonsImage(x,skip){const terms=geoTerms(x.name,'',x.q).slice(0,3);skip=skip||[];
+  for(const q of terms){try{const r=pickImg(await commonsQuery('generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')),skip);if(r)return Object.assign(r,{how:'이름 검색'})}catch(e){}}
+  if(num(x.lat)&&num(x.lng)){try{const r=pickImg(await commonsQuery('generator=geosearch&ggsnamespace=6&ggslimit=8&ggsradius=300&ggscoord='+x.lat+'|'+x.lng),skip);if(r)return Object.assign(r,{how:'위치 300m 이내'})}catch(e){}}
+  return null}
+async function photoQueue(t){if(_imgRun||!t)return;const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id));if(!todo.length)return;_imgRun=true;
+  try{for(const x of todo){_imgTried.add(t.id+x.id);const r=await commonsImage(x,x.imgSkip||[]);if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);
+    if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()}}finally{_imgRun=false}}
+function placeImg(x){if(x.photo)return '<div class="plph"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
+  if(!x.img)return x.imgNone?'':'<div class="plph ph0"><span>📷 사진 찾는 중…</span></div>';const m=x.img;
+  return '<div class="plph"><a href="'+esc(m.page)+'" target="_blank" rel="noopener"><img src="'+esc(m.thumb)+'" alt="'+esc(x.name)+'" loading="lazy" referrerpolicy="no-referrer"></a><div class="plcr">📷 '+esc(m.credit)+' · '+esc(m.lic)+' · <a href="'+esc(m.page)+'" target="_blank" rel="noopener">Commons</a></div><div class="plpb"><button class="ib sm" data-act="imgNext" data-id="'+x.id+'" title="다른 사진">↻</button><button class="ib sm" data-act="imgHide" data-id="'+x.id+'" title="사진 숨기기">✕</button></div></div>'}
 function viewTodo(t){
   const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
   let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
@@ -1368,6 +1384,7 @@ function render(){
   if(af){const x=document.querySelector('.kg[data-id="'+af.id+'"][data-f="'+af.f+'"]');if(x)x.focus({preventScroll:true})}
   const on=$('#nav > button.on');if(on&&!ui._w)on.scrollIntoView({inline:'nearest',block:'nearest'});
   if(ui.menu==='plan'&&s==='map'&&t&&ui.mapMode==='osm')mountMap(t);
+  if(ui.menu==='plan'&&s==='place'&&t)setTimeout(()=>photoQueue(t),50);
   if(ui.menu==='rate'){mountFx();mountDenom(ui.fxCur)}
   if(ui.menu==='prep'&&s==='fx'&&t&&t.cur&&t.cur!=='KRW'){const el=$('#fxprepChart');fxSeries(t.cur,90).then(p=>{if(el)el.innerHTML=lineChart(p.map(x=>[x[0],x[1]*fxUnit(t.cur)]),640,180)}).catch(e=>{if(el)el.textContent='추이를 불러오지 못했습니다: '+(e.message||'')})}
   if(ui.menu==='explore'&&s==='docs'){const d=S.docs[ui.doc]||Object.values(S.docs).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];const f=$('#docv');if(f&&d&&d.html)f.srcdoc=d.html}
@@ -1465,6 +1482,8 @@ const A={
   fuelToBud(){const t=T(),f=fuelCalc(t),cur=num((t.bud||{})['교통']);if(!confirm('현재 교통 예산을 '+won(cur)+' → '+won(f.total)+'(주유비'+(f.toll?'+통행료':'')+')으로 바꿀까요?\n최초 예산과 지출은 그대로입니다.'))return;put('trips/'+t.id+'/bud/교통',f.total);toast('교통 예산을 '+won(f.total)+'으로 바꿨습니다')},
   locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode='osm';if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
+  imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
+  imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
   bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
   bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
     put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
