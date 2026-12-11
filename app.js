@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.5', APP_BUILD='2026-12-10';
+const APP_VER='0.9.6', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -593,7 +593,7 @@ function viewSch(t){
   const t0=t;t=seView(t);const ed=seOn(t0);
   let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">🧩 가볼곳에서 골라 편집</button>');
   if(!ed&&t0.planDraft&&t0.planDraft.plan)h+='<div class="bsel" style="margin-bottom:10px">💾 임시저장된 편집본이 있습니다 ('+new Date(t0.planDraft.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+') <button class="btn sm" data-act="seOpen">이어서 편집</button></div>';
-  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3><div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
+  h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3>'+(t.start&&t.end?'<div class="btns" style="margin:-4px 0 8px;gap:6px"><button class="btn ghost sm" data-act="dayAdd" data-v="-1">＋ 앞에 하루 ('+md(addDays(t.start,-1))+')</button><button class="btn ghost sm" data-act="dayAdd" data-v="1">＋ 뒤에 하루 ('+md(addDays(t.end,1))+')</button>'+(days.length>1?'<button class="btn ghost sm" data-act="dayCut" data-v="-1">− 첫날 빼기</button><button class="btn ghost sm" data-act="dayCut" data-v="1">− 마지막 날 빼기</button>':'')+'</div>':'')+'<div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
   if(ed)return h+seEditor(t0);
   h+='<div class="chips">'+days.map((d,i)=>'<button class="dchip '+(d===ui.day?'on':'')+'" data-act="day" data-v="'+d+'"><b>D'+(i+1)+'</b><span>'+md(d)+'</span></button>').join('')+'</div>';
   const d=ui.day,its=dayItems(t,d);
@@ -1734,6 +1734,10 @@ const A={
     ui.bulk.filter(b=>b.on).forEach(b=>{if(b.m){const cur=(t.places||{})[b.m];if(!cur)return;Object.keys(b.x).forEach(k=>{if(k==='name')return;if(cur[k]==null||cur[k]===''||(k==='lat'&&!hasLL(cur))){put('trips/'+t.id+'/places/'+b.m+'/'+k,b.x[k],true)}});upd++}
       else{const id=uid();put('trips/'+t.id+'/places/'+id,Object.assign({id,status:'후보',pri:'0',ts:Date.now()+add},b.x),true);add++}});
     ui.bulk=null;closeModal();toast('가볼곳 '+add+'곳 추가'+(upd?' · '+upd+'곳 보완':''));ui.menu='plan';ui.sub.plan='place';render()},
+  dayAdd(d){const t=T();if(!t.start||!t.end)return;if(+d.v<0){const n=addDays(t.start,-1);put('trips/'+t.id+'/start',n);ui.day=n;toast(md(n)+'을(를) 첫날로 추가했습니다 · 날짜 번호(D1…)가 하루씩 밀립니다')}else{const n=addDays(t.end,1);put('trips/'+t.id+'/end',n);ui.day=n;toast(md(n)+'을(를) 마지막 날로 추가했습니다')}},
+  dayCut(d){const t=T();if(!t.start||!t.end||t.start===t.end)return;const day=+d.v<0?t.start:t.end,its=lst(t,'plan').filter(x=>x.date===day),rs=lst(t,'res').filter(x=>(x.date||'')===day);
+    if(!confirm(md(day)+'을(를) 여행 기간에서 뺄까요?'+(its.length?'\n이 날 일정 '+its.length+'개는 "빠진 일정"으로 옮겨 두고 언제든 다시 넣을 수 있습니다.':'')+(rs.length?'\n이 날 예약 '+rs.length+'개는 그대로 남으니 따로 확인하세요.':'')))return;
+    its.forEach(x=>planOut(t,x.id));if(+d.v<0)put('trips/'+t.id+'/start',addDays(t.start,1));else put('trips/'+t.id+'/end',addDays(t.end,-1));ui.day=null;toast(md(day)+'을(를) 뺐습니다')},
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
