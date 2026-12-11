@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.9', APP_BUILD='2026-12-10';
+const APP_VER='0.10.0', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -618,7 +618,7 @@ function seEditor(t){const tv=seView(t),days=tripDays(tv),its=dayItems(tv,ui.day
   const st=ui.se.dirty?'<span class="chip warn">변경 있음 · 아직 적용 안 됨</span>':'<span class="chip gray">변경 없음</span>';
   return '<div class="card seb"><div class="sebar"><b>🧩 일정 편집 중</b>'+st+(ui.se.savedAt?'<span class="note">임시저장 '+new Date(ui.se.savedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</span>':'')+'<span class="sp"></span><button class="btn ghost sm" data-act="seSave">💾 임시저장</button><button class="btn sm" data-act="seApply">✅ 일정에 적용</button><button class="btn ghost sm" data-act="seCancel">닫기</button></div>'+
     '<div class="note" style="margin:2px 0 8px">'+(pick?'👉 왼쪽에서 넣을 위치(＋ 여기에 넣기)를 누르세요 · <button class="btn ghost sm" data-act="sePick" data-v="">선택 취소</button>':'오른쪽 가볼곳을 왼쪽으로 끌어 놓거나, 눌러서 고른 뒤 넣을 위치를 누르세요. ＋는 이 날 맨 끝에 넣습니다. 시간은 앞뒤 일정 사이로 자동 배정되고 바로 고칠 수 있습니다.')+'</div>'+
-    '<div class="chips" style="margin:0 0 8px"><button class="fc '+(ui.seTab==='date'?'':'on')+'" data-act="seTab" data-v="put">🧩 일정 넣기</button><button class="fc '+(ui.seTab==='date'?'on':'')+'" data-act="seTab" data-v="date">📆 날짜·기간</button></div>'+(ui.seTab==='date'?'<div class="sel" style="max-height:none">'+seDatesView(t)+'</div></div>':'<div class="sew"><div class="sel"><h4>📅 만들고 있는 일정 · D'+(days.indexOf(ui.day)+1)+' '+md(ui.day)+'</h4>'+L+'</div><div class="ser"><h4>📍 가볼곳 '+xs.length+'</h4>'+R+'</div></div></div>')}
+    '<div class="chips" style="margin:0 0 8px"><button class="fc '+(ui.seTab==='date'?'':'on')+'" data-act="seTab" data-v="put">🧩 일정 넣기</button><button class="fc '+(ui.seTab==='date'?'on':'')+'" data-act="seTab" data-v="date">📆 날짜·기간</button></div>'+(ui.seTab==='date'?'<div class="sedl" style="max-height:none">'+seDatesView(t)+'</div></div>':'<div class="sew"><div class="sedl"><h4>📅 만들고 있는 일정 · D'+(days.indexOf(ui.day)+1)+' '+md(ui.day)+'</h4>'+L+'</div><div class="sedr"><h4>📍 가볼곳 '+xs.length+'</h4>'+R+'</div></div></div>')}
 function seApply(t){const cur=t.plan||{},nw=ui.se.plan,gone=Object.keys(cur).filter(k=>!nw[k]),se=ui.se,mp=se.map||{},mv=d=>d&&(d in mp)?mp[d]:d;
   if(!confirm('편집본을 실제 일정에 적용할까요?'+(gone.length?'\n편집본에서 뺀 '+gone.length+'개는 "빠진 일정"으로 옮겨 둡니다.':'')))return;
   gone.forEach(k=>put('trips/'+t.id+'/planOut/'+k,Object.assign({},cur[k],{outAt:Date.now()}),true));
