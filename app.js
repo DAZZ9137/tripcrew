@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.12.2', APP_BUILD='2026-12-10';
+const APP_VER='0.12.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2147,7 +2147,7 @@ document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.clo
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();z.classList.add('dov')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z)z.classList.remove('dov')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)boardPlace(id,z.dataset.k||'')}});
-function msOpened(k,app){ui.msPend={k,app,at:Date.now()};ui.msLast=k}
+function msOpened(k,app){ui.msLast=k;ui.msPend=null;const t=T();if(t&&!((t.mapSave||{})[k]||{})[app]){put('trips/'+t.id+'/mapSave/'+k+'/'+app,1);toast('저장함으로 표시했습니다 · 저장하지 않았으면 ✓를 눌러 해제')}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ms]');if(a)msOpened(a.dataset.ms,a.dataset.app)},true);
 /* 지도 앱에서 돌아오면 방금 연 장소를 '저장함'으로 표시: 탭 전환(visibilitychange)과 창 전환(blur→focus, 창을 나란히 띄운 경우) 모두 감지 */
 function msReturn(){if(!ui.msPend||!ui.msPend.left)return;const p=ui.msPend,t=T();ui.msPend=null;if(!t||Date.now()-p.at<2000)return;if(!((t.mapSave||{})[p.k]||{})[p.app]){put('trips/'+t.id+'/mapSave/'+p.k+'/'+p.app,1);toast('저장함으로 표시했습니다 · 아직이면 ✓를 눌러 해제')}}
