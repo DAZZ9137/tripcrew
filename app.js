@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.7.7', APP_BUILD='2026-12-10';
+const APP_VER='0.7.8', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1579,7 +1579,15 @@ const A={
   genRoom(){const a=new Uint8Array(8);crypto.getRandomValues(a);$('#room').value=Array.from(a,x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')+Date.now().toString(36).slice(-3)},
   syncSave(){const fb=parseFbCfg($('#fbcfg').value),room=$('#room').value.trim();if(!fb||!fb.apiKey||!fb.databaseURL)return toast('Firebase 설정값(apiKey, databaseURL 포함)을 확인하세요');if(!/^[A-Za-z0-9_-]{8,}$/.test(room))return toast('방 코드는 영문·숫자 8자 이상');cfg.fb=fb;cfg.room=room;saveCfg();location.reload()},
   syncOff(){if(confirm('공유 연결을 해제할까요? 이 기기 데이터는 유지됩니다.')){delete cfg.fb;delete cfg.room;delete cfg.mergedRoom;saveCfg();location.reload()}},
-  invite(){const sc=shortInvite(cfg.fb,cfg.room),link=location.origin+location.pathname+(sc?'#j='+sc:'#join='+btoa(JSON.stringify({fb:cfg.fb,room:cfg.room})));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>toast('초대 링크를 복사했습니다'),()=>prompt('링크를 복사하세요',link));else prompt('링크를 복사하세요',link)},
+  invite(){const sc=shortInvite(cfg.fb,cfg.room),link=location.origin+location.pathname+(sc?'#j='+sc:'#join='+btoa(JSON.stringify({fb:cfg.fb,room:cfg.room})));ui.invLong=link;ui.invShort='';
+    const show=()=>openSheet('🔗 초대 링크','<div class="note" style="margin-bottom:6px">배우자 휴대폰이나 다른 PC에서 이 링크를 열면 같은 방에 연결됩니다. <b>링크를 아는 사람은 누구나 여행 데이터를 볼 수 있으니 가족에게만 보내세요.</b></div>'+
+      (ui.invShort?'<div class="fld"><label>짧은 링크 (is.gd)</label><input class="inp" readonly value="'+esc(ui.invShort)+'"></div><div class="btns" style="margin-top:0"><button class="btn" data-act="invCopy" data-v="s">짧은 링크 복사</button></div>':'<div class="note" id="invSt">짧은 링크 만드는 중…</div>')+
+      '<div class="fld" style="margin-top:8px"><label>원래 링크 ('+link.length+'자)</label><input class="inp" readonly value="'+esc(link)+'"></div><div class="btns" style="margin-top:0"><button class="btn ghost" data-act="invCopy" data-v="l">원래 링크 복사</button></div><div class="note">짧은 링크는 외부 단축 서비스(is.gd)에 원래 링크가 저장되며 지울 수 없습니다. 링크가 새어 나갔다면 방 코드를 새로 만들어 다시 연결하세요.</div>');
+    show();const cb='isgd'+Date.now(),sc2=document.createElement('script');let done=false;
+    window[cb]=r=>{done=true;delete window[cb];sc2.remove();if(r&&r.shorturl){ui.invShort=r.shorturl;show()}else{const e=$('#invSt');if(e)e.textContent='짧은 링크를 만들지 못했습니다'+(r&&r.errormessage?' ('+r.errormessage+')':'')+' — 원래 링크를 쓰세요.'}};
+    sc2.src='https://is.gd/create.php?format=json&callback='+cb+'&url='+encodeURIComponent(link);sc2.onerror=()=>{if(done)return;delete window[cb];const e=$('#invSt');if(e)e.textContent='짧은 링크 서비스에 연결하지 못했습니다 — 원래 링크를 쓰세요.'};document.head.appendChild(sc2);
+    setTimeout(()=>{if(!done){const e=$('#invSt');if(e)e.textContent='짧은 링크 응답이 없습니다 — 원래 링크를 쓰세요.'}},8000)},
+  invCopy(d){copyText(d.v==='s'?ui.invShort:ui.invLong)},
   exportJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='tripcrew-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
   importJson(){$('#impf').click()}
 };
