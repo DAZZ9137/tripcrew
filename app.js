@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.3', APP_BUILD='2026-12-10';
+const APP_VER='0.9.4', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -266,6 +266,13 @@ async function wikiMemo(name){
   return'';
 }
 const cleanKey=k=>String(k||'').replace(/[^A-Za-z0-9_\-]/g,'');
+const PL_FIELDS='{"name":"한국어 이름","q":"지도 검색어(국내는 한국어 상호+지역, 해외는 영문·현지어)","type":"'+PLACE_TYPES.join('|')+' 중 하나","area":"지역","fee":"요금·가격(어른/아이)","hours":"운영시간·휴무","dur":"권장 소요시간","kids":"아이 동반 정보","tip":"꿀팁","memo":"한 줄 소개","url":"공식 사이트 URL","pri":"추천도 0~3","lat":0,"lng":0}';
+const bulkPrompt=(req,t)=>'여행지: '+(t.dest||t.name||'')+(t.start?' / 기간: '+t.start+'~'+(t.end||''):'')+'\n요청: '+req+'\n\n위 요청에 맞는 장소를 웹 검색으로 확인해, 아래 형식의 JSON 하나만 출력하세요(설명 문장 없이).\n확인하지 못한 값은 빈 문자열로 두고 추측하지 마세요. 폐업·휴업 여부도 확인하세요.\n{"places":['+PL_FIELDS+', ...]}';
+function bulkParse(txt){txt=String(txt||'').replace(/```(json)?/gi,'');let o=null;const tries=[()=>JSON.parse(txt),()=>JSON.parse(/\{[\s\S]*\}/.exec(txt)[0]),()=>JSON.parse(/\[[\s\S]*\]/.exec(txt)[0]),()=>txt.split(/\n/).filter(l=>/^\s*\{.*\}\s*,?\s*$/.test(l)).map(l=>JSON.parse(l.trim().replace(/,$/,'')))];
+  for(const f of tries){try{o=f();if(o)break}catch(e){}}if(!o)return null;let a=Array.isArray(o)?o:(o.places||o.items||o.list||(o.name?[o]:null));if(!Array.isArray(a))return null;
+  return a.filter(x=>x&&typeof x==='object').map(x=>{const n=String(x.name||x.title||x['장소명']||'').trim();if(!n)return null;const r={name:n};['q','area','fee','hours','dur','kids','tip','memo','url','phone'].forEach(k=>{if(x[k]!=null&&String(x[k]).trim())r[k]=String(x[k]).trim()});
+    r.type=PLACE_TYPES.indexOf(x.type)>=0?x.type:(/식당|카페|맛집|음식/.test(x.type||'')?'식당·카페':/숙/.test(x.type||'')?'숙소':'명소');const pr=Math.max(0,Math.min(3,Math.round(num(x.pri))));if(pr)r.pri=String(pr);
+    if(num(x.lat)&&num(x.lng)&&Math.abs(+x.lat)<=90&&Math.abs(+x.lng)<=180){r.lat=+x.lat;r.lng=+x.lng}return r}).filter(Boolean)}
 const placePrompt=(q,t)=>'여행지: '+(t.dest||'')+' / 일행: 어른 2, 초등생 2.\n장소 "'+q+'"를 웹 검색으로 확인해 아래 JSON 하나만 출력하세요. 확인하지 못한 값은 빈 문자열로 두고 추측하지 마세요.\n{"name":"한국어 이름","q":"영문 또는 현지어 지도 검색어","type":"'+PLACE_TYPES.join('|')+' 중 하나","area":"지역","fee":"요금(어른/아이)","hours":"운영시간·휴무","dur":"권장 소요시간","kids":"아이 동반 정보(키·나이 제한, 시설)","memo":"한 줄 소개","url":"공식 사이트 URL","lat":0,"lng":0}';
 async function aiPlace(q,t){
   const key=cleanKey(cfg.aiKey);if(!key)throw new Error('AI 키 미설정');if(key!==String(cfg.aiKey).trim())throw new Error('저장된 API 키에 한글·공백 같은 다른 글자가 섞여 있습니다. 설정에서 키를 다시 붙여넣어 주세요');if(key.indexOf('sk-ant-')!==0)throw new Error('API 키 형식이 아닙니다(sk-ant-로 시작해야 함). 설정에서 확인해 주세요');
@@ -741,7 +748,7 @@ function viewRes(t){
 }
 function viewPlace(t){
   const all=lst(t,'places');
-  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button></div><div id="plres" style="margin-top:8px"></div>'+(tourOn(t)?'<div class="note">📷 '+tourStatus()+'</div>':'')+'<div class="note">검색·정리: 국내는 카카오맵 장소 검색, 해외는 지도 데이터(OpenStreetMap)·위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
+  let h='<div class="card"><h3>🔎 장소 검색 → 자동 정리</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="plq" placeholder="예: 규슈 아프리칸 사파리, Churaumi Aquarium" style="flex:1;min-width:200px;font-size:15px"><button class="btn" data-act="plSearch">검색·정리</button><button class="btn ghost" data-act="plAI">AI로 정리'+(cfg.aiKey?'':' (키 설정)')+'</button><button class="btn ghost" data-act="plPrompt">AI 프롬프트 복사(키 없이)</button><button class="btn ghost" data-act="addPlace">직접 입력</button><button class="btn ghost" data-act="bulkOpen">📋 여러 곳 붙여넣기(프롬프트·JSON)</button></div><div id="plres" style="margin-top:8px"></div>'+(tourOn(t)?'<div class="note">📷 '+tourStatus()+'</div>':'')+'<div class="note">검색·정리: 국내는 카카오맵 장소 검색, 해외는 지도 데이터(OpenStreetMap)·위키백과에서 위치·지역·유형·운영시간·소개를 가져와 같은 양식으로 채웁니다. AI로 정리: Claude가 웹 검색으로 요금·운영시간·아이 정보까지 정리합니다(설정에서 Anthropic API 키 필요, 사용량 과금).</div></div>';
   if(!all.length)return h+empty('가고 싶은 놀이시설·명소·식당을 모아 보세요');
   const xs=all.filter(x=>(ui.plf==='전체'||x.type===ui.plf)&&(ui.pst==='전체'||x.status===ui.pst)).sort((a,b)=>num(b.pri)-num(a.pri)||(a.ts||0)-(b.ts||0));
   h+='<div class="chips">'+['전체'].concat(PLACE_TYPES).map(p=>'<button class="fc '+(p===ui.plf?'on':'')+'" data-act="plf" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="chips">'+['전체'].concat(PLACE_ST).map(p=>'<button class="fc '+(p===ui.pst?'on':'')+'" data-act="pst" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
@@ -1717,6 +1724,15 @@ const A={
   planGone(d){const t=T();if(!confirm('빠진 일정에서 완전히 삭제할까요? 되돌릴 수 없습니다.'))return;put('trips/'+t.id+'/planOut/'+d.id,null)},
   lnLink(d){const t=T();if(!(t.plan||{})[d.id]||!(t.places||{})[d.v])return;put('trips/'+t.id+'/plan/'+d.id+'/from','place:'+d.v);closeModal();toast('가볼곳과 연결했습니다');planForm(T(),T().plan[d.id])},
   lnMake(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const id=uid(),nm=lnCore(x.title);const c=coordOf(t,x);put('trips/'+t.id+'/places/'+id,Object.assign({id,name:nm,q:x.place||nm,type:x.cat==='식비'?'식당·카페':'명소',status:'확정',url:x.url||'',ts:Date.now()},c?{lat:c.lat,lng:c.lng}:{}),true);put('trips/'+t.id+'/plan/'+x.id+'/from','place:'+id);closeModal();toast('가볼곳에 "'+nm+'"을(를) 등록하고 연결했습니다');planForm(T(),T().plan[x.id])},
+  bulkOpen(){const t=T();ui.bulk=null;openSheet('📋 가볼곳 여러 곳 한 번에 넣기','<div class="fld"><label>1. 무엇을 찾을까요? (장소 이름을 줄마다 적거나, 조건을 적으세요)</label><textarea id="bkReq" rows="3" placeholder="예: 가평·설악 아이와 갈 만한 식당 8곳, 겨울 실내 체험 5곳\n또는\n아침고요수목원\n가평양떼목장"></textarea></div><div class="btns"><button class="btn" data-act="bulkPrompt">프롬프트 복사</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a></div><div class="note" style="margin:4px 0 10px">Claude 앱에서 웹 검색을 켜고 붙여넣으면 JSON이 나옵니다. 다른 AI나 직접 만든 JSON도 됩니다.</div><div class="fld"><label>2. 받은 JSON 붙여넣기</label><textarea id="bkJson" rows="6" class="mono" placeholder=\'{"places":[{"name":"...","type":"식당·카페", ...}]}\'></textarea></div><div class="btns"><button class="btn" data-act="bulkPreview">미리보기</button></div><div id="bkOut" style="margin-top:8px"></div>',true)},
+  bulkPrompt(){const t=T(),r=($('#bkReq')||{}).value||'';if(!r.trim())return toast('찾을 장소나 조건을 적어 주세요');copyText(bulkPrompt(r.trim(),t))},
+  bulkPreview(){const t=T(),a=bulkParse(($('#bkJson')||{}).value);if(!a||!a.length){$('#bkOut').innerHTML='<div class="empty">JSON을 읽지 못했습니다. {"places":[...]} 또는 [...] 형식인지 확인하세요.</div>';return}
+    const ex=lst(t,'places');ui.bulk=a.map(x=>{const m=ex.find(e=>_nk(e.name)===_nk(x.name));return{x,m:m?m.id:null,on:true}});
+    $('#bkOut').innerHTML='<div class="note" style="margin-bottom:4px">'+a.length+'곳 · 새로 추가 '+ui.bulk.filter(b=>!b.m).length+' · 이미 있음 '+ui.bulk.filter(b=>b.m).length+' (이미 있는 곳은 비어 있는 칸만 채웁니다)</div>'+ui.bulk.map((b,i)=>'<label class="bkr"><input type="checkbox" data-bk="'+i+'" checked><span><b>'+esc(b.x.name)+'</b> <span class="chip '+(b.m?'gray':'ok')+'">'+(b.m?'기존 보완':'새로 추가')+'</span> <small>'+esc([b.x.type,b.x.area,b.x.fee,b.x.hours].filter(Boolean).join(' · '))+'</small>'+(b.x.memo?'<small>'+esc(b.x.memo)+'</small>':'')+'</span></label>').join('')+'<div class="btns" style="margin-top:8px"><button class="btn" data-act="bulkGo">선택한 곳 넣기</button></div><div class="note">AI가 정리한 내용이라 요금·영업시간은 방문 전에 한 번 확인하세요.</div>'},
+  bulkGo(){const t=T();if(!ui.bulk)return;document.querySelectorAll('[data-bk]').forEach(c=>{ui.bulk[+c.dataset.bk].on=c.checked});let add=0,upd=0;
+    ui.bulk.filter(b=>b.on).forEach(b=>{if(b.m){const cur=(t.places||{})[b.m];if(!cur)return;Object.keys(b.x).forEach(k=>{if(k==='name')return;if(cur[k]==null||cur[k]===''||(k==='lat'&&!hasLL(cur))){put('trips/'+t.id+'/places/'+b.m+'/'+k,b.x[k],true)}});upd++}
+      else{const id=uid();put('trips/'+t.id+'/places/'+id,Object.assign({id,status:'후보',pri:'0',ts:Date.now()+add},b.x),true);add++}});
+    ui.bulk=null;closeModal();toast('가볼곳 '+add+'곳 추가'+(upd?' · '+upd+'곳 보완':''));ui.menu='plan';ui.sub.plan='place';render()},
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
