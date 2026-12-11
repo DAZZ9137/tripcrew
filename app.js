@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.1', APP_BUILD='2026-12-10';
+const APP_VER='0.8.2', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -556,7 +556,7 @@ function viewMap(t){
   if(ui.mapMode==='my')h+=mm?'<iframe class="gframe" src="'+esc(mm)+'" loading="lazy"></iframe>':'<div class="empty">내 구글 지도가 아직 연동되지 않았습니다.<br><br><button class="btn" data-act="gsetToggle">연동 설정 열기</button></div>';
   else if(ui.mapMode==='osm')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'<div class="note" style="margin-bottom:6px">핀을 끌어서 위치를 옮길 수 있습니다.</div>')+'<div id="lmap"'+(ui.locFor?' class="locmode"':'')+'></div>';
   else h+='<iframe class="gframe" src="'+esc(gEmbed(t,located))+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="note" style="margin-top:6px">'+(cfg.gkey?'Google Maps Embed API로 표시합니다.':'API 키 없이 표시하는 구글 지도입니다. 경로가 보이지 않으면 아래 "구글 지도 앱에서 열기"를 쓰거나 연동 설정에서 키·내 지도를 등록하세요.')+'</div>';
-  h+='<div class="btns">'+((t.scope||'국내')==='국내'?(sel!=='all'&&sel!=='none'?naverDayBtns(t,sel):days.map((d,i)=>naverDayBtns(t,d,'D'+(i+1)+' 네이버 동선')).join('')):'')+(located.length?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(pending.length?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 핀 '+pending.length+'개 자동 검색</button>':'')+'</div></div>';
+  h+='<div class="btns">'+((t.scope||'국내')==='국내'?(sel!=='all'&&sel!=='none'?naverDayBtns(t,sel):days.map((d,i)=>naverDayBtns(t,d,'D'+(i+1)+' 네이버 동선')).join('')):'')+(located.length?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(function(){const pp=lst(t,'plan').filter(p=>!coordOf(t,p)&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).length;return pending.length+pp?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 '+(pending.length?'핀 '+pending.length+'개':'')+(pending.length&&pp?' · ':'')+(pp?'일정 '+pp+'개':'')+' 자동 검색</button>':''})()+(ui.geoMiss&&ui.geoMiss.length?'<div class="note" style="width:100%">못 찾은 곳: '+ui.geoMiss.map(esc).join(', ')+' — 핀 목록·동선 검토의 "📍 위치 지정"으로 지도에서 직접 찍어 주세요</div>':'')+'</div></div>';
   const byDay={};shown.forEach(p=>{(byDay[p.day||'']=byDay[p.day||'']||[]).push(p)});
   h+='<div class="card"><h3>📍 핀 · 동선 순서 <span class="note">일자별 · 핀을 누르면 수정, ↑↓로 순서 변경</span></h3>'+(shown.length?'<div class="mpgrid">'+Object.keys(byDay).sort((a,b)=>(a||'9').localeCompare(b||'9')).map(d=>{const i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b';return '<div class="mpcol" style="--dc:'+c+'"><div class="mpch"><b>'+(d?'D'+(i+1):'미지정')+'</b>'+(d?'<span>'+md(d)+'</span>':'')+'<em>'+byDay[d].length+'곳</em></div>'+byDay[d].map((p,k)=>'<div class="mpit"><span class="mpn">'+(k+1)+'</span><div class="grow" data-act="edit" data-k="pins" data-id="'+p.id+'"><div class="ti">'+esc(p.name)+'</div>'+(!hasLL(p)||p.memo?'<div class="sub">'+(hasLL(p)?'':'<button class="chip warn tchg" data-act="locPick" data-k="pins" data-id="'+p.id+'" data-d="'+(p.day||'')+'">📍 지도에서 위치 지정</button>')+esc(p.memo||'')+'</div>':'')+'</div><span class="mpbt"><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="-1">↑</button><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="1">↓</button>'+(hasLL(p)?'<a class="ib sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+mapUrl(p.lat+','+p.lng)+'">G</a>':'')+'</span></div>').join('')+'</div>'}).join('')+'</div>':'<div class="note">아직 핀이 없습니다. 검색하거나 가볼곳에서 "핀 저장"을 누르세요.</div>')+'</div>';
   return h;
@@ -1375,7 +1375,15 @@ function render(){
 }
 
 /* ================= 액션 ================= */
-function geoPendingRun(t){const ps=lst(t,'pins').filter(p=>!hasLL(p));if(!ps.length)return;toast(ps.length+'개 핀 위치 검색 중…');let i=0,ok=0;const step=()=>{if(i>=ps.length){toast('위치 확인 '+ok+' / '+ps.length);render();return}const p=ps[i++];geocode(hasHangul(p.name)?p.name:(p.q||p.name)).then(g=>{if(g[0]){ok++;put('trips/'+t.id+'/pins/'+p.id,Object.assign({},p,{lat:g[0].lat,lng:g[0].lng}),true)}}).catch(()=>{}).finally(()=>setTimeout(step,useKakao(p.name)?250:1100))};step()}
+/* 검색어 후보: '점심 — 금수강산막국수' → 금수강산막국수, '가평양떼목장 — 양 먹이주기' → 가평양떼목장, 괄호·소요시간 제거 */
+const MEALW=/^(아침|점심|저녁|간식|브런치|야식|입실|퇴실|체크인|체크아웃|장보기|카페|휴식|숙소|출발|도착|이동)$/;
+function geoTerms(name,place,q){const out=[],add=x=>{x=String(x||'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\s+/g,' ').trim();if(x&&x.length>=2&&out.indexOf(x)<0)out.push(x)};
+  add(place);const parts=String(name||'').split(/\s*[—–\-:·|]\s*/).map(x=>x.trim()).filter(Boolean);parts.filter(x=>!MEALW.test(x.replace(/\s/g,''))).forEach(add);add(name);const w=String(name||'').replace(/\(.*?\)|\[.*?\]/g,' ').trim().split(/\s+/);if(w.length>1&&w[0].length>=3&&!MEALW.test(w[0]))add(w[0]);if(hasHangul(name)||!q)return out;add(q);return out}
+async function geoFind(name,place,q){for(const term of geoTerms(name,place,q)){try{const g=await geocode(term);if(g[0])return Object.assign({term},g[0])}catch(e){}}return null}
+function geoPendingRun(t){const ps=lst(t,'pins').filter(p=>!hasLL(p)).map(p=>({k:'pins',x:p,name:p.name,place:'',q:p.q})),pl=lst(t,'plan').filter(p=>!coordOf(t,p)&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).map(p=>({k:'plan',x:p,name:p.title,place:p.place,q:''})),all=ps.concat(pl);
+  if(!all.length)return toast('위치 미확인 항목이 없습니다');toast('위치 미확인 '+all.length+'곳 검색 중…');let i=0,ok=0;const miss=[];
+  const step=()=>{if(i>=all.length){ui.geoMiss=miss;toast('위치 확인 '+ok+' / '+all.length+(miss.length?' · 남은 곳은 "지도에서 위치 지정"으로':''));render();return}const it=all[i++];
+    geoFind(it.name,it.place,it.q).then(g=>{if(g){ok++;put('trips/'+t.id+'/'+it.k+'/'+it.x.id+'/lat',g.lat,true);put('trips/'+t.id+'/'+it.k+'/'+it.x.id+'/lng',g.lng,true)}else miss.push(it.name)}).catch(()=>miss.push(it.name)).finally(()=>setTimeout(step,useKakao(it.name)?200:1100))};step()}
 const A={
   menu(d){ui.menu=d.v;render();window.scrollTo(0,0)},
   navMenu(d){const m=d.v;ui.navOpen=ui.navOpen||{};if(ui.menu===m&&matchMedia('(min-width:1024px)').matches){ui.navOpen[m]=!navOpen(m);render();return}ui.navOpen[m]=true;A.menu(d)},
