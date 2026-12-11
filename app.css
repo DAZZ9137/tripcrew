@@ -557,3 +557,7 @@ table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-spa
 .gnav{position:absolute;top:calc(37.5% - 13px);width:24px;height:26px;border:0;border-radius:6px;background:rgba(0,0,0,.4);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}.gnav.l{left:3px}.gnav.r{right:3px}
 .gcnt{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.5);color:#fff;font-size:10.5px;border-radius:999px;padding:1px 6px;pointer-events:none}
 @media(hover:hover){.gnav{opacity:0;transition:opacity .15s}.plph.gal:hover .gnav{opacity:1}}
+.lgbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.lgbar b{font-size:13px}.lgbar .note{font-size:11.5px}
+.mli .kchk{width:17px;height:17px;flex:none;margin:0;accent-color:var(--ac)}.mli.off{opacity:.45}.mli.off .grow{text-decoration:line-through}.mli.hl{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac2)}
+.mleg.pick{cursor:pointer;border-radius:6px}.mleg.pick:hover{background:var(--ac2)}.mleg.on{background:var(--ac2);color:var(--ac);font-weight:700;border-radius:6px}.maddr{display:block;font-size:11px;color:var(--sub)}
+.kmk2.dim{opacity:.35}

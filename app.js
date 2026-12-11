@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.9', APP_BUILD='2026-12-10';
+const APP_VER='0.9.0', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -553,9 +553,11 @@ function mapSide(t,sel,days,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p
     return ks.map(d=>{const ps=by[d],i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b',r=pinLegs(t,ps),w=r.warn+r.miss;
       return '<div class="msc" data-act="mapDay" data-v="'+(d||'none')+'"><div class="msh" style="border-color:'+c+'"><b style="color:'+c+'">'+(d?'D'+(i+1)+' '+md(d):'미지정')+'</b><span>'+ps.length+'곳'+(r.tot?' · 🚗 '+hm(r.tot):'')+'</span>'+(w?'<span class="w">⚠ '+w+'</span>':'<span class="okc">✓</span>')+'<span class="go">이 날 보기 ›</span></div><div class="msf">'+esc(ps[0].name)+(ps.length>1?' → '+(ps.length>2?'… → ':'')+esc(ps[ps.length-1].name):'')+'</div></div>'}).join('')}
   const key=sel==='none'?'':sel,ps=by[key]||[],i=dayIdx(t,key),c=i>=0?DAY_COLORS[i%8]:'#64748b';if(!ps.length)return '<div class="empty">이 날 핀이 없습니다</div>';const r=pinLegs(t,ps);
-  return '<div class="msd"><b style="color:'+c+'">'+(key?'D'+(i+1)+' '+md(key):'미지정')+'</b> <span class="note">'+ps.length+'곳'+(r.tot?' · 이동 약 '+hm(r.tot):'')+(r.miss?' · 위치 미확인 '+r.miss:'')+'</span></div>'+(key&&(t.scope||'국내')==='국내'&&isMob()?'<div class="btns" style="margin:4px 0">'+naverDayBtns(t,key)+'</div>':'')+
-    ps.map((p,k)=>(r.legs[k]?'<div class="mleg">↓ '+r.legs[k].how+' 약 '+r.legs[k].m+'분 · '+r.legs[k].km.toFixed(1)+'km'+((t.scope||'국내')==='국내'?' <a class="klink" target="_blank" rel="noopener" href="'+esc(kakaoLeg({lat:+ps[k-1].lat,lng:+ps[k-1].lng,name:ps[k-1].name},{lat:+p.lat,lng:+p.lng,name:p.name}))+'">🟡 카카오</a>':'')+'</div>':(k?'<div class="mleg">↓</div>':''))+
-      '<div class="mli"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span><span class="grow" data-act="edit" data-k="pins" data-id="'+p.id+'">'+esc(p.name)+(hasLL(p)?'':' <button class="chip warn tchg" data-act="locPick" data-k="pins" data-id="'+p.id+'" data-d="'+key+'">📍 위치 지정</button>')+'</span><span class="mpbt"><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="-1">↑</button><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="1">↓</button></span></div>').join('')}
+  const off=ui.kOff||{},inc=ps.filter(p=>hasLL(p)&&!off[p.id]),lk=ui.kLeg,lg=lk>0&&lk<inc.length?[inc[lk-1],inc[lk]]:null,nOf={};ps.forEach((p,k)=>nOf[p.id]=k+1);
+  const ctl='<div class="lgbar">'+(lg?'<button class="btn ghost sm" data-act="kLegGo" data-v="-1"'+(lk<=1?' disabled':'')+'>‹ 이전</button><b>구간 '+nOf[lg[0].id]+' → '+nOf[lg[1].id]+'</b><span class="note">'+esc(lg[0].name.slice(0,10))+' → '+esc(lg[1].name.slice(0,10))+'</span><button class="btn sm" data-act="kLegGo" data-v="1"'+(lk>=inc.length-1?' disabled':'')+'>다음 ›</button><button class="btn ghost sm" data-act="kLegOff">전체 보기</button>':(inc.length>1?'<button class="btn sm" data-act="kLegGo" data-v="1">🧭 구간별로 보기 (1→2부터)</button>':'')+'<button class="btn ghost sm" data-act="kOffAll" data-v="'+key+'" data-on="1">모두 선택</button><button class="btn ghost sm" data-act="kOffAll" data-v="'+key+'">모두 해제</button>')+'</div><div class="note" style="margin:-2px 0 6px">체크를 끄면 그 장소를 빼고 동선을 그립니다 · 구간(↓ 줄)을 누르면 그 구간만 봅니다</div>';
+  return '<div class="msd"><b style="color:'+c+'">'+(key?'D'+(i+1)+' '+md(key):'미지정')+'</b> <span class="note">'+ps.length+'곳'+(r.tot?' · 이동 약 '+hm(r.tot):'')+(r.miss?' · 위치 미확인 '+r.miss:'')+'</span></div>'+(key&&(t.scope||'국내')==='국내'&&isMob()?'<div class="btns" style="margin:4px 0">'+naverDayBtns(t,key)+'</div>':'')+ctl+
+    ps.map((p,k)=>{const li=inc.indexOf(p),onL=lg&&lg[1]===p,lgOk=li>0&&inc[li-1]===ps[k-1];return (r.legs[k]?'<div class="mleg'+(onL?' on':'')+(lgOk?' pick':'')+'"'+(lgOk?' data-act="kLegSet" data-v="'+li+'"':'')+'>↓ '+r.legs[k].how+' 약 '+r.legs[k].m+'분 · '+r.legs[k].km.toFixed(1)+'km'+((t.scope||'국내')==='국내'?' <a class="klink" target="_blank" rel="noopener" href="'+esc(kakaoLeg({lat:+ps[k-1].lat,lng:+ps[k-1].lng,name:ps[k-1].name},{lat:+p.lat,lng:+p.lng,name:p.name}))+'">🟡 카카오</a>':'')+'</div>':(k?'<div class="mleg">↓</div>':''))+
+      '<div class="mli'+(off[p.id]?' off':'')+(lg&&lg.indexOf(p)>=0?' hl':'')+'"><input type="checkbox" class="kchk" data-act="kOff" data-id="'+p.id+'"'+(off[p.id]?'':' checked')+' title="동선에 포함"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span><span class="grow" data-act="edit" data-k="pins" data-id="'+p.id+'">'+esc(p.name)+(hasLL(p)?'':' <button class="chip warn tchg" data-act="locFix" data-id="'+p.id+'">📍 위치 지정</button>')+(p.addr?'<small class="maddr">'+esc(p.addr)+'</small>':'')+'</span><span class="mpbt">'+(hasLL(p)?'<button class="ib sm" data-act="locFix" data-id="'+p.id+'" title="위치(주소) 수정">📍</button>':'')+'<button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="-1">↑</button><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="1">↓</button></span></div>'}).join('')}
 function mapFlow(t,sel,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p.day||'']||[]).push(p)});const ks=Object.keys(by).sort((a,b)=>(a||'9').localeCompare(b||'9'));if(!ks.length)return'';
   return '<div class="card"><h3>📋 전체 일정 흐름 <span class="note">날짜를 누르면 위에서 그 날을 크게 봅니다 · 장소를 누르면 수정</span></h3>'+ks.map(d=>{const ps=by[d],i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b',on=(sel==='none'&&!d)||sel===d;
     return '<div class="mfr'+(on?' sel':'')+'"><div class="mfh" style="background:'+c+'" data-act="mapDay" data-v="'+(d||'none')+'">'+(d?'D'+(i+1):'미지정')+'<small>'+(d?md(d)+' · ':'')+ps.length+'곳</small></div><div class="mff">'+ps.map((p,k)=>'<span class="mfc'+(hasLL(p)?'':' m')+'" data-act="edit" data-k="pins" data-id="'+p.id+'"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span>'+esc(p.name)+'</span>').join('<span class="arr">→</span>')+'</div></div>'}).join('')+'</div>'}
@@ -594,22 +596,25 @@ async function roadPath(pts){const key=pts.map(p=>(+p.lng).toFixed(4)+','+(+p.la
   const ks=Object.keys(c2);if(ks.length>80)ks.sort((a,b)=>c2[a].t-c2[b].t).slice(0,ks.length-80).forEach(k=>delete c2[k]);
   try{localStorage.setItem(KP+'roadc',JSON.stringify(c2))}catch(e){}return v}
 async function mountKakao(t){const el=$('#kmap');if(!el)return;let k;try{k=await kakaoReady()}catch(e){el.innerHTML='<div class="empty">카카오 지도를 불러오지 못했습니다. 잠시 뒤 다시 시도하거나 "핀 편집 지도"를 쓰세요.</div>';return}
-  if(!$('#kmap'))return;const sel=ui.mapDay,ps=pinsSorted(t).filter(p=>hasLL(p)&&(sel==='all'||(sel==='none'?!p.day:p.day===sel)));
+  if(!$('#kmap'))return;const sel=ui.mapDay,off=ui.kOff||{},allDay=pinsSorted(t).filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),nOf={};{const c={};allDay.forEach(p=>{const d=p.day||'';c[d]=(c[d]||0)+1;nOf[p.id]=c[d]})}
+  const ps=allDay.filter(p=>hasLL(p)&&(sel==='all'||!off[p.id]));
   const map=kmap=new k.maps.Map(el,{center:new k.maps.LatLng(+t.lat||37.6,+t.lng||127.4),level:9});map.addControl(new k.maps.ZoomControl(),k.maps.ControlPosition.RIGHT);
   const LL=p=>new k.maps.LatLng(+p.lat,+p.lng);
   // 같은 위치(150m 이내) 핀은 하나로 묶기
   const groups={};ps.forEach(p=>{(groups[p.day||'']=groups[p.day||'']||[]).push(p)});
   const spots=[];Object.keys(groups).forEach(d=>{const i=dayIdx(t,d),col=i>=0?DAY_COLORS[i%8]:'#64748b';groups[d].forEach((p,n)=>{
-    let s=spots.find(s=>hav(s.p,p)<0.15);if(!s){s={p,items:[]};spots.push(s)}s.items.push({p,d,n:n+1,i,col})})});
+    let s=spots.find(s=>hav(s.p,p)<0.15);if(!s){s={p,items:[]};spots.push(s)}s.items.push({p,d,n:nOf[p.id],i,col})})});
   // 시작 범위: 여행지 중심에서 30km 넘게 떨어진 곳(집 출발·귀가 등)은 제외 — 버튼으로 포함 가능
   const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]},cen=spots.length?{lat:med(spots.map(s=>+s.p.lat)),lng:med(spots.map(s=>+s.p.lng))}:null;
-  const near=cen?spots.filter(s=>hav(s.p,cen)<30):[],fit=ui.kHome||!near.length?spots:near,far=spots.length-near.length;
+  const near=cen?spots.filter(s=>hav(s.p,cen)<30):[];let fit=ui.kHome||!near.length?spots:near,far=spots.length-near.length;
+  const lk=ui.kLeg,inc=sel==='all'?[]:(groups[sel==='none'?'':sel]||[]),leg=sel!=='all'&&lk>0&&lk<inc.length?[inc[lk-1],inc[lk]]:null;
+  if(leg)fit=spots.filter(s=>s.items.some(o=>leg.indexOf(o.p)>=0));
   const fb=$('#kfar');if(fb)fb.style.display=far?'':'none';
   const bounds=new k.maps.LatLngBounds();fit.forEach(s=>bounds.extend(LL(s.p)));
   if(fit.length>1)map.setBounds(bounds,50,50,50,50);else if(fit.length)map.setCenter(LL(fit[0].p));
   // 마커: 작은 번호 원. 이름은 날짜를 고른 경우에만(이름 표시 켜짐)
   const showName=sel!=='all'&&ui.kNames!==false;
-  spots.forEach(s=>{const div=document.createElement('div');div.className='kmk2';
+  spots.forEach(s=>{const div=document.createElement('div');div.className='kmk2'+(leg&&!s.items.some(o=>leg.indexOf(o.p)>=0)?' dim':'');
     const its=sel==='all'&&s.items.length>2?s.items.slice(0,1):s.items,more=s.items.length-its.length;const nums=its.map(o=>'<i style="background:'+o.col+'">'+(sel==='all'&&o.d?'D'+(o.i+1)+'·':'')+o.n+'</i>').join('')+(more?'<i style="background:#334155">+'+more+'</i>':'');
     const names=[...new Set(s.items.map(o=>o.p.name))],nm=names[0].length>14?names[0].slice(0,14)+'…':names[0];
     div.innerHTML=nums+(showName?'<span>'+esc(nm)+(names.length>1?' 외 '+(names.length-1):'')+'</span>':'');
@@ -617,11 +622,11 @@ async function mountKakao(t){const el=$('#kmap');if(!el)return;let k;try{k=await
     div.onclick=ev=>{ev.stopPropagation();if(sel==='all'){ui.mapDay=s.items[0].d||'none';render();return}
       const tip=$('#ktip');if(tip)tip.innerHTML=s.items.map(o=>'<b style="color:'+o.col+'">'+o.n+'</b> '+esc(o.p.name)).join(' · ')};
     new k.maps.CustomOverlay({map,position:LL(s.p),content:div,yAnchor:.5,xAnchor:.5,zIndex:3})});
-  k.maps.event.addListener(map,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})
+  k.maps.event.addListener(map,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/addr',null,true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})
   // 동선선: 우선 옅은 점선(직선)으로 그리고, 도로 경로를 받으면 도로를 따라 다시 그림
-  const st=$('#kroad'),days=Object.keys(groups).filter(d=>d&&groups[d].length>1);let ok=0,fail=0,km=0,mins=0;
-  const draw=()=>{if(st)st.textContent=days.length?(fail&&!ok?'도로 경로를 받지 못해 직선으로 표시 중':'도로 경로 '+ok+'/'+days.length+'일'+(fail?' (일부 직선)':'')+(ok&&sel!=='all'?' · 약 '+km+'km, '+Math.floor(mins/60)+'시간 '+mins%60+'분':'')):''};draw();
-  for(const d of days){const i=dayIdx(t,d),col=DAY_COLORS[i%8],g=groups[d],w=sel==='all'?4:6,op=sel==='all'?.7:.9;
+  const LG=leg?{[leg[0].day||'']:leg}:groups,st=$('#kroad'),days=Object.keys(LG).filter(d=>d&&LG[d].length>1);let ok=0,fail=0,km=0,mins=0;
+  const draw=()=>{if(st)st.textContent=days.length?(fail&&!ok?'도로 경로를 받지 못해 직선으로 표시 중':(leg?'구간 '+nOf[leg[0].id]+'→'+nOf[leg[1].id]:'도로 경로 '+ok+'/'+days.length+'일')+(fail?' (일부 직선)':'')+(ok&&sel!=='all'?' · 약 '+km+'km, '+Math.floor(mins/60)+'시간 '+mins%60+'분':'')):''};draw();
+  for(const d of days){const i=dayIdx(t,d),col=DAY_COLORS[i%8],g=LG[d],w=sel==='all'?4:6,op=sel==='all'?.7:.9;
     const tmp=new k.maps.Polyline({map,path:g.map(LL),strokeWeight:2,strokeColor:col,strokeOpacity:.45,strokeStyle:'shortdash'});
     try{const r=await roadPath(g);if(kmap!==map)return;tmp.setMap(null);
       new k.maps.Polyline({map,path:r.line.map(x=>new k.maps.LatLng(x[0],x[1])),strokeWeight:w+3,strokeColor:'#ffffff',strokeOpacity:.9});
@@ -1582,7 +1587,7 @@ const A={
     openSheet(md(dt)+' '+dt.slice(0,4),(HOL[dt]?'<div class="chip bad">'+HOL[dt]+'</div>':'')+(mw?'<div class="chip">마일 평수기 확인 구간</div>':'')+ts.map(t=>'<div class="row" data-act="openTrip" data-v="'+t.id+'"><span class="chip" style="background:'+tColor(t)+';color:#fff">여행</span><div class="grow"><div class="ti">'+esc(t.name)+'</div><div class="sub">'+dayItems(t,dt).map(i=>(i.time?i.time+' ':'')+esc(i.title)).join(' · ')+'</div></div></div>').join('')+ev.map(e=>'<div class="row" data-act="editEvent" data-v="'+e.id+'"><span class="chip">'+esc(e.kind||'일정')+'</span><div class="grow"><div class="ti">'+esc(e.title)+'</div><div class="sub">'+esc(e.memo||'')+'</div></div></div>').join('')+(!ts.length&&!ev.length?'<div class="note">일정이 없습니다</div>':'')+'<div class="btns"><button class="btn" data-act="addEvent">＋ 이 날 우리 일정 추가</button></div>')},
   addEvent(){closeModal();eventForm()},editEvent(d){closeModal();eventForm(S.events[d.v])},
   loadNews(){const t=T();const k='nw_'+newsQ(t);if(cache[k])cache[k].t=0;newsFetch(newsQ(t)).then(()=>{render()}).catch(()=>toast('뉴스를 불러오지 못했습니다'))},
-  mapDay(d){ui.mapDay=d.v;render()},mapMode(d){ui.mapMode=d.v;ui.mapModeSet=1;ui.mapAdd=false;render()},gsetToggle(){ui.gset=!ui.gset;render()},
+  mapDay(d){ui.mapDay=d.v;ui.kLeg=null;render()},mapMode(d){ui.mapMode=d.v;ui.mapModeSet=1;ui.mapAdd=false;render()},gsetToggle(){ui.gset=!ui.gset;render()},
   mapAddMode(){ui.mapAdd=!ui.mapAdd;render();toast(ui.mapAdd?'지도를 탭하면 그 위치에 핀을 저장합니다':'추가 모드 해제')},
   mymapSave(){const t=T(),v=($('#mymapUrl').value||'').trim();if(v&&!myMapEmbed(v))return toast('mid= 가 포함된 내 지도 링크를 넣어주세요');put('trips/'+t.id+'/mymap',v||null,true);ui.mapMode=v?'my':'g';render();toast(v?'내 구글 지도를 연동했습니다':'연동을 해제했습니다')},
   gkeySave(){const el=$('#gkeyIn')||$('#gkey');cfg.gkey=(el.value||'').trim();saveCfg();toast('저장했습니다');closeModal();render()},
@@ -1611,6 +1616,16 @@ const A={
   locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode=(t.scope||'국내')==='국내'?'k':'osm';ui.mapModeSet=1;if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
+  kOff(d,e){ui.kOff=ui.kOff||{};if(ui.kOff[d.id])delete ui.kOff[d.id];else ui.kOff[d.id]=1;ui.kLeg=null;render()},
+  kOffAll(d){const t=T();ui.kOff=ui.kOff||{};pinsSorted(t).filter(p=>(p.day||'')===d.v).forEach(p=>{if(d.on)delete ui.kOff[p.id];else ui.kOff[p.id]=1});ui.kLeg=null;render()},
+  kLegGo(d){ui.kLeg=Math.max(1,(ui.kLeg||0)+(+d.v));render()},kLegSet(d){ui.kLeg=+d.v;render()},kLegOff(){ui.kLeg=null;render()},
+  locFix(d){const t=T(),p=(t.pins||{})[d.id];if(!p)return;ui.lfId=d.id;ui.lfRes=[];const q=(geoTerms(p.name,'',p.q)[0]||p.name);
+    openSheet('📍 위치 수정 — '+p.name,'<div class="note" style="margin-bottom:6px">현재: '+(hasLL(p)?esc(p.addr||(' 위도 '+(+p.lat).toFixed(4)+', 경도 '+(+p.lng).toFixed(4)))+' · <a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/'+encodeURIComponent(p.name)+','+p.lat+','+p.lng+'">카카오맵에서 확인</a>':'위치 없음')+'</div><div style="display:flex;gap:6px"><input id="lfq" value="'+esc(q)+'" placeholder="장소 이름이나 주소" style="flex:1"><button class="btn" data-act="lfGo">검색</button></div><div id="lfr" style="margin-top:8px"></div><div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="lfMap">🗺 지도에서 직접 찍기</button></div>');
+    const i=$('#lfq');i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();A.lfGo()}});A.lfGo()},
+  async lfGo(){const q=($('#lfq')||{}).value||'';if(!q.trim())return;const box=$('#lfr');box.innerHTML='<div class="note">검색 중…</div>';let rs=[];try{rs=await placeLookup(q.trim())}catch(e){}ui.lfRes=rs;if(!$('#lfr'))return;
+    box.innerHTML=rs.length?rs.map((r,i)=>'<div class="msc" data-act="lfSet" data-v="'+i+'"><b>'+esc(r.name)+'</b><div class="note">'+esc(r.addr||r.full||r.area||'')+'</div></div>').join(''):'<div class="empty">결과가 없습니다. 이름을 줄이거나 주소로 검색해 보세요.</div>'},
+  lfSet(d){const t=T(),r=(ui.lfRes||[])[+d.v],id=ui.lfId;if(!r||!t.pins[id])return;const b='trips/'+t.id+'/pins/'+id+'/';put(b+'lat',+(+r.lat).toFixed(6),true);put(b+'lng',+(+r.lng).toFixed(6),true);put(b+'addr',r.addr||r.full||r.area||'');closeModal();toast('위치를 "'+r.name+'"(으)로 바꿨습니다');render()},
+  lfMap(){const t=T(),p=(t.pins||{})[ui.lfId];closeModal();if(p)A.locPick({k:'pins',id:p.id,d:p.day||''})},
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
