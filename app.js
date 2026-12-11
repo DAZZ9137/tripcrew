@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.8', APP_BUILD='2026-12-10';
+const APP_VER='0.10.9', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -729,7 +729,10 @@ function mapFlow(t,sel,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p.day|
 const MS_SKIP=/^(출발|귀가|취침|이동|휴식|기상|숙소 (휴식|복귀|저녁)|조식|체크아웃|체크인|입실|퇴실|짐 정리)|출발$|귀가$|이동$/;
 function msName(n){const ps=String(n||'').split(/\s+[—–-]\s+/).map(x=>x.trim()).filter(Boolean);let x=ps.length>1&&!(MEALW.test(ps[0].replace(/\s/g,''))||/^(입실|체크인|숙소)/.test(ps[0]))?ps[0]:ps[ps.length-1]||'';
   return x.replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/\s+\d+\s*(인|박|매|명|일)(\s.*)?$/,'').replace(/\s+(매표·?입장|관람|입장)$/,'').replace(/\s+/g,' ').trim()}
-function msItems(t){const seen={},out=[],add=(name,q,date,time,src)=>{const nm=msName(name);if(!nm||nm.length<2||MS_SKIP.test(nm.replace(/\s/g,' ')))return;const k=_nk(nm);if(seen[k]){if(date&&(!seen[k].date||date<seen[k].date)){seen[k].date=date;seen[k].time=time}return}seen[k]={k,name:nm,q:(q&&String(q).trim())||nm,date:date||'',time:time||'',src};out.push(seen[k])};
+function msItems(t){const seen={},out=[],add=(name,q,date,time,src)=>{const nm=msName(name),qq=(q&&String(q).trim())||'';const disp=qq||nm;if(!disp||disp.length<2||MS_SKIP.test(nm)||/주차료|요금|입장권|티켓|예약금/.test(nm))return;
+    const k=_nk(disp);const ex=seen[k]||out.find(o=>_nk(o.name)===_nk(nm)||_nk(o.q)===_nk(nm)||(qq&&_nk(o.name)===_nk(qq)));
+    if(ex){if(nm!==ex.name&&ex.also.indexOf(nm)<0&&ex.also.length<3)ex.also.push(nm);if(date&&(!ex.date||date<ex.date)){ex.date=date;ex.time=time}return}
+    seen[k]={k,name:disp,q:disp,also:nm!==disp?[nm]:[],date:date||'',time:time||'',src};out.push(seen[k])};
   lst(t,'plan').forEach(p=>{const pl=lnPlace(t,'plan',p);add(pl?pl.name:p.title,(pl&&pl.q)||(p.place&&msName(p.place)),p.date,p.time,'일정')});
   lst(t,'res').filter(r=>/숙|호텔|펜션|리조트|휴양림/.test((r.type||'')+(r.title||''))).forEach(r=>add(r.title,r.place?msName(r.place):'',r.date,'','숙소'));
   lst(t,'places').filter(x=>x.status!=='제외').forEach(x=>add(x.name,x.q,'','','가볼곳'));
@@ -741,7 +744,7 @@ function viewMapSave(t){const its=msItems(t),sv=t.mapSave||{},dom=isDom(t),apps=
   let h='<div class="card"><h3>⭐ 지도 앱에 저장하기 <span class="note">'+esc(t.name)+' · '+its.length+'곳</span></h3>'+
     '<div class="chips" style="margin-bottom:8px">'+apps.map(a=>'<button class="fc '+(app===a?'on':'')+'" data-act="msApp" data-v="'+a+'">'+an[a]+' 저장 현황 '+its.filter(x=>(sv[x.k]||{})[a]).length+'/'+its.length+'</button>').join('')+(done<its.length?'<button class="fc" data-act="msNext">▶ 다음 장소 열기</button>':'')+'</div>'+
     '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">처음 쓰는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
-    (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.q!==x.name?'검색어: '+x.q:''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="_blank" rel="noopener" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
+    (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.also.length?'일정: '+x.also.join(', '):''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="_blank" rel="noopener" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
   return h}
 function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
