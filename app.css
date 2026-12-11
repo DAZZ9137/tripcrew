@@ -582,3 +582,7 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .card.hero .hgo{position:absolute;right:10px;bottom:10px;left:auto;border:0;box-shadow:none;color:#fff;font-weight:800;border-radius:8px;cursor:pointer}
 .tedit{border:1.5px solid var(--ac)!important;background:var(--ac2)!important;color:var(--ac)!important;border-radius:999px!important;padding:6px 14px!important;margin-left:8px;font-size:13px;font-weight:800;white-space:nowrap}.tedit:hover{filter:brightness(.97)}
 .hnote{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.msr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line)}.msr .grow{flex:1;min-width:0}.msr small{display:block;color:var(--sub);font-size:11.5px}.msr.ok{opacity:.6}.msr.last{background:var(--ac2);border-radius:8px}
+.msck{width:26px;height:26px;flex:none;border-radius:7px;border:2px solid var(--line);background:var(--card);font-weight:900;color:#fff;cursor:pointer}.msr.ok .msck{background:var(--ac);border-color:var(--ac)}
+.msb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.msb .btn{padding:4px 8px;font-size:12px;white-space:nowrap}.msb .dim{opacity:.55}
+@media(max-width:600px){.msr{flex-wrap:wrap}.msb{width:100%;justify-content:flex-start;padding-left:34px}}

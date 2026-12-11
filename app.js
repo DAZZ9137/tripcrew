@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.7', APP_BUILD='2026-12-10';
+const APP_VER='0.10.8', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -725,12 +725,31 @@ function mapSide(t,sel,days,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p
 function mapFlow(t,sel,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p.day||'']||[]).push(p)});const ks=Object.keys(by).sort((a,b)=>(a||'9').localeCompare(b||'9'));if(!ks.length)return'';
   return '<div class="card"><h3>📋 전체 일정 흐름 <span class="note">날짜를 누르면 위에서 그 날을 크게 봅니다 · 장소를 누르면 수정</span></h3>'+ks.map(d=>{const ps=by[d],i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b',on=(sel==='none'&&!d)||sel===d;
     return '<div class="mfr'+(on?' sel':'')+'"><div class="mfh" style="background:'+c+'" data-act="mapDay" data-v="'+(d||'none')+'">'+(d?'D'+(i+1):'미지정')+'<small>'+(d?md(d)+' · ':'')+ps.length+'곳</small></div><div class="mff">'+ps.map((p,k)=>'<span class="mfc'+(hasLL(p)?'':' m')+'" data-act="edit" data-k="pins" data-id="'+p.id+'"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span>'+esc(p.name)+'</span>').join('<span class="arr">→</span>')+'</div></div>'}).join('')+'</div>'}
+/* ---- 지도 앱에 저장하기: 여행 장소를 카카오맵·네이버지도(해외는 구글 지도)에서 바로 열어 즐겨찾기 폴더에 저장, 저장 여부를 체크 ---- */
+const MS_SKIP=/^(출발|귀가|취침|이동|휴식|기상|숙소 (휴식|복귀|저녁)|조식|체크아웃|체크인|입실|퇴실|짐 정리)|출발$|귀가$|이동$/;
+function msName(n){const ps=String(n||'').split(/\s+[—–-]\s+/).map(x=>x.trim()).filter(Boolean);let x=ps.length>1&&!(MEALW.test(ps[0].replace(/\s/g,''))||/^(입실|체크인|숙소)/.test(ps[0]))?ps[0]:ps[ps.length-1]||'';
+  return x.replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/\s+\d+\s*(인|박|매|명|일)(\s.*)?$/,'').replace(/\s+(매표·?입장|관람|입장)$/,'').replace(/\s+/g,' ').trim()}
+function msItems(t){const seen={},out=[],add=(name,q,date,time,src)=>{const nm=msName(name);if(!nm||nm.length<2||MS_SKIP.test(nm.replace(/\s/g,' ')))return;const k=_nk(nm);if(seen[k]){if(date&&(!seen[k].date||date<seen[k].date)){seen[k].date=date;seen[k].time=time}return}seen[k]={k,name:nm,q:(q&&String(q).trim())||nm,date:date||'',time:time||'',src};out.push(seen[k])};
+  lst(t,'plan').forEach(p=>{const pl=lnPlace(t,'plan',p);add(pl?pl.name:p.title,(pl&&pl.q)||(p.place&&msName(p.place)),p.date,p.time,'일정')});
+  lst(t,'res').filter(r=>/숙|호텔|펜션|리조트|휴양림/.test((r.type||'')+(r.title||''))).forEach(r=>add(r.title,r.place?msName(r.place):'',r.date,'','숙소'));
+  lst(t,'places').filter(x=>x.status!=='제외').forEach(x=>add(x.name,x.q,'','','가볼곳'));
+  return out.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||''))}
+function msLinks(t,it){const dom=isDom(t),m=isMob(),q=encodeURIComponent(dom&&t.dest&&it.q.indexOf(t.dest)<0&&it.q===it.name?it.q+' '+String(t.dest).replace(/[·()]/g,' '):it.q);
+  return dom?[['k','🟡 카카오맵',m?'kakaomap://search?q='+q:'https://map.kakao.com/?q='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]
+    :[['g','🔵 구글 지도','https://www.google.com/maps/search/?api=1&query='+q],['n','🟢 네이버지도',m?'nmap://search?query='+q+'&appname='+encodeURIComponent(location.origin):'https://map.naver.com/p/search/'+q]]}
+function viewMapSave(t){const its=msItems(t),sv=t.mapSave||{},dom=isDom(t),apps=dom?['k','n']:['g','n'],an={k:'카카오',n:'네이버',g:'구글'},app=ui.msApp||apps[0],done=its.filter(x=>(sv[x.k]||{})[app]).length;
+  let h='<div class="card"><h3>⭐ 지도 앱에 저장하기 <span class="note">'+esc(t.name)+' · '+its.length+'곳</span></h3>'+
+    '<div class="chips" style="margin-bottom:8px">'+apps.map(a=>'<button class="fc '+(app===a?'on':'')+'" data-act="msApp" data-v="'+a+'">'+an[a]+' 저장 현황 '+its.filter(x=>(sv[x.k]||{})[a]).length+'/'+its.length+'</button>').join('')+(done<its.length?'<button class="fc" data-act="msNext">▶ 다음 장소 열기</button>':'')+'</div>'+
+    '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">처음 쓰는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
+    (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.q!==x.name?'검색어: '+x.q:''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="_blank" rel="noopener" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
+  return h}
 function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
   const shown=all.filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),located=shown.filter(p=>hasLL(p)&&!geoOut(t,p)),pending=all.filter(p=>!hasLL(p)||geoOut(t,p));
   const mm=myMapEmbed(t.mymap);
   const dom=(t.scope||'국내')==='국내';if(!ui.mapModeSet)ui.mapMode=dom?'k':(ui.mapMode==='k'?'g':ui.mapMode);
-  let h='<div class="subtabs l2">'+(dom?[['k','카카오 지도']]:[]).concat([['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']]).map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
+  let h='<div class="subtabs l2">'+(dom?[['k','카카오 지도']]:[]).concat([['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']]).map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="'+(ui.mapMode==='save'?'on':'')+'" data-act="mapMode" data-v="save">⭐ 지도 앱에 저장</button><button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
+  if(ui.mapMode==='save')return h+viewMapSave(t);
   if(ui.gset)h+='<div class="gset"><b>내 구글 지도(My Maps) 연동</b><div class="note">Google 내 지도(mymaps.google.com)에서 이 여행 지도를 만들고 공유 → "링크가 있는 모든 사용자" 보기로 설정한 뒤 링크를 붙여넣으세요. 이 여행에 저장되고 공유 기기에서도 보입니다.</div><div style="display:flex;gap:6px;margin:6px 0 10px"><input class="inp" id="mymapUrl" value="'+esc(t.mymap||'')+'" placeholder="https://www.google.com/maps/d/edit?mid=…" style="flex:1"><button class="btn" data-act="mymapSave">저장</button></div><b>Google Maps API 키 (선택)</b><div class="note">Maps Embed API 키가 있으면 구글 지도 탭에 날짜별 경로가 정확히 그려집니다. 이 기기에만 저장되며, 리퍼러를 dazz9137.github.io로 제한해 발급하세요.</div><div style="display:flex;gap:6px;margin-top:6px"><input class="inp" id="gkeyIn" value="'+esc(cfg.gkey||'')+'" placeholder="AIza…" style="flex:1" autocomplete="off"><button class="btn" data-act="gkeySave">저장</button></div></div>';
   h+='<div class="chips"><button class="fc '+(sel==='all'?'on':'')+'" data-act="mapDay" data-v="all">전체 동선</button>'+days.map((d,i)=>'<button class="fc '+(sel===d?'on':'')+'" data-act="mapDay" data-v="'+d+'" style="'+(sel===d?'':'border-color:'+DAY_COLORS[i%8])+'">D'+(i+1)+' '+md(d)+'</button>').join('')+'<button class="fc '+(sel==='none'?'on':'')+'" data-act="mapDay" data-v="none">미지정</button></div>';
   h+='<div class="card" style="padding:10px"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><input class="inp" id="geoq" placeholder="장소 검색 후 핀 저장 (예: Yufuin Station)" style="flex:1;min-width:180px;font-size:15px"><button class="btn" data-act="geoSearch">검색</button>'+(ui.mapMode==='osm'?'<button class="btn '+(ui.mapAdd?'':'ghost')+'" data-act="mapAddMode">'+(ui.mapAdd?'지도 탭하여 추가 중…':'지도 탭으로 추가')+'</button>':'')+'</div><div id="geores"></div>';
@@ -1707,6 +1726,9 @@ const A={
   msub(d){ui.msub=d.v;render()},
   openTrip(d){cfg.cur=d.v;const st=tripStage(S.trips[d.v]||{})[1];ui.menu=st==='on'?'go':st==='post'?'review':st==='prep'?'prep':'plan';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
   goMyCmp(){ui.menu='review';ui.sub.review='mycmp';render();window.scrollTo(0,0)},
+  msApp(d){ui.msApp=d.v;render()},
+  msTgl(d){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),cur=((t.mapSave||{})[d.v]||{})[app];put('trips/'+t.id+'/mapSave/'+d.v+'/'+app,cur?null:1)},
+  msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'_blank')},
   homeCard(d){if(!isJ()){if(cfg.cur===d.v)return A.openTrip(d);return A.openTripKeep(d)}const f=ui.homeF||[];if(f.length===1&&f[0]===d.v)return A.openTrip(d);ui.homeF=[d.v];render()},
   openTripKeep(d){cfg.cur=d.v;ui.day=null;ui.eday=null;ui.mapDay='all';render()},
   goDay(d){ui.day=d.v;ui.menu='plan';ui.sub.plan='sch';render();window.scrollTo(0,0)},
@@ -2015,6 +2037,9 @@ document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.clo
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();z.classList.add('dov')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z)z.classList.remove('dov')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)boardPlace(id,z.dataset.k||'')}});
+function msOpened(k,app){ui.msPend={k,app,at:Date.now()};ui.msLast=k}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ms]');if(a)msOpened(a.dataset.ms,a.dataset.app)},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!ui.msPend)return;const p=ui.msPend,t=T();ui.msPend=null;if(!t||Date.now()-p.at<2500)return;if(!((t.mapSave||{})[p.k]||{})[p.app]){put('trips/'+t.id+'/mapSave/'+p.k+'/'+p.app,1);toast('저장함으로 표시했습니다 · 아직이면 ✓를 눌러 해제')}});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
   if(!el)return;
