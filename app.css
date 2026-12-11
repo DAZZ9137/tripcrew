@@ -533,3 +533,4 @@ table.dt td .chip{white-space:normal;line-height:1.35;display:inline-block;max-w
 table.dt td:nth-child(2) .sub{word-break:keep-all;overflow-wrap:anywhere}
 @media(min-width:1024px){table.dt td:nth-child(2){width:42%;min-width:240px}}
 table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-space:nowrap}
+.btn.nv{background:#03c75a;color:#fff;border-color:#03c75a}.klink{margin-left:6px;color:#a16207;font-weight:700;text-decoration:none;white-space:nowrap}#lmap.locmode{cursor:crosshair;outline:3px solid var(--ac)}
