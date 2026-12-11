@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.5', APP_BUILD='2026-12-10';
+const APP_VER='0.8.6', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -563,20 +563,34 @@ function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
   const shown=all.filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),located=shown.filter(hasLL),pending=all.filter(p=>!hasLL(p));
   const mm=myMapEmbed(t.mymap);
-  let h='<div class="subtabs l2">'+[['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']].map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
+  const dom=(t.scope||'국내')==='국내';if(!ui.mapModeSet)ui.mapMode=dom?'k':(ui.mapMode==='k'?'g':ui.mapMode);
+  let h='<div class="subtabs l2">'+(dom?[['k','카카오 지도']]:[]).concat([['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']]).map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
   if(ui.gset)h+='<div class="gset"><b>내 구글 지도(My Maps) 연동</b><div class="note">Google 내 지도(mymaps.google.com)에서 이 여행 지도를 만들고 공유 → "링크가 있는 모든 사용자" 보기로 설정한 뒤 링크를 붙여넣으세요. 이 여행에 저장되고 공유 기기에서도 보입니다.</div><div style="display:flex;gap:6px;margin:6px 0 10px"><input class="inp" id="mymapUrl" value="'+esc(t.mymap||'')+'" placeholder="https://www.google.com/maps/d/edit?mid=…" style="flex:1"><button class="btn" data-act="mymapSave">저장</button></div><b>Google Maps API 키 (선택)</b><div class="note">Maps Embed API 키가 있으면 구글 지도 탭에 날짜별 경로가 정확히 그려집니다. 이 기기에만 저장되며, 리퍼러를 dazz9137.github.io로 제한해 발급하세요.</div><div style="display:flex;gap:6px;margin-top:6px"><input class="inp" id="gkeyIn" value="'+esc(cfg.gkey||'')+'" placeholder="AIza…" style="flex:1" autocomplete="off"><button class="btn" data-act="gkeySave">저장</button></div></div>';
   h+='<div class="chips"><button class="fc '+(sel==='all'?'on':'')+'" data-act="mapDay" data-v="all">전체 동선</button>'+days.map((d,i)=>'<button class="fc '+(sel===d?'on':'')+'" data-act="mapDay" data-v="'+d+'" style="'+(sel===d?'':'border-color:'+DAY_COLORS[i%8])+'">D'+(i+1)+' '+md(d)+'</button>').join('')+'<button class="fc '+(sel==='none'?'on':'')+'" data-act="mapDay" data-v="none">미지정</button></div>';
   h+='<div class="card" style="padding:10px"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><input class="inp" id="geoq" placeholder="장소 검색 후 핀 저장 (예: Yufuin Station)" style="flex:1;min-width:180px;font-size:15px"><button class="btn" data-act="geoSearch">검색</button>'+(ui.mapMode==='osm'?'<button class="btn '+(ui.mapAdd?'':'ghost')+'" data-act="mapAddMode">'+(ui.mapAdd?'지도 탭하여 추가 중…':'지도 탭으로 추가')+'</button>':'')+'</div><div id="geores"></div>';
   h+='<div class="mvw"><div class="mvmap">';
-  if(ui.mapMode==='my')h+=mm?'<iframe class="gframe" src="'+esc(mm)+'" loading="lazy"></iframe>':'<div class="empty">내 구글 지도가 아직 연동되지 않았습니다.<br><br><button class="btn" data-act="gsetToggle">연동 설정 열기</button></div>';
+  if(ui.mapMode==='k')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'')+'<div id="kmap"'+(ui.locFor?' class="locmode"':'')+'></div><div class="note" style="margin-top:6px">날짜별 색 번호 핀과 동선선. 핀을 누르면 그 날짜로 바뀝니다. 핀을 끌어 옮기려면 "핀 편집 지도"를 쓰세요.</div>';
+  else if(ui.mapMode==='my')h+=mm?'<iframe class="gframe" src="'+esc(mm)+'" loading="lazy"></iframe>':'<div class="empty">내 구글 지도가 아직 연동되지 않았습니다.<br><br><button class="btn" data-act="gsetToggle">연동 설정 열기</button></div>';
   else if(ui.mapMode==='osm')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'<div class="note" style="margin-bottom:6px">핀을 끌어서 위치를 옮길 수 있습니다.</div>')+'<div id="lmap"'+(ui.locFor?' class="locmode"':'')+'></div>';
   else h+='<iframe class="gframe" src="'+esc(gEmbed(t,located))+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="note" style="margin-top:6px">'+(cfg.gkey?'Google Maps Embed API로 표시합니다.':'API 키 없이 표시하는 구글 지도입니다. 경로가 보이지 않으면 아래 "구글 지도 앱에서 열기"를 쓰거나 연동 설정에서 키·내 지도를 등록하세요.')+'</div>';
   h+='</div><div class="mvside">'+mapSide(t,sel,days,all)+'</div></div>';
   const pp=lst(t,'plan').filter(p=>!coordOf(t,p)&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).length;
-  h+='<div class="btns">'+(located.length?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(pending.length+pp?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 '+(pending.length?'핀 '+pending.length+'개':'')+(pending.length&&pp?' · ':'')+(pp?'일정 '+pp+'개':'')+' 자동 검색</button>':'')+((t.scope||'국내')==='국내'&&!isMob()?'<span class="note">🟢 네이버지도 하루 동선은 휴대폰(네이버지도 앱)에서 열립니다</span>':'')+(ui.geoMiss&&ui.geoMiss.length?'<div class="note" style="width:100%">못 찾은 곳: '+ui.geoMiss.map(esc).join(', ')+' — 목록의 "📍 위치 지정"으로 지도에서 직접 찍어 주세요</div>':'')+'</div></div>';
+  h+='<div class="btns">'+(located.length&&(t.scope||'국내')!=='국내'?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(pending.length+pp?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 '+(pending.length?'핀 '+pending.length+'개':'')+(pending.length&&pp?' · ':'')+(pp?'일정 '+pp+'개':'')+' 자동 검색</button>':'')+((t.scope||'국내')==='국내'&&!isMob()?'<span class="note">🟢 네이버지도 하루 동선은 휴대폰(네이버지도 앱)에서 열립니다</span>':'')+(ui.geoMiss&&ui.geoMiss.length?'<div class="note" style="width:100%">못 찾은 곳: '+ui.geoMiss.map(esc).join(', ')+' — 목록의 "📍 위치 지정"으로 지도에서 직접 찍어 주세요</div>':'')+'</div></div>';
   h+=mapFlow(t,sel,all);
   return h;
 }
+/* ---- 카카오 지도 (국내 기본): 날짜별 색 번호 핀 + 날짜별 동선선 ---- */
+let kmap=null;
+async function mountKakao(t){const el=$('#kmap');if(!el)return;let k;try{k=await kakaoReady()}catch(e){el.innerHTML='<div class="empty">카카오 지도를 불러오지 못했습니다. 잠시 뒤 다시 시도하거나 "핀 편집 지도"를 쓰세요.</div>';return}
+  if(!$('#kmap'))return;const sel=ui.mapDay,ps=pinsSorted(t).filter(p=>hasLL(p)&&(sel==='all'||(sel==='none'?!p.day:p.day===sel)));
+  kmap=new k.maps.Map(el,{center:new k.maps.LatLng(+t.lat||37.6,+t.lng||127.4),level:9});kmap.addControl(new k.maps.ZoomControl(),k.maps.ControlPosition.RIGHT);
+  const bounds=new k.maps.LatLngBounds(),groups={};ps.forEach(p=>{(groups[p.day||'']=groups[p.day||'']||[]).push(p)});
+  Object.keys(groups).forEach(d=>{const i=dayIdx(t,d),col=i>=0?DAY_COLORS[i%8]:'#64748b',g=groups[d];
+    if(d&&g.length>1)new k.maps.Polyline({map:kmap,path:g.map(p=>new k.maps.LatLng(+p.lat,+p.lng)),strokeWeight:5,strokeColor:col,strokeOpacity:.85,strokeStyle:'solid'});
+    g.forEach((p,n)=>{const ll=new k.maps.LatLng(+p.lat,+p.lng);bounds.extend(ll);const div=document.createElement('div');div.className='kmk';div.style.background=col;div.innerHTML='<b>'+(d?'D'+(i+1)+'·':'')+(n+1)+'</b><span>'+esc(p.name.length>12?p.name.slice(0,12)+'…':p.name)+'</span>';
+      div.onclick=()=>{ui.mapDay=d||'none';render()};new k.maps.CustomOverlay({map:kmap,position:ll,content:div,yAnchor:1.15,zIndex:d===sel?3:2})})});
+  if(ps.length>1)kmap.setBounds(bounds,40,40,40,40);else if(ps.length)kmap.setCenter(new k.maps.LatLng(+ps[0].lat,+ps[0].lng));
+  k.maps.event.addListener(kmap,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})}
 async function mountMap(t){
   if(lmap){try{lmap.remove()}catch(e){}lmap=null}
   const el=$('#lmap');if(!el)return;
@@ -1430,6 +1444,7 @@ function render(){
   if(af){const x=document.querySelector('.kg[data-id="'+af.id+'"][data-f="'+af.f+'"]');if(x)x.focus({preventScroll:true})}
   const on=$('#nav > button.on');if(on&&!ui._w)on.scrollIntoView({inline:'nearest',block:'nearest'});
   if(ui.menu==='plan'&&s==='map'&&t&&ui.mapMode==='osm')mountMap(t);
+  if(ui.menu==='plan'&&s==='map'&&t&&ui.mapMode==='k')mountKakao(t);
   if(ui.menu==='plan'&&s==='place'&&t)setTimeout(()=>photoQueue(t),50);
   if(ui.menu==='rate'){mountFx();mountDenom(ui.fxCur)}
   if(ui.menu==='prep'&&s==='fx'&&t&&t.cur&&t.cur!=='KRW'){const el=$('#fxprepChart');fxSeries(t.cur,90).then(p=>{if(el)el.innerHTML=lineChart(p.map(x=>[x[0],x[1]*fxUnit(t.cur)]),640,180)}).catch(e=>{if(el)el.textContent='추이를 불러오지 못했습니다: '+(e.message||'')})}
@@ -1500,7 +1515,7 @@ const A={
     openSheet(md(dt)+' '+dt.slice(0,4),(HOL[dt]?'<div class="chip bad">'+HOL[dt]+'</div>':'')+(mw?'<div class="chip">마일 평수기 확인 구간</div>':'')+ts.map(t=>'<div class="row" data-act="openTrip" data-v="'+t.id+'"><span class="chip" style="background:'+tColor(t)+';color:#fff">여행</span><div class="grow"><div class="ti">'+esc(t.name)+'</div><div class="sub">'+dayItems(t,dt).map(i=>(i.time?i.time+' ':'')+esc(i.title)).join(' · ')+'</div></div></div>').join('')+ev.map(e=>'<div class="row" data-act="editEvent" data-v="'+e.id+'"><span class="chip">'+esc(e.kind||'일정')+'</span><div class="grow"><div class="ti">'+esc(e.title)+'</div><div class="sub">'+esc(e.memo||'')+'</div></div></div>').join('')+(!ts.length&&!ev.length?'<div class="note">일정이 없습니다</div>':'')+'<div class="btns"><button class="btn" data-act="addEvent">＋ 이 날 우리 일정 추가</button></div>')},
   addEvent(){closeModal();eventForm()},editEvent(d){closeModal();eventForm(S.events[d.v])},
   loadNews(){const t=T();const k='nw_'+newsQ(t);if(cache[k])cache[k].t=0;newsFetch(newsQ(t)).then(()=>{render()}).catch(()=>toast('뉴스를 불러오지 못했습니다'))},
-  mapDay(d){ui.mapDay=d.v;render()},mapMode(d){ui.mapMode=d.v;ui.mapAdd=false;render()},gsetToggle(){ui.gset=!ui.gset;render()},
+  mapDay(d){ui.mapDay=d.v;render()},mapMode(d){ui.mapMode=d.v;ui.mapModeSet=1;ui.mapAdd=false;render()},gsetToggle(){ui.gset=!ui.gset;render()},
   mapAddMode(){ui.mapAdd=!ui.mapAdd;render();toast(ui.mapAdd?'지도를 탭하면 그 위치에 핀을 저장합니다':'추가 모드 해제')},
   mymapSave(){const t=T(),v=($('#mymapUrl').value||'').trim();if(v&&!myMapEmbed(v))return toast('mid= 가 포함된 내 지도 링크를 넣어주세요');put('trips/'+t.id+'/mymap',v||null,true);ui.mapMode=v?'my':'g';render();toast(v?'내 구글 지도를 연동했습니다':'연동을 해제했습니다')},
   gkeySave(){const el=$('#gkeyIn')||$('#gkey');cfg.gkey=(el.value||'').trim();saveCfg();toast('저장했습니다');closeModal();render()},
@@ -1526,7 +1541,7 @@ const A={
   driveEdit(){const t=T(),dv=t.drive||{};openForm({title:'🛣️ 집↔여행지 왕복 거리·통행료',v:dv,top:'<div class="note">네이버·카카오 지도 길찾기의 편도 거리 × 2를 넣으세요.</div><div class="btns" style="margin:4px 0"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://map.naver.com/p/directions/-/-/-/car">네이버 길찾기</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://map.kakao.com/">카카오 길찾기</a></div>',fields:[{k:'roundKm',label:'왕복 거리 (km)',type:'number',ph:'예: 130'},{k:'toll',label:'통행료·주차비 합계 (원, 선택)',type:'number',ph:'예: 12000'}],
     onSave:r=>{put('trips/'+t.id+'/drive',{roundKm:num(r.roundKm)||'',toll:num(r.toll)||''})}})},
   fuelToBud(){const t=T(),f=fuelCalc(t),cur=num((t.bud||{})['교통']);if(!confirm('현재 교통 예산을 '+won(cur)+' → '+won(f.total)+'(주유비'+(f.toll?'+통행료':'')+')으로 바꿀까요?\n최초 예산과 지출은 그대로입니다.'))return;put('trips/'+t.id+'/bud/교통',f.total);toast('교통 예산을 '+won(f.total)+'으로 바꿨습니다')},
-  locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode='osm';if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
+  locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode=(t.scope||'국내')==='국내'?'k':'osm';ui.mapModeSet=1;if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
   imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgHid',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
