@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.8.3', APP_BUILD='2026-12-10';
+const APP_VER='0.8.4', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -545,6 +545,20 @@ function gEmbed(t,ps){
   if(ps.length>1)return 'https://maps.google.com/maps?saddr='+ll(ps[0])+'&daddr='+ps.slice(1).map(ll).join('+to:')+'&output=embed';
   const c=ps[0]||{lat:t.lat,lng:t.lng};return 'https://maps.google.com/maps?q='+(c.lat?ll(c):encodeURIComponent(t.dest||''))+'&z=11&output=embed';
 }
+/* ---- 지도·동선: 오른쪽 칸(전체=날짜 요약 / 날짜=순서·구간) + 아래 전체 흐름 ---- */
+function pinLegs(t,ps){let tot=0,warn=0;const legs=ps.map((p,k)=>{if(!k)return null;const a=ps[k-1];if(!hasLL(a)||!hasLL(p))return null;const km=hav({lat:+a.lat,lng:+a.lng},{lat:+p.lat,lng:+p.lng}),l=Object.assign({km},legMin(t,km));tot+=l.m;if(l.m>=60)warn++;return l});return{legs,tot,warn,miss:ps.filter(p=>!hasLL(p)).length}}
+const hm=m=>m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분':m+'분';
+function mapSide(t,sel,days,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p.day||'']||[]).push(p)});
+  if(sel==='all'){const ks=days.filter(d=>by[d]).concat(by['']?['']:[]);if(!ks.length)return '<div class="empty">아직 핀이 없습니다</div>';
+    return ks.map(d=>{const ps=by[d],i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b',r=pinLegs(t,ps),w=r.warn+r.miss;
+      return '<div class="msc" data-act="mapDay" data-v="'+(d||'none')+'"><div class="msh" style="border-color:'+c+'"><b style="color:'+c+'">'+(d?'D'+(i+1)+' '+md(d):'미지정')+'</b><span>'+ps.length+'곳'+(r.tot?' · 🚗 '+hm(r.tot):'')+'</span>'+(w?'<span class="w">⚠ '+w+'</span>':'<span class="okc">✓</span>')+'<span class="go">이 날 보기 ›</span></div><div class="msf">'+esc(ps[0].name)+(ps.length>1?' → '+(ps.length>2?'… → ':'')+esc(ps[ps.length-1].name):'')+'</div></div>'}).join('')}
+  const key=sel==='none'?'':sel,ps=by[key]||[],i=dayIdx(t,key),c=i>=0?DAY_COLORS[i%8]:'#64748b';if(!ps.length)return '<div class="empty">이 날 핀이 없습니다</div>';const r=pinLegs(t,ps);
+  return '<div class="msd"><b style="color:'+c+'">'+(key?'D'+(i+1)+' '+md(key):'미지정')+'</b> <span class="note">'+ps.length+'곳'+(r.tot?' · 이동 약 '+hm(r.tot):'')+(r.miss?' · 위치 미확인 '+r.miss:'')+'</span></div>'+(key&&(t.scope||'국내')==='국내'&&isMob()?'<div class="btns" style="margin:4px 0">'+naverDayBtns(t,key)+'</div>':'')+
+    ps.map((p,k)=>(r.legs[k]?'<div class="mleg">↓ '+r.legs[k].how+' 약 '+r.legs[k].m+'분 · '+r.legs[k].km.toFixed(1)+'km'+((t.scope||'국내')==='국내'?' <a class="klink" target="_blank" rel="noopener" href="'+esc(kakaoLeg({lat:+ps[k-1].lat,lng:+ps[k-1].lng,name:ps[k-1].name},{lat:+p.lat,lng:+p.lng,name:p.name}))+'">🟡 카카오</a>':'')+'</div>':(k?'<div class="mleg">↓</div>':''))+
+      '<div class="mli"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span><span class="grow" data-act="edit" data-k="pins" data-id="'+p.id+'">'+esc(p.name)+(hasLL(p)?'':' <button class="chip warn tchg" data-act="locPick" data-k="pins" data-id="'+p.id+'" data-d="'+key+'">📍 위치 지정</button>')+'</span><span class="mpbt"><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="-1">↑</button><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="1">↓</button></span></div>').join('')}
+function mapFlow(t,sel,all){const by={};all.forEach(p=>{(by[p.day||'']=by[p.day||'']||[]).push(p)});const ks=Object.keys(by).sort((a,b)=>(a||'9').localeCompare(b||'9'));if(!ks.length)return'';
+  return '<div class="card"><h3>📋 전체 일정 흐름 <span class="note">날짜를 누르면 위에서 그 날을 크게 봅니다 · 장소를 누르면 수정</span></h3>'+ks.map(d=>{const ps=by[d],i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b',on=(sel==='none'&&!d)||sel===d;
+    return '<div class="mfr'+(on?' sel':'')+'"><div class="mfh" style="background:'+c+'" data-act="mapDay" data-v="'+(d||'none')+'">'+(d?'D'+(i+1):'미지정')+'<small>'+(d?md(d)+' · ':'')+ps.length+'곳</small></div><div class="mff">'+ps.map((p,k)=>'<span class="mfc'+(hasLL(p)?'':' m')+'" data-act="edit" data-k="pins" data-id="'+p.id+'"><span class="mpn" style="background:'+c+'">'+(k+1)+'</span>'+esc(p.name)+'</span>').join('<span class="arr">→</span>')+'</div></div>'}).join('')+'</div>'}
 function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
   const shown=all.filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),located=shown.filter(hasLL),pending=all.filter(p=>!hasLL(p));
@@ -553,12 +567,14 @@ function viewMap(t){
   if(ui.gset)h+='<div class="gset"><b>내 구글 지도(My Maps) 연동</b><div class="note">Google 내 지도(mymaps.google.com)에서 이 여행 지도를 만들고 공유 → "링크가 있는 모든 사용자" 보기로 설정한 뒤 링크를 붙여넣으세요. 이 여행에 저장되고 공유 기기에서도 보입니다.</div><div style="display:flex;gap:6px;margin:6px 0 10px"><input class="inp" id="mymapUrl" value="'+esc(t.mymap||'')+'" placeholder="https://www.google.com/maps/d/edit?mid=…" style="flex:1"><button class="btn" data-act="mymapSave">저장</button></div><b>Google Maps API 키 (선택)</b><div class="note">Maps Embed API 키가 있으면 구글 지도 탭에 날짜별 경로가 정확히 그려집니다. 이 기기에만 저장되며, 리퍼러를 dazz9137.github.io로 제한해 발급하세요.</div><div style="display:flex;gap:6px;margin-top:6px"><input class="inp" id="gkeyIn" value="'+esc(cfg.gkey||'')+'" placeholder="AIza…" style="flex:1" autocomplete="off"><button class="btn" data-act="gkeySave">저장</button></div></div>';
   h+='<div class="chips"><button class="fc '+(sel==='all'?'on':'')+'" data-act="mapDay" data-v="all">전체 동선</button>'+days.map((d,i)=>'<button class="fc '+(sel===d?'on':'')+'" data-act="mapDay" data-v="'+d+'" style="'+(sel===d?'':'border-color:'+DAY_COLORS[i%8])+'">D'+(i+1)+' '+md(d)+'</button>').join('')+'<button class="fc '+(sel==='none'?'on':'')+'" data-act="mapDay" data-v="none">미지정</button></div>';
   h+='<div class="card" style="padding:10px"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><input class="inp" id="geoq" placeholder="장소 검색 후 핀 저장 (예: Yufuin Station)" style="flex:1;min-width:180px;font-size:15px"><button class="btn" data-act="geoSearch">검색</button>'+(ui.mapMode==='osm'?'<button class="btn '+(ui.mapAdd?'':'ghost')+'" data-act="mapAddMode">'+(ui.mapAdd?'지도 탭하여 추가 중…':'지도 탭으로 추가')+'</button>':'')+'</div><div id="geores"></div>';
+  h+='<div class="mvw"><div class="mvmap">';
   if(ui.mapMode==='my')h+=mm?'<iframe class="gframe" src="'+esc(mm)+'" loading="lazy"></iframe>':'<div class="empty">내 구글 지도가 아직 연동되지 않았습니다.<br><br><button class="btn" data-act="gsetToggle">연동 설정 열기</button></div>';
   else if(ui.mapMode==='osm')h+=(ui.locFor?'<div class="bsel" style="margin-bottom:8px">📍 <b>'+esc(ui.locFor.name)+'</b> — 지도에서 위치를 누르세요 <button class="btn ghost sm" data-act="locCancel">취소</button></div>':'<div class="note" style="margin-bottom:6px">핀을 끌어서 위치를 옮길 수 있습니다.</div>')+'<div id="lmap"'+(ui.locFor?' class="locmode"':'')+'></div>';
   else h+='<iframe class="gframe" src="'+esc(gEmbed(t,located))+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="note" style="margin-top:6px">'+(cfg.gkey?'Google Maps Embed API로 표시합니다.':'API 키 없이 표시하는 구글 지도입니다. 경로가 보이지 않으면 아래 "구글 지도 앱에서 열기"를 쓰거나 연동 설정에서 키·내 지도를 등록하세요.')+'</div>';
-  h+='<div class="btns">'+((t.scope||'국내')==='국내'?(sel!=='all'&&sel!=='none'?naverDayBtns(t,sel):days.map((d,i)=>naverDayBtns(t,d,'D'+(i+1)+' 네이버 동선')).join('')):'')+(located.length?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(function(){const pp=lst(t,'plan').filter(p=>!coordOf(t,p)&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).length;return pending.length+pp?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 '+(pending.length?'핀 '+pending.length+'개':'')+(pending.length&&pp?' · ':'')+(pp?'일정 '+pp+'개':'')+' 자동 검색</button>':''})()+(ui.geoMiss&&ui.geoMiss.length?'<div class="note" style="width:100%">못 찾은 곳: '+ui.geoMiss.map(esc).join(', ')+' — 핀 목록·동선 검토의 "📍 위치 지정"으로 지도에서 직접 찍어 주세요</div>':'')+'</div></div>';
-  const byDay={};shown.forEach(p=>{(byDay[p.day||'']=byDay[p.day||'']||[]).push(p)});
-  h+='<div class="card"><h3>📍 핀 · 동선 순서 <span class="note">일자별 · 핀을 누르면 수정, ↑↓로 순서 변경</span></h3>'+(shown.length?'<div class="mpgrid">'+Object.keys(byDay).sort((a,b)=>(a||'9').localeCompare(b||'9')).map(d=>{const i=dayIdx(t,d),c=i>=0?DAY_COLORS[i%8]:'#64748b';return '<div class="mpcol" style="--dc:'+c+'"><div class="mpch"><b>'+(d?'D'+(i+1):'미지정')+'</b>'+(d?'<span>'+md(d)+'</span>':'')+'<em>'+byDay[d].length+'곳</em></div>'+byDay[d].map((p,k)=>'<div class="mpit"><span class="mpn">'+(k+1)+'</span><div class="grow" data-act="edit" data-k="pins" data-id="'+p.id+'"><div class="ti">'+esc(p.name)+'</div>'+(!hasLL(p)||p.memo?'<div class="sub">'+(hasLL(p)?'':'<button class="chip warn tchg" data-act="locPick" data-k="pins" data-id="'+p.id+'" data-d="'+(p.day||'')+'">📍 지도에서 위치 지정</button>')+esc(p.memo||'')+'</div>':'')+'</div><span class="mpbt"><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="-1">↑</button><button class="ib sm" data-act="pinMove" data-id="'+p.id+'" data-v="1">↓</button>'+(hasLL(p)?'<a class="ib sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+mapUrl(p.lat+','+p.lng)+'">G</a>':'')+'</span></div>').join('')+'</div>'}).join('')+'</div>':'<div class="note">아직 핀이 없습니다. 검색하거나 가볼곳에서 "핀 저장"을 누르세요.</div>')+'</div>';
+  h+='</div><div class="mvside">'+mapSide(t,sel,days,all)+'</div></div>';
+  const pp=lst(t,'plan').filter(p=>!coordOf(t,p)&&!/^(이동|휴식|취침|귀가|숙소 휴식)/.test(p.title||'')).length;
+  h+='<div class="btns">'+(located.length?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+gDirUrl(located)+'">구글 지도 앱에서 '+(sel==='all'?'전체':'이 날')+' 경로 열기</a>':'')+(pending.length+pp?'<button class="btn ghost sm" data-act="geoPending">위치 미확인 '+(pending.length?'핀 '+pending.length+'개':'')+(pending.length&&pp?' · ':'')+(pp?'일정 '+pp+'개':'')+' 자동 검색</button>':'')+((t.scope||'국내')==='국내'&&!isMob()?'<span class="note">🟢 네이버지도 하루 동선은 휴대폰(네이버지도 앱)에서 열립니다</span>':'')+(ui.geoMiss&&ui.geoMiss.length?'<div class="note" style="width:100%">못 찾은 곳: '+ui.geoMiss.map(esc).join(', ')+' — 목록의 "📍 위치 지정"으로 지도에서 직접 찍어 주세요</div>':'')+'</div></div>';
+  h+=mapFlow(t,sel,all);
   return h;
 }
 async function mountMap(t){
@@ -606,12 +622,17 @@ const stripHtml=x=>String(x||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim
 async function commonsQuery(params){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=480&'+params;const j=await getJSON(u);return Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))}
 function pickImg(pages,skip){for(const p of pages){const ii=(p.imageinfo||[])[0];if(!ii||!/image\/(jpeg|png|webp)/.test(ii.mime||'')||skip.indexOf(p.title)>=0)continue;const m=ii.extmetadata||{};
   return{title:p.title,thumb:ii.thumburl||ii.url,page:ii.descriptionurl,credit:stripHtml((m.Artist||{}).value).slice(0,60)||'작자 미상',lic:stripHtml((m.LicenseShortName||{}).value)||'자유 라이선스'}}return null}
-async function commonsImage(x,skip){const terms=geoTerms(x.name,'',x.q).slice(0,3);skip=skip||[];
-  for(const q of terms){try{const r=pickImg(await commonsQuery('generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')),skip);if(r)return Object.assign(r,{how:'이름 검색'})}catch(e){}}
-  if(num(x.lat)&&num(x.lng)){try{const r=pickImg(await commonsQuery('generator=geosearch&ggsnamespace=6&ggslimit=8&ggsradius=300&ggscoord='+x.lat+'|'+x.lng),skip);if(r)return Object.assign(r,{how:'위치 300m 이내'})}catch(e){}}
-  return null}
-async function photoQueue(t){if(_imgRun||!t)return;const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id));if(!todo.length)return;_imgRun=true;
-  try{for(const x of todo){_imgTried.add(t.id+x.id);const r=await commonsImage(x,x.imgSkip||[]);if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);
+/* v2: 위키백과에 '그 장소 이름의 문서'가 있을 때만, 그 문서의 자유 라이선스 대표 사진을 씀 (엉뚱한 사진 방지) */
+async function commonsImage(x,skip){skip=skip||[];const terms=geoTerms(x.name,'',x.q).slice(0,3);
+  for(const lang of ['ko','en']){for(const q of terms){try{
+    const j=await getJSON('https://'+lang+'.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=name|thumbnail&pithumbsize=480&pilicense=free&titles='+encodeURIComponent(q));
+    const pg=Object.values((j.query||{}).pages||{}).find(p=>p.pageimage&&p.thumbnail);if(!pg)continue;const ft='File:'+pg.pageimage;if(skip.indexOf(ft)>=0)continue;
+    let m={};try{m=pickImg(await commonsQuery('titles='+encodeURIComponent(ft)),[])||{}}catch(e){}
+    return{title:ft,thumb:pg.thumbnail.source,page:m.page||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(ft)),credit:m.credit||'위키미디어 공용',lic:m.lic||'자유 라이선스',how:lang+' 위키백과 「'+pg.title+'」',v:2}
+  }catch(e){}}}return null}
+async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
+  const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id));if(!todo.length)return;_imgRun=true;
+  try{for(const x of todo){_imgTried.add(t.id+x.id);const r=await commonsImage(x,x.imgSkip||[]);if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])continue;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true)}
     if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()}}finally{_imgRun=false}}
 function placeImg(x){if(x.photo)return '<div class="plph"><img src="'+esc(x.photo)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
   if(!x.img)return x.imgNone?'':'<div class="plph ph0"><span>📷 사진 찾는 중…</span></div>';const m=x.img;
@@ -1483,7 +1504,7 @@ const A={
   locPick(d){const t=T(),x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode='osm';if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
   imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
-  imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
+  imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
   bud0Edit(){ui.bud0Edit=!ui.bud0Edit;render()},
   bud0Save(){const t=T(),b={};document.querySelectorAll('[data-bud0]').forEach(el=>{const v=num(el.value);if(v)b[el.dataset.bud0]=v});
     put('trips/'+t.id+'/bud0',Object.keys(b).length?b:null,true);put('trips/'+t.id+'/bud0at',today(),true);put('trips/'+t.id+'/bud0src','직접 수정',true);ui.bud0Edit=false;render();toast('최초 예산을 '+won(budTot(b))+'으로 저장했습니다')},
