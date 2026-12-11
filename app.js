@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.11.1', APP_BUILD='2026-12-10';
+const APP_VER='0.11.2', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -751,7 +751,7 @@ function viewMapSave(t){const its=msItems(t),sv=t.mapSave||{},dom=isDom(t),apps=
     '<div class="chips" style="margin-bottom:8px">'+apps.map(a=>'<button class="fc '+(app===a?'on':'')+'" data-act="msApp" data-v="'+a+'">'+an[a]+' 저장 현황 '+its.filter(x=>(sv[x.k]||{})[a]).length+'/'+its.length+'</button>').join('')+(done<its.length?'<button class="fc" data-act="msNext">▶ 다음 장소 열기</button>':'')+'</div>'+
     '<div class="notebox" style="margin-bottom:8px;font-size:12.5px"><b>🥒 피클 AI로 한 번에 저장</b> — 규칙과 장소 목록(주소·좌표·분류 포함)을 복사해 피클 AI에 붙여넣으면 네이버·카카오 즐겨찾기에 한꺼번에 담아 줍니다.<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="pkCopy">📋 피클 AI용 목록 복사 ('+its.length+'곳)</button><button class="btn ghost sm" data-act="pkView">내용 미리보기</button></div>'+(ui.pkView?'<pre class="mono" style="white-space:pre-wrap;max-height:240px;overflow:auto;font-size:11.5px;margin-top:6px">'+esc(pkText(t))+'</pre>':'')+'</div>'+
     '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">하나씩 직접 저장하는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
-    (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.also.length?'일정: '+x.also.join(', '):''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="_blank" rel="noopener" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
+    (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.also.length?'일정: '+x.also.join(', '):''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="tcmap_'+l[0]+'" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
   return h}
 function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
@@ -1739,7 +1739,7 @@ const A={
   pkCopy(){const t=T();copyText(pkText(t));toast('피클 AI용 목록을 복사했습니다 · 피클 AI 대화창에 붙여넣으세요')},pkView(){ui.pkView=!ui.pkView;render()},
   msApp(d){ui.msApp=d.v;render()},
   msTgl(d){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),cur=((t.mapSave||{})[d.v]||{})[app];put('trips/'+t.id+'/mapSave/'+d.v+'/'+app,cur?null:1)},
-  msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'_blank')},
+  msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'tcmap_'+l[0])},
   homeCard(d){if(!isJ()){if(cfg.cur===d.v)return A.openTrip(d);return A.openTripKeep(d)}const f=ui.homeF||[];if(f.length===1&&f[0]===d.v)return A.openTrip(d);ui.homeF=[d.v];render()},
   openTripKeep(d){cfg.cur=d.v;ui.day=null;ui.eday=null;ui.mapDay='all';render()},
   goDay(d){ui.day=d.v;ui.menu='plan';ui.sub.plan='sch';render();window.scrollTo(0,0)},
