@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.7.6', APP_BUILD='2026-12-10';
+const APP_VER='0.7.7', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1579,7 +1579,7 @@ const A={
   genRoom(){const a=new Uint8Array(8);crypto.getRandomValues(a);$('#room').value=Array.from(a,x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')+Date.now().toString(36).slice(-3)},
   syncSave(){const fb=parseFbCfg($('#fbcfg').value),room=$('#room').value.trim();if(!fb||!fb.apiKey||!fb.databaseURL)return toast('Firebase 설정값(apiKey, databaseURL 포함)을 확인하세요');if(!/^[A-Za-z0-9_-]{8,}$/.test(room))return toast('방 코드는 영문·숫자 8자 이상');cfg.fb=fb;cfg.room=room;saveCfg();location.reload()},
   syncOff(){if(confirm('공유 연결을 해제할까요? 이 기기 데이터는 유지됩니다.')){delete cfg.fb;delete cfg.room;delete cfg.mergedRoom;saveCfg();location.reload()}},
-  invite(){const link=location.origin+location.pathname+'#join='+btoa(JSON.stringify({fb:cfg.fb,room:cfg.room}));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>toast('초대 링크를 복사했습니다'),()=>prompt('링크를 복사하세요',link));else prompt('링크를 복사하세요',link)},
+  invite(){const sc=shortInvite(cfg.fb,cfg.room),link=location.origin+location.pathname+(sc?'#j='+sc:'#join='+btoa(JSON.stringify({fb:cfg.fb,room:cfg.room})));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>toast('초대 링크를 복사했습니다'),()=>prompt('링크를 복사하세요',link));else prompt('링크를 복사하세요',link)},
   exportJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='tripcrew-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
   importJson(){$('#impf').click()}
 };
@@ -1681,6 +1681,13 @@ function openSettings(){
   '<div class="set"><h4>부부 실시간 공유 <span class="chip '+(sync.state==='on'?'ok':sync.state==='err'?'bad':'gray')+'">'+(on?esc(sync.msg):'미설정')+'</span></h4><details'+(on?'':' open')+'><summary class="note" style="cursor:pointer;margin-bottom:6px">처음 설정하는 방법 (1회, 약 5분)</summary><ol><li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase 콘솔</a>에서 프로젝트 생성</li><li>빌드 → Realtime Database → 데이터베이스 만들기(잠금 모드)</li><li>규칙 탭에 아래를 붙여넣고 게시<pre>{"rules":{"rooms":{"$room":{".read":true,".write":true}}}}</pre></li><li>프로젝트 설정 → 내 앱 → 웹 앱 추가 → firebaseConfig를 아래에 붙여넣기</li><li>방 코드 생성 → 저장·연결 → 초대 링크를 배우자에게 전달</li></ol></details><div class="fld"><label>firebaseConfig</label><textarea id="fbcfg" class="inp" rows="4">'+(cfg.fb?esc(JSON.stringify(cfg.fb)):'')+'</textarea></div><div class="fld"><label>방 코드</label><input id="room" class="inp" value="'+esc(cfg.room||'')+'" autocomplete="off" autocapitalize="off"></div><button class="btn ghost" data-act="genRoom">방 코드 생성</button><button class="btn" data-act="syncSave">저장·연결</button>'+(on?'<button class="btn ghost" data-act="invite">초대 링크 복사</button><button class="btn danger" data-act="syncOff">연결 해제</button>':'')+'<div class="note">방 코드를 아는 사람은 누구나 데이터를 볼 수 있습니다.</div></div>'+
   (IS_DALA?'':'</details>')+'<div class="set"><h4>백업</h4><button class="btn ghost" data-act="exportJson">JSON 내보내기</button><button class="btn ghost" data-act="importJson">JSON 가져오기</button></div><div class="note">TripCrew v'+APP_VER+' ('+APP_BUILD+')</div>');
 }
+/* 짧은 초대 링크: 프로젝트ID.지역.apiKey.방코드 (databaseURL·authDomain은 규칙으로 복원) */
+const RG={'asia-southeast1':'as','europe-west1':'eu'};
+function shortInvite(fb,room){if(!fb||!fb.apiKey||!fb.projectId||!room)return'';const p=fb.projectId,u=(fb.databaseURL||'').replace(/\/+$/,'');let r='';
+  if(u==='https://'+p+'-default-rtdb.firebaseio.com')r='us';else{const m=new RegExp('^https://'+p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'-default-rtdb\\.([a-z0-9-]+)\\.firebasedatabase\\.app$').exec(u);if(!m)return'';r=RG[m[1]]||m[1]}
+  if(/[.]/.test(p+fb.apiKey+room))return'';return p+'.'+r+'.'+fb.apiKey+'.'+room}
+function parseShortInvite(s){const a=String(s||'').split('.');if(a.length!==4)return null;const[p,r,k,room]=a;const inv=Object.keys(RG).find(x=>RG[x]===r)||r;
+  return{fb:{apiKey:k,authDomain:p+'.firebaseapp.com',projectId:p,databaseURL:r==='us'?'https://'+p+'-default-rtdb.firebaseio.com':'https://'+p+'-default-rtdb.'+inv+'.firebasedatabase.app'},room}}
 function applyMode(){document.documentElement.dataset.mode=cfg.mode==='J'?'J':'P'}
 function applyTheme(){applyMode();const th=cfg.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=th;document.querySelector('meta[name=theme-color]').content=th==='dark'?'#0d1216':'#0f766e'}
 
@@ -1760,8 +1767,8 @@ function connect(){
 (function boot(){
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!cfg.theme){applyTheme();render()}});
-  const m=/^#join=(.+)$/.exec(location.hash);
-  if(m){try{const j=JSON.parse(atob(m[1]));if(j.fb&&j.fb.apiKey&&j.room&&confirm('공유 초대를 받았습니다. 이 기기를 같은 여행크루 J&P에 연결할까요?')){cfg.fb=j.fb;cfg.room=j.room;delete cfg.mergedRoom;saveCfg()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+  const m=/^#join=(.+)$/.exec(location.hash)||/^#j=(.+)$/.exec(location.hash);
+  if(m){try{const j=location.hash.indexOf('#j=')===0?parseShortInvite(decodeURIComponent(m[1])):JSON.parse(atob(m[1]));if(j.fb&&j.fb.apiKey&&j.room&&confirm('공유 초대를 받았습니다. 이 기기를 같은 여행크루 J&P에 연결할까요?')){cfg.fb=j.fb;cfg.room=j.room;delete cfg.mergedRoom;saveCfg()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
   if((S.prefs.dataVer||0)<DATA_VER){
     const hadSample=Object.values(S.trips).some(t=>t.sample);
     if(!IS_DALA&&(hadSample||(!Object.keys(S.trips).length&&!cfg.sampleDone&&!(cfg.fb&&cfg.room)))){const d=sampleData();Object.keys(S.trips).filter(id=>S.trips[id].sample).forEach(id=>delete S.trips[id]);Object.keys(S.events).filter(id=>S.events[id].sample).forEach(id=>delete S.events[id]);Object.assign(S.trips,d.trips);Object.assign(S.events,d.events);if(!S.brief||hadSample)S.brief=d.brief;if(hadSample)delete S.mileplan;S.aiRuns=Object.assign(S.aiRuns||{},{'run-sample':d.run});cfg.sampleDone=true;if(!cfg.cur||!S.trips[cfg.cur])cfg.cur='smp-jeju'}
