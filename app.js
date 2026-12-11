@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.2', APP_BUILD='2026-12-10';
+const APP_VER='0.9.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -361,17 +361,47 @@ const delBtn=(t,k,x)=>x.id?()=>put('trips/'+t.id+'/'+k+'/'+x.id,null):null;
 const dayOpts=t=>[['','미지정']].concat(tripDays(t).map((d,i)=>[d,'D'+(i+1)+' '+md(d)]));
 
 function todoForm(t,x){x=x||{};openForm({title:x.id?'할 일 수정':'할 일 추가',v:x,fields:[{k:'title',label:'할 일',req:1},{k:'due',label:'기한',type:'date'},{k:'who',label:'담당',type:'select',opts:whoOpts(t),def:'공통'},{k:'memo',label:'메모',type:'textarea'}],onSave:r=>saveItem(t,'todos',Object.assign({},x,r)),onDel:x.id?()=>{if(x.auto)put('trips/'+t.id+'/autoSkip/'+x.auto,true,true);put('trips/'+t.id+'/todos/'+x.id,null)}:null,note:x.auto?'🔗 예약·일정과 연결된 자동 할 일입니다. 삭제하면 다시 자동으로 만들지 않습니다.':''})}
+/* ---- 같은 장소 연결: 가볼곳(places) · 일정(plan) · 지도 핀(pins) 중 한 곳을 고치면 나머지도 함께 바뀜 ----
+   공통 항목: 이름(일정은 "점심 — 식당명"의 식당명 부분), 지도 검색어, 링크, 위치(좌표·주소). 요금·영업시간·꿀팁 등 상세는 가볼곳 한 곳에 두고 일정에서 보여 줌. */
+const lnCore=s=>{s=String(s||'').trim();const m=s.split(/\s+[—–-]\s+/);return (m.length>1?m[m.length-1]:s).trim()};
+const lnSetCore=(s,c)=>{s=String(s||'');const m=s.match(/^(.*\s+[—–-]\s+)[^—–-]*$/);return m?m[1]+c:c};
+function lnPlace(t,kind,o){if(!o)return null;const P=t.places||{};if(kind==='places')return o;
+  if(kind==='plan'&&(o.from||'').startsWith('place:')&&P[o.from.slice(6)])return P[o.from.slice(6)];if(kind==='pins'&&o.place&&P[o.place])return P[o.place];
+  const c=lnCore(kind==='plan'?o.title:o.name);if(!c)return null;return lst(t,'places').find(x=>(x.name||'').trim()===c)||null}
+function lnGroup(t,kind,o,old){const pl=lnPlace(t,kind,old||o),c=pl?(pl.name||'').trim():lnCore(kind==='plan'?(old||o).title:(old||o).name),q=pl?pl.q:(kind==='plan'?(old||o).place:(old||o).q);
+  const hit=(cc,qq,link)=>link||(c&&cc===c);
+  return{place:pl,core:c,plans:lst(t,'plan').filter(p=>hit(lnCore(p.title),p.place,pl&&p.from==='place:'+pl.id)),pins:lst(t,'pins').filter(p=>hit(lnCore(p.name),p.q,pl&&p.place===pl.id))}}
+function lnSync(t,kind,old,nw){if(!old||!nw||!nw.id)return 0;const g=lnGroup(t,kind,nw,old),oc=kind==='places'?(old.name||'').trim():lnCore(kind==='plan'?old.title:old.name),nc=kind==='places'?(nw.name||'').trim():lnCore(kind==='plan'?nw.title:nw.name);
+  const oq=kind==='plan'?old.place:old.q,nq=kind==='plan'?nw.place:nw.q,ll=hasLL(nw)&&(+nw.lat!==+old.lat||+nw.lng!==+old.lng),urlCh=(nw.url||'')!==(old.url||'');let n=0;
+  const B='trips/'+t.id+'/',set=(k,id,f,v)=>{put(B+k+'/'+id+'/'+f,v==null||v===''?null:v,true)};
+  const apply=(k,x,nameF,qF)=>{if(k===kind&&x.id===nw.id)return;let ch=0;const byId=k==='places'||(g.place&&((k==='plan'&&x.from==='place:'+g.place.id)||(k==='pins'&&x.place===g.place.id)));
+    if(nc&&oc!==nc&&(byId||lnCore(x[nameF])===oc)){set(k,x.id,nameF,lnSetCore(x[nameF],nc));ch=1}
+    if((nq||'')!==(oq||'')&&(!x[qF]||x[qF]===oq)){set(k,x.id,qF,nq);ch=1}
+    if(urlCh&&k!=='pins'&&(!x.url||x.url===old.url)){set(k,x.id,'url',nw.url);ch=1}
+    if(ll){set(k,x.id,'lat',+nw.lat);set(k,x.id,'lng',+nw.lng);if(nw.addr)set(k,x.id,'addr',nw.addr);ch=1}
+    if(g.place&&k==='plan'&&x.from!=='place:'+g.place.id){set(k,x.id,'from','place:'+g.place.id);}
+    if(g.place&&k==='pins'&&x.place!==g.place.id)set(k,x.id,'place',g.place.id);
+    n+=ch};
+  if(g.place)apply('places',g.place,'name','q');g.plans.forEach(x=>apply('plan',x,'title','place'));g.pins.forEach(x=>apply('pins',x,'name','q'));
+  if(kind==='plan'&&g.place&&nw.from!=='place:'+g.place.id)set('plan',nw.id,'from','place:'+g.place.id);
+  if(seOn(t))Object.values(ui.se.plan).forEach(p=>{if(lnCore(p.title)===oc&&nc&&oc!==nc)p.title=lnSetCore(p.title,nc);if((nq||'')!==(oq||'')&&p.place===oq)p.place=nq});
+  if(n)toast('연결된 '+n+'곳(가볼곳·일정·지도 핀)도 함께 바꿨습니다');return n}
+function lnInfo(t,x){if(!x||!x.id)return '';const pl=lnPlace(t,'plan',x);
+  if(!pl){const c=lnCore(x.title).replace(/\s/g,''),w=lnCore(x.title).split(/\s+/)[0],sim=c.length<2?[]:lst(t,'places').filter(p=>{const n=(p.name||'').replace(/\s/g,'');return n&&(n.indexOf(c)>=0||c.indexOf(n)>=0||(w.length>=2&&(p.name||'').indexOf(w)===0))}).slice(0,4);
+    return '<div class="notebox" style="font-size:12.5px;margin-bottom:8px">🔗 가볼곳과 연결되어 있지 않습니다. '+sim.map(p=>'<button type="button" class="btn ghost sm" data-act="lnLink" data-id="'+x.id+'" data-v="'+p.id+'">「'+esc(p.name)+'」과 연결</button>').join(' ')+' <button type="button" class="btn ghost sm" data-act="lnMake" data-id="'+x.id+'">가볼곳에 새로 등록해 연결</button><div class="note">연결하면 식당 이름·검색어·링크·위치를 어디서 고쳐도 함께 바뀝니다.</div></div>'}
+  const info=[['가격',pl.fee],['영업',pl.hours],['소요',pl.dur],['아이',pl.kids],['꿀팁',pl.tip]].filter(a=>a[1]);
+  return '<div class="notebox ok" style="font-size:12.5px;margin-bottom:8px">🔗 가볼곳 <b>「'+esc(pl.name)+'」</b>과 연결됨 <button type="button" class="btn ghost sm" data-act="edit" data-k="places" data-id="'+pl.id+'">가볼곳 정보 수정</button>'+(info.length?'<div style="margin-top:4px">'+info.map(a=>'<b>'+a[0]+'</b> '+esc(a[1])).join(' · ')+'</div>':'')+'<div class="note">이름·지도 검색어·링크·위치는 가볼곳·지도 핀과 함께 바뀝니다.</div></div>'}
 function placeForm(t,x){x=x||{};openForm({title:x.id?'장소 수정':'가볼 곳 추가',v:x,top:x.src?'<div class="notebox ok" style="font-size:12.5px">'+esc(x.src)+' — 내용을 확인한 뒤 저장하세요.</div>':'',
   fields:[{k:'name',label:'장소명',req:1},{k:'q',label:'지도 검색어(영문·현지어 권장)'},{k:'type',label:'유형',type:'select',opts:PLACE_TYPES,def:'명소'},{k:'area',label:'지역'},{k:'status',label:'상태',type:'select',opts:PLACE_ST,def:'후보'},{k:'pri',label:'우선순위',type:'select',opts:[['0','-'],['1','★'],['2','★★'],['3','★★★']],def:'0'},{k:'fee',label:'요금·가격',ph:'예: 2인 ¥5,000, 성인 1,500엔'},{k:'hours',label:'영업·운영시간·휴무'},{k:'dur',label:'예상 소요시간'},{k:'kids',label:'아이 정보'},{k:'tip',label:'꿀팁',ph:'예: 철판 변경 요청, 대기표 먼저 뽑기'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'홈페이지·링크',type:'url',ph:'공식 홈페이지나 예약 페이지'},{k:'memo',label:'메모',type:'textarea'}].concat(x.lat&&!x.id?[{k:'pin',label:'지도',type:'check',text:'지도 핀으로도 저장',def:true}]:[]),
-  onSave:r=>{const pin=r.pin;delete r.pin;const o=Object.assign({},x,r);delete o.src;const id=o.id||uid();o.id=id;saveItem(t,'places',o);if(pin&&x.lat){const pid=uid();put('trips/'+t.id+'/pins/'+pid,{id:pid,name:r.name,q:r.q||r.name,place:id,lat:x.lat,lng:x.lng,day:'',ord:99,ts:Date.now()})}},onDel:delBtn(t,'places',x)})}
+  onSave:r=>{const pin=r.pin;delete r.pin;const o=Object.assign({},x,r);delete o.src;const id=o.id||uid();o.id=id;saveItem(t,'places',o);if(x.id)lnSync(t,'places',x,o);if(pin&&x.lat){const pid=uid();put('trips/'+t.id+'/pins/'+pid,{id:pid,name:r.name,q:r.q||r.name,place:id,lat:x.lat,lng:x.lng,day:'',ord:99,ts:Date.now()})}},onDel:delBtn(t,'places',x)})}
 function resForm(t,x){x=x||{};openForm({title:x.id?'예약 수정':'예약 추가',v:x,
   fields:[{k:'type',label:'종류',type:'select',opts:RES_TYPES,def:'숙박'},{k:'title',label:'예약명',req:1},{k:'date',label:'일자(체크인·출발)',type:'date',def:t.start||''},{k:'time',label:'시간',type:'time'},{k:'end',label:'종료일(체크아웃·반납)',type:'date'},{k:'status',label:'예약 상태',type:'select',opts:RES_ST,def:'예약필요'},{k:'conf',label:'예약·확인번호'},{k:'cost',label:'금액',type:'number'},{k:'cur',label:'통화',type:'select',opts:curOpts(t),def:'KRW'},{k:'paid',label:'결제',type:'check',text:'결제 완료'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>!num(r.cost)?'':(r.cur&&r.cur!=='KRW')?'≈ '+won(toKrw(t,r.cost,r.cur))+' (현재 환율 기준)':(locOf(t,r.cost)?'≈ '+locOf(t,r.cost):''),
   onSave:r=>saveItem(t,'res',Object.assign({},x,r)),onDel:delBtn(t,'res',x)})}
-function planForm(t,x){x=x||{};openForm({title:x.id?'일정 수정':'일정 추가',v:Object.assign({date:ui.day||tripDefaultDate(t)},x),
+function planForm(t,x){x=x||{};openForm({title:x.id?'일정 수정':'일정 추가',v:Object.assign({date:ui.day||tripDefaultDate(t)},x),top:seOn(t)?'':lnInfo(t,x),
   fields:[{k:'title',label:'일정',req:1},{k:'date',label:'날짜',type:'date',req:1},{k:'time',label:'시간',type:'time'},{k:'place',label:'장소(지도 검색용)'},{k:'cost',label:'예상 비용(원)',type:'number'},{k:'cat',label:'비용 분류',type:'select',opts:CATS,def:'입장·체험'},{k:'dupOff',label:'예약과 중복',type:'check',text:'예약과 별개 비용으로 따로 계산 (체크 안 하면 같은 날·같은 분류 예약과 겹치는 비용은 한 번만 셈)'},{k:'chk',label:'체크할 내용',ph:'예: 정글버스 예약 확인, 물때 확인'},{k:'pick',label:'오늘의 PICK',type:'check',text:'이 날 꼭 할 것으로 표시 (가이드북에 사진과 함께 강조)'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>locOf(t,r.cost)?'≈ '+locOf(t,r.cost)+' (현지 통화 환산)':'',
-  onSave:r=>{ui.day=r.date;if(seOn(t))seSet(Object.assign({},x,r));else saveItem(t,'plan',Object.assign({},x,r))},onDel:seOn(t)?(x.id?()=>{delete ui.se.plan[x.id];seMark()}:null):delBtn(t,'plan',x),delLabel:'완전 삭제',delAsk:'이 일정을 완전히 삭제할까요? 되돌릴 수 없습니다.\n(가볼곳·일정 후보에 있는 같은 장소는 그대로 남습니다)',onOut:x.id&&!seOn(t)?()=>planOut(t,x.id):null,outLabel:'일정에서 빼기'})}
+  onSave:r=>{ui.day=r.date;if(seOn(t))seSet(Object.assign({},x,r));else{const o=Object.assign({},x,r);saveItem(t,'plan',o);if(x.id)lnSync(t,'plan',x,o)}},onDel:seOn(t)?(x.id?()=>{delete ui.se.plan[x.id];seMark()}:null):delBtn(t,'plan',x),delLabel:'완전 삭제',delAsk:'이 일정을 완전히 삭제할까요? 되돌릴 수 없습니다.\n(가볼곳·일정 후보에 있는 같은 장소는 그대로 남습니다)',onOut:x.id&&!seOn(t)?()=>planOut(t,x.id):null,outLabel:'일정에서 빼기'})}
 function planOut(t,id){const x=(t.plan||{})[id];if(!x)return;put('trips/'+t.id+'/planOut/'+id,Object.assign({},x,{outAt:Date.now()}),true);put('trips/'+t.id+'/plan/'+id,null);toast('일정에서 뺐습니다 · 아래 "빠진 일정"에서 다시 넣을 수 있습니다')}
 function expForm(t,x){
   x=x||{};const last=cfg.last||{};const local=t.cur&&t.cur!=='KRW';const ms=members(t);
@@ -391,7 +421,7 @@ function fxbForm(t,x){
     onInput:r=>{if(!num(r.amt)||!num(r.krw))return lr?'현재 환율 '+(lr*u).toFixed(2)+'원/'+u+t.cur:'';const rr=num(r.krw)/num(r.amt);return '적용 환율 '+(rr*u).toFixed(2)+'원'+(lr?' · 현재 대비 '+((rr/lr-1)*100).toFixed(2)+'%':'')},
     onSave:r=>saveItem(t,'fxb',Object.assign({},x,r,{cur:t.cur})),onDel:delBtn(t,'fxb',x)});
 }
-function pinForm(t,x){x=x||{};openForm({title:x.id?'핀 수정':'핀 저장',v:x,fields:[{k:'name',label:'이름',req:1},{k:'day',label:'방문일(동선)',type:'select',opts:dayOpts(t)},{k:'ord',label:'순서(숫자)',type:'number'},{k:'memo',label:'메모'}],note:x.lat?'좌표 '+(+x.lat).toFixed(5)+', '+(+x.lng).toFixed(5):'',onSave:r=>{if(r.ord==='')r.ord=lst(t,'pins').filter(p=>p.day===r.day).length+1;saveItem(t,'pins',Object.assign({},x,r))},onDel:delBtn(t,'pins',x)})}
+function pinForm(t,x){x=x||{};openForm({title:x.id?'핀 수정':'핀 저장',v:x,fields:[{k:'name',label:'이름',req:1},{k:'day',label:'방문일(동선)',type:'select',opts:dayOpts(t)},{k:'ord',label:'순서(숫자)',type:'number'},{k:'memo',label:'메모'}],note:x.lat?'좌표 '+(+x.lat).toFixed(5)+', '+(+x.lng).toFixed(5):'',onSave:r=>{if(r.ord==='')r.ord=lst(t,'pins').filter(p=>p.day===r.day).length+1;const o=Object.assign({},x,r);saveItem(t,'pins',o);if(x.id)lnSync(t,'pins',x,o)},onDel:delBtn(t,'pins',x)})}
 function eventForm(x){x=x||{};openForm({title:x.id?'일정 수정':'우리 일정 추가',v:Object.assign({date:ui.calPick||today(),kind:'우리 일정'},x),fields:[{k:'title',label:'제목',req:1},{k:'date',label:'시작일',type:'date',req:1},{k:'end',label:'종료일',type:'date'},{k:'kind',label:'구분',type:'select',opts:['우리 일정','휴가·연차','기념일','마감·체크','기타']},{k:'memo',label:'메모'}],validate:r=>r.end&&r.end<r.date?'종료일이 시작일보다 빠릅니다':'',onSave:r=>{const id=x.id||uid();put('events/'+id,Object.assign({},x,r,{id}))},onDel:x.id?()=>put('events/'+x.id,null):null})}
 const FORMS={todos:todoForm,places:placeForm,res:resForm,plan:planForm,exp:expForm,deps:depForm,fxb:fxbForm,pins:pinForm,phrases:phraseForm,notes:noteForm,shop:shopForm};
 function tripForm(t){
@@ -669,7 +699,7 @@ async function mountKakao(t){const el=$('#kmap');if(!el)return;let k;try{k=await
     div.onclick=ev=>{ev.stopPropagation();if(sel==='all'){ui.mapDay=s.items[0].d||'none';render();return}
       const tip=$('#ktip');if(tip)tip.innerHTML=s.items.map(o=>'<b style="color:'+o.col+'">'+o.n+'</b> '+esc(o.p.name)).join(' · ')};
     new k.maps.CustomOverlay({map,position:LL(s.p),content:div,yAnchor:.5,xAnchor:.5,zIndex:3})});
-  k.maps.event.addListener(map,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/addr',null,true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})
+  k.maps.event.addListener(map,'click',e=>{if(!ui.locFor)return;const f=ui.locFor,ll=e.latLng;ui.locFor=null;{const old=(t[f.k]||{})[f.id];if(old)lnSync(t,f.k,old,Object.assign({},old,{lat:+ll.getLat().toFixed(6),lng:+ll.getLng().toFixed(6),addr:''}))}put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lat',+ll.getLat().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/lng',+ll.getLng().toFixed(6),true);put('trips/'+t.id+'/'+f.k+'/'+f.id+'/addr',null,true);toast('"'+f.name+'" 위치를 지정했습니다');if(f.back){ui.sub.plan='sch';ui.day=f.back}render()})
   // 동선선: 우선 옅은 점선(직선)으로 그리고, 도로 경로를 받으면 도로를 따라 다시 그림
   const LG=leg?{[leg[0].day||'']:leg}:groups,st=$('#kroad'),days=Object.keys(LG).filter(d=>d&&LG[d].length>1);let ok=0,fail=0,km=0,mins=0;
   const draw=()=>{if(st)st.textContent=days.length?(fail&&!ok?'도로 경로를 받지 못해 직선으로 표시 중':(leg?'구간 '+nOf[leg[0].id]+'→'+nOf[leg[1].id]:'도로 경로 '+ok+'/'+days.length+'일')+(fail?' (일부 직선)':'')+(ok&&sel!=='all'?' · 약 '+km+'km, '+Math.floor(mins/60)+'시간 '+mins%60+'분':'')):''};draw();
@@ -1178,7 +1208,7 @@ function boardPlanItems(bd){const out=[];bd.dates.forEach(d=>SLOTS.forEach(s=>{l
 
 /* ---- 동선 검토 ---- */
 const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),x=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-function coordOf(t,x){if(num(x.lat)&&num(x.lng))return{lat:+x.lat,lng:+x.lng};const nm=(x.title||'').trim(),q=(x.place||'').trim(),m=p=>p&&hasLL(p)&&((p.name||'').trim()===nm||(q&&(p.q||'').trim()===q));const pn=lst(t,'pins').find(m)||lst(t,'places').find(m);return pn?{lat:+pn.lat,lng:+pn.lng}:null}
+function coordOf(t,x){if(num(x.lat)&&num(x.lng))return{lat:+x.lat,lng:+x.lng};{const pl=lnPlace(t,'plan',x);if(pl&&hasLL(pl))return{lat:+pl.lat,lng:+pl.lng}}const nm=(x.title||'').trim(),q=(x.place||'').trim(),m=p=>p&&hasLL(p)&&((p.name||'').trim()===nm||(q&&(p.q||'').trim()===q));const pn=lst(t,'pins').find(m)||lst(t,'places').find(m);return pn?{lat:+pn.lat,lng:+pn.lng}:null}
 function legMin(t,km){if(km<1)return{m:Math.round(km*15)+3,how:'도보'};const dom=(t.scope||'국내')==='국내';const sp=dom?45:28;return{m:Math.round(km*1.35/sp*60)+10,how:dom?'차':'대중교통'}}
 const toM=s=>s?+s.slice(0,2)*60+ +s.slice(3,5):null,toT=m=>pad(Math.floor(m/60)%24)+':'+pad(Math.round(m%60));
 function routeDay(t,d){
@@ -1630,7 +1660,7 @@ const A={
   seTy(d){ui.seTy=d.v;render()},
   tgl(d){const t=T(),x=t[d.k][d.id];if(x)put('trips/'+t.id+'/'+d.k+'/'+d.id,Object.assign({},x,{[d.f]:!x[d.f]}))},
   tglT(d){const t=S.trips[d.t],x=t&&t[d.k][d.id];if(x)put('trips/'+t.id+'/'+d.k+'/'+d.id,Object.assign({},x,{[d.f]:!x[d.f]}))},
-  toPlan(d){const t=T(),x=t.places[d.id];if(x)planForm(t,{title:x.name,place:x.q||((x.area?x.area+' ':'')+x.name),memo:[x.fee&&'요금: '+x.fee,x.hours&&'운영: '+x.hours].filter(Boolean).join(' / '),url:x.url||'',date:ui.day||tripDefaultDate(t),cat:x.type==='식당·카페'?'식비':'입장·체험'})},
+  toPlan(d){const t=T(),x=t.places[d.id];if(x)planForm(t,{from:'place:'+x.id,title:x.name,place:x.q||((x.area?x.area+' ':'')+x.name),memo:[x.fee&&'요금: '+x.fee,x.hours&&'운영: '+x.hours].filter(Boolean).join(' / '),url:x.url||'',date:ui.day||tripDefaultDate(t),cat:x.type==='식당·카페'?'식비':'입장·체험'})},
   toPin(d){const t=T(),x=t.places[d.id];if(!x)return;if(lst(t,'pins').some(p=>p.place===x.id)){ui.menu='plan';ui.sub.plan='map';render();return}
     const id=uid(),o={id,name:x.name,q:x.q||x.name,place:x.id,day:'',ord:99,ts:Date.now()};
     if(x.lat){o.lat=x.lat;o.lng=x.lng;put('trips/'+t.id+'/pins/'+id,o);toast('핀을 저장했습니다');return}
@@ -1681,10 +1711,12 @@ const A={
     const i=$('#lfq');i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();A.lfGo()}});A.lfGo()},
   async lfGo(){const q=($('#lfq')||{}).value||'';if(!q.trim())return;const box=$('#lfr');box.innerHTML='<div class="note">검색 중…</div>';let rs=[];try{rs=await placeLookup(q.trim())}catch(e){}ui.lfRes=rs;if(!$('#lfr'))return;
     box.innerHTML=rs.length?rs.map((r,i)=>'<div class="msc" data-act="lfSet" data-v="'+i+'"><b>'+esc(r.name)+'</b><div class="note">'+esc(r.addr||r.full||r.area||'')+'</div></div>').join(''):'<div class="empty">결과가 없습니다. 이름을 줄이거나 주소로 검색해 보세요.</div>'},
-  lfSet(d){const t=T(),r=(ui.lfRes||[])[+d.v],id=ui.lfId;if(!r||!t.pins[id])return;const b='trips/'+t.id+'/pins/'+id+'/';put(b+'lat',+(+r.lat).toFixed(6),true);put(b+'lng',+(+r.lng).toFixed(6),true);put(b+'addr',r.addr||r.full||r.area||'');closeModal();toast('위치를 "'+r.name+'"(으)로 바꿨습니다');render()},
+  lfSet(d){const t=T(),r=(ui.lfRes||[])[+d.v],id=ui.lfId;if(!r||!t.pins[id])return;{const old=t.pins[id];lnSync(t,'pins',old,Object.assign({},old,{lat:+(+r.lat).toFixed(6),lng:+(+r.lng).toFixed(6),addr:r.addr||r.full||r.area||''}))}const b='trips/'+t.id+'/pins/'+id+'/';put(b+'lat',+(+r.lat).toFixed(6),true);put(b+'lng',+(+r.lng).toFixed(6),true);put(b+'addr',r.addr||r.full||r.area||'');closeModal();toast('위치를 "'+r.name+'"(으)로 바꿨습니다');render()},
   lfMap(){const t=T(),p=(t.pins||{})[ui.lfId];closeModal();if(p)A.locPick({k:'pins',id:p.id,d:p.day||''})},
   planIn(d){const t=T(),x=(t.planOut||{})[d.id];if(!x)return;const o=Object.assign({},x);delete o.outAt;put('trips/'+t.id+'/plan/'+d.id,o,true);put('trips/'+t.id+'/planOut/'+d.id,null);toast('일정에 다시 넣었습니다')},
   planGone(d){const t=T();if(!confirm('빠진 일정에서 완전히 삭제할까요? 되돌릴 수 없습니다.'))return;put('trips/'+t.id+'/planOut/'+d.id,null)},
+  lnLink(d){const t=T();if(!(t.plan||{})[d.id]||!(t.places||{})[d.v])return;put('trips/'+t.id+'/plan/'+d.id+'/from','place:'+d.v);closeModal();toast('가볼곳과 연결했습니다');planForm(T(),T().plan[d.id])},
+  lnMake(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const id=uid(),nm=lnCore(x.title);const c=coordOf(t,x);put('trips/'+t.id+'/places/'+id,Object.assign({id,name:nm,q:x.place||nm,type:x.cat==='식비'?'식당·카페':'명소',status:'확정',url:x.url||'',ts:Date.now()},c?{lat:c.lat,lng:c.lng}:{}),true);put('trips/'+t.id+'/plan/'+x.id+'/from','place:'+id);closeModal();toast('가볼곳에 "'+nm+'"을(를) 등록하고 연결했습니다');planForm(T(),T().plan[x.id])},
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
