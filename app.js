@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.0', APP_BUILD='2026-12-10';
+const APP_VER='0.9.1', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -339,14 +339,14 @@ function openForm(o){
     else inp='<input name="'+fd.k+'" type="'+(fd.type||'text')+'"'+(fd.type==='number'?' inputmode="decimal" step="any"':'')+' value="'+esc(val)+'" placeholder="'+esc(fd.ph||'')+'" autocomplete="off">';
     return '<div class="fld"><label>'+esc(fd.label)+'</label>'+inp+'</div>';
   }).join('');
-  $('#modal').innerHTML='<div class="bg" id="mbg"><form class="sheet" id="frm"><div class="sh-h"><b>'+esc(o.title)+'</b><button type="button" class="x" id="mx">✕</button></div><div class="sh-b">'+(o.top||'')+body+(o.note?'<div class="note">'+o.note+'</div>':'')+'</div><div class="hint" id="hint"></div><div class="sh-f">'+(o.onDel?'<button type="button" class="btn danger" id="mdel" style="flex:.5">삭제</button>':'')+'<button type="submit" class="btn">저장</button></div></form></div>';
+  $('#modal').innerHTML='<div class="bg" id="mbg"><form class="sheet" id="frm"><div class="sh-h"><b>'+esc(o.title)+'</b><button type="button" class="x" id="mx">✕</button></div><div class="sh-b">'+(o.top||'')+body+(o.note?'<div class="note">'+o.note+'</div>':'')+'</div><div class="hint" id="hint"></div><div class="sh-f">'+(o.onDel?'<button type="button" class="btn danger" id="mdel" style="flex:.5">'+(o.delLabel||'삭제')+'</button>':'')+(o.onOut?'<button type="button" class="btn ghost" id="mout" style="flex:.7">'+esc(o.outLabel||'빼기')+'</button>':'')+'<button type="submit" class="btn">저장</button></div></form></div>';
   const frm=$('#frm');
   const read=()=>{const r={};fields.forEach(fd=>{const el=frm.elements[fd.k];if(!el)return;r[fd.k]=fd.type==='check'?el.checked:el.value.trim()});return r};
   const upd=()=>{if(o.onInput)$('#hint').textContent=o.onInput(read())||''};
   frm.addEventListener('input',upd);frm.addEventListener('change',upd);upd();
   $('#mx').onclick=closeModal;
   $('#mbg').addEventListener('mousedown',e=>{if(e.target.id==='mbg')closeModal()});
-  if(o.onDel)$('#mdel').onclick=()=>{if(confirm('삭제할까요?')){closeModal();o.onDel()}};
+  if(o.onDel)$('#mdel').onclick=()=>{if(confirm(o.delAsk||'삭제할까요?')){closeModal();o.onDel()}};if(o.onOut)$('#mout').onclick=()=>{closeModal();o.onOut()};
   frm.addEventListener('submit',e=>{e.preventDefault();const r=read();for(const fd of fields){if(fd.req&&!r[fd.k]){toast(fd.label+' 입력이 필요합니다');return}}if(o.validate){const m=o.validate(r);if(m){toast(m);return}}closeModal();o.onSave(r)});
 }
 function openSheet(title,html,wide){
@@ -371,7 +371,8 @@ function resForm(t,x){x=x||{};openForm({title:x.id?'예약 수정':'예약 추�
 function planForm(t,x){x=x||{};openForm({title:x.id?'일정 수정':'일정 추가',v:Object.assign({date:ui.day||tripDefaultDate(t)},x),
   fields:[{k:'title',label:'일정',req:1},{k:'date',label:'날짜',type:'date',req:1},{k:'time',label:'시간',type:'time'},{k:'place',label:'장소(지도 검색용)'},{k:'cost',label:'예상 비용(원)',type:'number'},{k:'cat',label:'비용 분류',type:'select',opts:CATS,def:'입장·체험'},{k:'dupOff',label:'예약과 중복',type:'check',text:'예약과 별개 비용으로 따로 계산 (체크 안 하면 같은 날·같은 분류 예약과 겹치는 비용은 한 번만 셈)'},{k:'chk',label:'체크할 내용',ph:'예: 정글버스 예약 확인, 물때 확인'},{k:'pick',label:'오늘의 PICK',type:'check',text:'이 날 꼭 할 것으로 표시 (가이드북에 사진과 함께 강조)'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>locOf(t,r.cost)?'≈ '+locOf(t,r.cost)+' (현지 통화 환산)':'',
-  onSave:r=>{ui.day=r.date;saveItem(t,'plan',Object.assign({},x,r))},onDel:delBtn(t,'plan',x)})}
+  onSave:r=>{ui.day=r.date;saveItem(t,'plan',Object.assign({},x,r))},onDel:delBtn(t,'plan',x),delLabel:'완전 삭제',delAsk:'이 일정을 완전히 삭제할까요? 되돌릴 수 없습니다.\n(가볼곳·일정 후보에 있는 같은 장소는 그대로 남습니다)',onOut:x.id?()=>planOut(t,x.id):null,outLabel:'일정에서 빼기'})}
+function planOut(t,id){const x=(t.plan||{})[id];if(!x)return;put('trips/'+t.id+'/planOut/'+id,Object.assign({},x,{outAt:Date.now()}),true);put('trips/'+t.id+'/plan/'+id,null);toast('일정에서 뺐습니다 · 아래 "빠진 일정"에서 다시 넣을 수 있습니다')}
 function expForm(t,x){
   x=x||{};const last=cfg.last||{};const local=t.cur&&t.cur!=='KRW';const ms=members(t);
   const base=Object.assign({date:tripDefaultDate(t),cat:last.cat||'식비',cur:local?t.cur:'KRW',payer:last.payer||ms[0]||'',method:last.method||(local?'트래블카드':'카드'),rate:tripRate(t)?(Math.round(tripRate(t)*1e4)/1e4):''},x);
@@ -526,6 +527,8 @@ function viewSch(t){
   h+='<div class="card"><h3>'+md(d)+(HOL[d]?' <span class="chip bad">'+HOL[d]+'</span>':'')+' <span class="note">예상 비용 '+won(est)+(st?' · 🛏 '+esc(st.title):'')+'</span><button class="btn ghost sm" style="margin-left:auto" data-act="addPlan">＋ 이 날 일정</button></h3>'+(rows.length?tbl(['시간','일정·장소','예약',['예상 비용','n'],'체크','완료'],rows,'dt'):'<div class="note">일정이 없습니다. 가볼곳에서 "일정에 추가"를 눌러도 됩니다.</div>')+'</div>';
   h+=routeCard(t,d);
   const cd=lst(t,'cands').filter(c=>!c.used).sort((a,b)=>(b.date===d?1:0)-(a.date===d?1:0)||(!a.date?0:1)-(!b.date?0:1)||(b.fit?1:0)-(a.fit?1:0)).slice(0,6);
+  const outs=lst(t,'planOut').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+  if(outs.length)h+='<div class="card"><h3>🗂 빠진 일정 <span class="note">'+outs.length+'개 · 일정·예산·지도에서 빠져 있음</span></h3>'+outs.map(x=>'<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><span class="note" style="flex:none">'+md(x.date||'')+' '+(x.time||'')+'</span><span style="flex:1;min-width:0">'+esc(x.title)+(num(x.cost)?' <span class="note">'+won(num(x.cost))+'</span>':'')+'</span><button class="btn ghost sm" data-act="planIn" data-id="'+x.id+'">다시 넣기</button><button class="btn ghost sm" data-act="planGone" data-id="'+x.id+'">삭제</button></div>').join('')+'</div>';
   if(cd.length)h+='<div class="card"><h3>💡 이 날 넣을 만한 후보 <button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="alt">후보 전체·일정안 비교</button></h3>'+cd.map(c=>candRow(t,c,d)).join('')+'</div>';
   return h;
 }
@@ -1626,6 +1629,8 @@ const A={
     box.innerHTML=rs.length?rs.map((r,i)=>'<div class="msc" data-act="lfSet" data-v="'+i+'"><b>'+esc(r.name)+'</b><div class="note">'+esc(r.addr||r.full||r.area||'')+'</div></div>').join(''):'<div class="empty">결과가 없습니다. 이름을 줄이거나 주소로 검색해 보세요.</div>'},
   lfSet(d){const t=T(),r=(ui.lfRes||[])[+d.v],id=ui.lfId;if(!r||!t.pins[id])return;const b='trips/'+t.id+'/pins/'+id+'/';put(b+'lat',+(+r.lat).toFixed(6),true);put(b+'lng',+(+r.lng).toFixed(6),true);put(b+'addr',r.addr||r.full||r.area||'');closeModal();toast('위치를 "'+r.name+'"(으)로 바꿨습니다');render()},
   lfMap(){const t=T(),p=(t.pins||{})[ui.lfId];closeModal();if(p)A.locPick({k:'pins',id:p.id,d:p.day||''})},
+  planIn(d){const t=T(),x=(t.planOut||{})[d.id];if(!x)return;const o=Object.assign({},x);delete o.outAt;put('trips/'+t.id+'/plan/'+d.id,o,true);put('trips/'+t.id+'/planOut/'+d.id,null);toast('일정에 다시 넣었습니다')},
+  planGone(d){const t=T();if(!confirm('빠진 일정에서 완전히 삭제할까요? 되돌릴 수 없습니다.'))return;put('trips/'+t.id+'/planOut/'+d.id,null)},
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
