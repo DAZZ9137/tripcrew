@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.11.5', APP_BUILD='2026-12-10';
+const APP_VER='0.11.6', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -688,7 +688,7 @@ function viewSch(t){
   const T0=t;t=seView(t);const days=tripDays(t),td=today();
   if(!ui.day||ui.day<t.start||ui.day>t.end)ui.day=(td>=t.start&&td<=t.end)?td:t.start;
   const t0=T0;const ed=seOn(t0);
-  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">✏️ 일정표 편집</button><button class="btn ghost" data-act="aiEdit">🤖 AI로 일정 고치기</button>');
+  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">✏️ 일정표 편집</button><button class="btn ghost" data-act="aiEdit">🤖 AI로 일정 고치기</button><button class="btn ghost" data-act="migView">🧩 장소 카드로 합치기 미리보기</button>');
   if(!ed&&t0.planDraft&&t0.planDraft.plan)h+='<div class="bsel" style="margin-bottom:10px">💾 임시저장된 편집본이 있습니다 ('+new Date(t0.planDraft.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+') <button class="btn sm" data-act="seOpen">이어서 편집</button></div>';
   h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3>'+'<div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
   if(ed)return h+seEditor(t0);
@@ -771,6 +771,34 @@ function viewMapSave(t){const its=msItems(t),sv=t.mapSave||{},dom=isDom(t),apps=
     '<details class="note" style="margin-bottom:8px"'+(Object.keys(sv).length?'':' open')+'><summary style="cursor:pointer">하나씩 직접 저장하는 방법</summary><ol style="margin:4px 0;padding-left:18px"><li>'+an[app]+' 지도 앱에서 이 여행용 폴더(예: "'+esc(t.name)+'")를 하나 만들어 두세요.</li><li>장소 옆 버튼을 누르면 그 지도 앱에서 장소가 검색된 화면이 열립니다. 맞는 장소를 눌러 ☆저장 → 만든 폴더를 고르세요.</li><li>이 화면으로 돌아오면 방금 연 장소가 자동으로 "저장함"으로 바뀝니다. 잘못 체크됐으면 눌러서 해제하세요.</li></ol>지도 앱의 즐겨찾기 폴더는 바깥에서 한 번에 넣는 공식 기능이 없어, 한 곳씩 여는 방식입니다.</details>'+
     (its.length?its.map((x,i)=>{const s=sv[x.k]||{},L=msLinks(t,x);return '<div class="msr'+(s[app]?' ok':'')+(ui.msLast===x.k?' last':'')+'"><button class="msck" data-act="msTgl" data-v="'+x.k+'" title="저장 여부">'+(s[app]?'✓':'')+'</button><div class="grow"><b>'+esc(x.name)+'</b><small>'+[x.date?md(x.date)+(x.time?' '+x.time:''):'',x.src,x.also.length?'일정: '+x.also.join(', '):''].filter(Boolean).map(esc).join(' · ')+'</small></div><span class="msb">'+L.map(l=>'<a class="btn ghost sm'+(l[0]===app?'':' dim')+'" href="'+esc(l[2])+'" target="tcmap_'+l[0]+'" data-ms="'+x.k+'" data-app="'+l[0]+'">'+l[1]+'</a>').join('')+'</span></div>'}).join(''):'<div class="empty">일정이나 가볼곳에 장소를 넣으면 여기에 나옵니다.</div>')+'</div>';
   return h}
+/* ---- 구조 단순화(장소 카드) — 1단계: 백업 + 합치기 미리보기(데이터 변경 없음) ---- */
+function migPlan(t){const cards=[],byId={},byNk={},act=[],dup=[],pinAuto=[];
+  const card=(pl,name,isNew)=>{const k=pl?pl.id:'n:'+_nk(name);if(byId[k])return byId[k];const c={k,id:pl?pl.id:null,name:pl?pl.name:name,isNew:!pl,plans:[],res:[],pins:[],cost:0};byId[k]=c;byNk[_nk(c.name)]=c;if(pl&&pl.q)byNk[_nk(pl.q)]=c;cards.push(c);return c};
+  lst(t,'places').forEach(x=>card(x));
+  const find=(txt,q)=>{const m=lnMatch(t,txt,q);if(m)return card(m);const a=_nk(msName(q||'')),b=_nk(msName(txt));return byNk[a]||byNk[b]||null};
+  lst(t,'plan').forEach(p=>{const pl=(p.from||'').startsWith('place:')&&(t.places||{})[p.from.slice(6)];let c=pl?card(pl):find(p.title,p.place);
+    if(!c){const nm=msName(p.place)||(MS_SKIP.test(msName(p.title))?'':msName(p.title));if(!nm||nm.length<2){act.push(p);return}c=card(null,nm,true)}c.plans.push(p)});
+  lst(t,'res').filter(r=>r.status!=='취소').forEach(r=>{let c=find(r.title,r.place);if(!c)c=card(null,msName(r.title)||r.title,true);c.res.push(r)});
+  cards.forEach(c=>{c.res.forEach(r=>{c.plans.filter(p=>p.date===r.date&&(!num(p.cost)||dupRes(t,p))&&/숙박|숙소|입실|체크인/.test(p.title+(p.cat||''))).forEach(p=>{if(dup.indexOf(p)<0)dup.push(p)})});
+    c.cost=c.res.reduce((a,r)=>a+toKrw(t,r.cost,r.cur,r.rate),0)+c.plans.filter(p=>dup.indexOf(p)<0).reduce((a,p)=>a+(dupRes(t,p)?0:num(p.cost)),0)});
+  lst(t,'pins').forEach(n=>{const sameP=lst(t,'plan').find(p=>(p.date||'')===(n.day||'')&&(p.title===n.name||(n.q&&p.place===n.q)));if(sameP){pinAuto.push(n);return}
+    let c=(n.place&&byId[n.place])||find(n.name,n.q);if(!c){const nm=msName(n.q||n.name);if(!nm||nm.length<2||MS_SKIP.test(nm)){pinAuto.push(n);return}c=card(null,nm,true)}c.pins.push(n)});
+  const nowCost=sum(lst(t,'res').filter(r=>r.status!=='취소').map(r=>toKrw(t,r.cost,r.cur,r.rate)))+sum(lst(t,'plan').map(p=>dupRes(t,p)?0:num(p.cost)));
+  return{cards:cards.filter(c=>c.plans.length||c.res.length||c.pins.length||!c.isNew),act,dup,pinAuto,nowCost,newCost:sum(cards.map(c=>c.cost))+sum(act.map(p=>num(p.cost)))}}
+function migSheet(t){const m=migPlan(t),used=m.cards.filter(c=>c.plans.length||c.res.length),idle=m.cards.filter(c=>!c.plans.length&&!c.res.length),nw=m.cards.filter(c=>c.isNew);
+  const row=c=>'<div class="mgr"><b>'+esc(c.name)+'</b>'+(c.isNew?' <span class="chip warn">새 카드</span>':'')+'<small>'+[c.plans.length&&'일정 '+c.plans.length+'('+[...new Set(c.plans.map(p=>md(p.date||'')))].join(', ')+')',c.res.length&&'예약 '+c.res.length+'('+c.res.map(r=>r.status||'').join(',')+')',c.pins.length&&'핀 '+c.pins.length,c.cost&&won(c.cost)].filter(Boolean).join(' · ')+'</small></div>';
+  openSheet('🧩 장소 카드로 합치기 — 미리보기','<div class="notebox ok" style="font-size:12.5px">아직 아무것도 바뀌지 않았습니다. 아래처럼 합쳐질 예정입니다.</div>'+
+    '<div class="hmon" style="margin:8px 0"><div><span class="note">장소 카드</span><b>'+m.cards.length+'장</b><span class="note">새로 생김 '+nw.length+'</span></div><div><span class="note">사라지는 중복</span><b>'+(m.dup.length+m.pinAuto.length)+'개</b><span class="note">일정 '+m.dup.length+' · 핀 '+m.pinAuto.length+'</span></div><div><span class="note">예산 합계</span><b>'+won(m.newCost)+'</b><span class="note">지금 '+won(m.nowCost)+'</span></div></div>'+
+    '<h4 style="margin:10px 0 4px">📅 일정·예약이 있는 카드 '+used.length+'</h4>'+used.map(row).join('')+
+    (m.dup.length?'<h4 style="margin:10px 0 4px">🗑 예약과 겹쳐 없어질 일정 '+m.dup.length+'</h4>'+m.dup.map(p=>'<div class="mgr"><small>'+md(p.date||'')+' '+(p.time||'')+' '+esc(p.title)+'</small></div>').join(''):'')+
+    (m.act.length?'<h4 style="margin:10px 0 4px">🕒 장소 없는 활동 '+m.act.length+' <span class="note">(카드 없이 일정에만 남음)</span></h4><div class="note">'+m.act.map(p=>esc(p.title)).join(' · ')+'</div>':'')+
+    '<h4 style="margin:10px 0 4px">📍 지도 핀 <span class="note">따로 저장하지 않고 일정·카드 위치로 자동 표시</span></h4><div class="note">일정과 같은 핀 '+m.pinAuto.length+'개는 자동 표시로 바뀌고, 나머지 '+sum(m.cards.map(c=>c.pins.length))+'개는 카드 위치로 들어갑니다.</div>'+
+    (idle.length?'<h4 style="margin:10px 0 4px">💡 아직 일정에 없는 가볼곳 카드 '+idle.length+'</h4><div class="note">'+idle.map(c=>esc(c.name)).join(' · ')+'</div>':'')+
+    '<div class="btns" style="margin-top:12px"><button class="btn ghost" data-act="migBackup">💾 지금 전체 백업</button></div><div class="note">실제 합치기(2단계)는 이 미리보기를 확인하신 뒤 진행합니다.</div>',true)}
+async function migBackup(){const at=new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='tripcrew-backup-'+at+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  let cloud=false;if(db&&cfg.room){try{await db.ref('rooms/'+cfg.room+'_bak/'+at).set(JSON.parse(JSON.stringify({at:Date.now(),ver:APP_VER,trips:S.trips||{},prefs:S.prefs||{},trash:S.trash||{}})));cloud=true}catch(e){}}
+  toast('백업했습니다 · 파일 다운로드'+(cloud?' + 클라우드 스냅샷('+at+')':''))}
 function viewMap(t){
   const all=pinsSorted(t),days=tripDays(t),sel=ui.mapDay;
   const shown=all.filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),located=shown.filter(p=>hasLL(p)&&!geoOut(t,p)),pending=all.filter(p=>!hasLL(p)||geoOut(t,p));
@@ -1756,6 +1784,7 @@ const A={
   goMyCmp(){ui.menu='review';ui.sub.review='mycmp';render();window.scrollTo(0,0)},
   pkCopy(){const t=T();copyText(pkText(t));toast('피클 AI용 목록을 복사했습니다 · 피클 AI 대화창에 붙여넣으세요')},pkView(){ui.pkView=!ui.pkView;render()},
   async lnAlignAll(){const t=T();toast('가볼곳 정보로 맞추는 중…');const r=await lnAlign(t);toast(r.fixed?'지도 핀·일정 '+r.fixed+'곳을 가볼곳 정보로 맞췄습니다'+(r.geo?' (위치 새로 찾음 '+r.geo+'곳)':''):'바꿀 곳이 없습니다');render()},
+  migView(){migSheet(T())},migBackup(){migBackup()},
   msApp(d){ui.msApp=d.v;render()},
   msTgl(d){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),cur=((t.mapSave||{})[d.v]||{})[app];put('trips/'+t.id+'/mapSave/'+d.v+'/'+app,cur?null:1)},
   msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'tcmap_'+l[0])},
