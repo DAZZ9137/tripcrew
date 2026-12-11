@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.9.7', APP_BUILD='2026-12-10';
+const APP_VER='0.9.8', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -545,6 +545,24 @@ function viewTripOv(t){
 }
 
 /* ---- 여행: 일정 ---- */
+/* ---- AI로 일정 고치기: 현재 일정을 담은 프롬프트 내보내기(요청은 글 또는 음성) → 받은 JSON을 편집본으로 불러와 검토 후 적용 ---- */
+function aiEditPrompt(t,req,mode){const days=tripDays(t),pl=lst(t,'plan').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+  const sch=days.map((d,i)=>'D'+(i+1)+' '+d+' '+md(d).replace(/^[^(]*/,'')+'\n'+(pl.filter(p=>p.date===d).map(p=>'- [id:'+p.id+'] '+(p.time||'--:--')+' '+p.title+(p.place?' | 장소:'+p.place:'')+(num(p.cost)?' | 비용:'+num(p.cost)+'원('+(p.cat||'기타')+')':'')+(p.chk?' | 체크:'+p.chk:'')+(p.memo?' | 메모:'+String(p.memo).replace(/\n/g,' '):'')).join('\n')||'- (비어 있음)')).join('\n');
+  const un=pl.filter(p=>!p.date||days.indexOf(p.date)<0);
+  const rs=lst(t,'res').map(r=>'- '+(r.type||'')+' '+r.title+' '+(r.date||'')+(r.end?'~'+r.end:'')+(r.time?' '+r.time:'')+(r.status?' ('+r.status+')':'')).join('\n');
+  const used=new Set(pl.map(p=>lnCore(p.title))),pv=lst(t,'places').filter(x=>x.status!=='제외'&&!used.has((x.name||'').trim())).slice(0,60).map(x=>'- '+x.name+(x.type?' ('+x.type+(x.area?', '+x.area:'')+')':'')+(x.hours?' 운영:'+x.hours:'')).join('\n');
+  const head='여행: '+(t.name||'')+' / 목적지: '+(t.dest||'')+' / 기간: '+t.start+' ~ '+t.end+' ('+days.length+'일)\n\n[현재 일정]\n'+sch+(un.length?'\n(날짜 밖 일정)\n'+un.map(p=>'- [id:'+p.id+'] '+(p.date||'')+' '+(p.time||'')+' '+p.title).join('\n'):'')+
+    (rs?'\n\n[예약 — 날짜·시간을 기준으로 맞추고, 요청이 없으면 바꾸지 마세요]\n'+rs:'')+(pv?'\n\n[아직 일정에 안 넣은 가볼곳 — 필요하면 활용]\n'+pv:'');
+  const out='\n\n[출력 규칙]\n1. 바꾼 결과의 "전체 일정"을 아래 JSON 하나로만 출력하세요(코드블록 하나, 설명은 notes에).\n2. 그대로 두거나 고친 일정은 기존 id를 반드시 그대로 쓰고, 새 일정은 id를 ""로 두세요. 목록에서 뺀 일정은 삭제로 처리됩니다.\n3. 시간은 HH:MM, 날짜는 YYYY-MM-DD. 이동시간·영업시간·아이 동반을 고려하고, 확인 못 한 정보는 추측하지 말고 memo에 "확인 필요"로 적으세요.\n4. 여행 기간을 바꿔야 하면 start·end에 새 날짜를, 아니면 기존 날짜를 넣으세요.\n{"start":"'+t.start+'","end":"'+t.end+'","notes":"무엇을 왜 바꿨는지 3줄 이내","schedule":[{"id":"기존 id 또는 빈칸","date":"YYYY-MM-DD","time":"HH:MM","title":"일정 제목(예: 점심 — 식당명)","place":"지도 검색어","cost":0,"cat":"'+CATS.join('|')+' 중 하나","chk":"체크할 내용","memo":""}]}';
+  if(mode==='voice')return '아래는 우리 가족 여행의 현재 일정입니다. 제가 이어서 음성(또는 다음 메시지)으로 바꾸고 싶은 점을 말씀드릴게요.\n지금은 일정 내용을 확인했다는 짧은 답과 "어떻게 바꿔 드릴까요?"만 말해 주세요. 제 요청을 들은 뒤에 아래 출력 규칙대로 JSON을 만들어 주세요. 요청이 애매하면 먼저 짧게 되물어 주세요.\n\n'+head+out;
+  return '아래 가족 여행 일정을 제 요청대로 고쳐 주세요. 필요하면 웹 검색으로 영업시간·이동시간을 확인하세요.\n\n[변경 요청]\n'+req+'\n\n'+head+out}
+function aiEditParse(t,txt){txt=String(txt||'').replace(/```(json)?/gi,'');let o=null;try{o=JSON.parse(txt)}catch(e){try{o=JSON.parse(/\{[\s\S]*\}/.exec(txt)[0])}catch(e2){}}
+  if(!o||!Array.isArray(o.schedule))return null;const cur=t.plan||{},plan={},seen=new Set(),ch={keep:0,mod:[],add:[],del:[]},F=['date','time','title','place','cost','cat','chk','memo'];
+  o.schedule.forEach(x=>{if(!x||!String(x.title||'').trim())return;const id=x.id&&cur[x.id]&&!seen.has(x.id)?x.id:null,r={};F.forEach(k=>{if(x[k]!=null)r[k]=k==='cost'?num(x[k]):String(x[k]).trim()});if(r.cat&&CATS.indexOf(r.cat)<0)r.cat='기타';if(r.time&&!/^\d{1,2}:\d{2}$/.test(r.time))r.time='';
+    if(id){seen.add(id);const b=cur[id],n=Object.assign({},b,r);const diff=F.filter(k=>String(b[k]==null?'':b[k])!==String(n[k]==null?'':n[k]));plan[id]=n;if(diff.length)ch.mod.push({n,b,diff});else ch.keep++}
+    else{const nid=uid();plan[nid]=Object.assign({id:nid,ts:Date.now()+ch.add.length},r);ch.add.push(plan[nid])}});
+  Object.keys(cur).forEach(k=>{if(!seen.has(k))ch.del.push(cur[k])});const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+  return{plan,ch,start:okD(o.start)?o.start:t.start,end:okD(o.end)&&o.end>=(okD(o.start)?o.start:t.start)?o.end:t.end,notes:String(o.notes||'')}}
 /* ---- 일정 편집기: 초안(편집본)에서 고치고 '적용'해야 실제 일정이 바뀜. 이 기기에는 자동 보관, '임시저장'은 가족 공유 ---- */
 const seKey=id=>KP+'se_'+id,seOn=t=>!!(ui.se&&t&&ui.se.tid===t.id);
 const seClone=o=>JSON.parse(JSON.stringify(o||{}));
@@ -619,7 +637,7 @@ function viewSch(t){
   const T0=t;t=seView(t);const days=tripDays(t),td=today();
   if(!ui.day||ui.day<t.start||ui.day>t.end)ui.day=(td>=t.start&&td<=t.end)?td:t.start;
   const t0=T0;const ed=seOn(t0);
-  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">✏️ 일정표 편집</button>');
+  let h=ed?'':addBar('일정 추가','addPlan','<button class="btn ghost" data-act="addRes">＋ 예약 추가</button><button class="btn ghost" data-act="seOpen">✏️ 일정표 편집</button><button class="btn ghost" data-act="aiEdit">🤖 AI로 일정 고치기</button>');
   if(!ed&&t0.planDraft&&t0.planDraft.plan)h+='<div class="bsel" style="margin-bottom:10px">💾 임시저장된 편집본이 있습니다 ('+new Date(t0.planDraft.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+') <button class="btn sm" data-act="seOpen">이어서 편집</button></div>';
   h+='<div class="card"><h3>📅 전체 일정표 <span class="note">'+(ed?'편집본 미리보기 · 적용 전':'요일별 · 항목을 누르면 수정')+'</span></h3>'+'<div class="wk">'+days.map((d,i)=>{const its=dayItems(t,d);return '<div class="wd '+(d===ui.day?'on':'')+'"><h4 data-act="day" data-v="'+d+'" style="cursor:pointer"><span style="color:'+DAY_COLORS[i%8]+'">D'+(i+1)+' '+md(d)+'</span>'+(HOL[d]?'<span class="chip bad">'+HOL[d]+'</span>':'')+'</h4>'+its.map(x=>'<div class="wi '+(x.kind==='res'?'r':'')+'" data-act="edit" data-k="'+(x.kind==='res'?'res':'plan')+'" data-id="'+x.id+'">'+(x.time?'<b>'+x.time+'</b>':'')+esc(x.title)+'</div>').join('')+(stayOn(t,d)?'<div class="note">🛏 '+esc(stayOn(t,d).title)+'</div>':'')+'</div>'}).join('')+'</div></div>';
   if(ed)return h+seEditor(t0);
@@ -1762,6 +1780,18 @@ const A={
     ui.bulk.filter(b=>b.on).forEach(b=>{if(b.m){const cur=(t.places||{})[b.m];if(!cur)return;Object.keys(b.x).forEach(k=>{if(k==='name')return;if(cur[k]==null||cur[k]===''||(k==='lat'&&!hasLL(cur))){put('trips/'+t.id+'/places/'+b.m+'/'+k,b.x[k],true)}});upd++}
       else{const id=uid();put('trips/'+t.id+'/places/'+id,Object.assign({id,status:'후보',pri:'0',ts:Date.now()+add},b.x),true);add++}});
     ui.bulk=null;closeModal();toast('가볼곳 '+add+'곳 추가'+(upd?' · '+upd+'곳 보완':''));ui.menu='plan';ui.sub.plan='place';render()},
+  aiEdit(){const t=T();ui.aiEd=null;openSheet('🤖 AI로 일정 고치기','<div class="note" style="margin-bottom:8px">지금 일정 전체를 담은 프롬프트를 만들어 Claude에 보냅니다. 받은 JSON을 붙여넣으면 편집본으로 불러와서 확인한 뒤 적용합니다.</div><div class="fld"><label>바꾸고 싶은 내용은 어떻게 전할까요?</label><div class="chips"><button type="button" class="fc '+(ui.aiMode==='voice'?'':'on')+'" data-act="aiMode" data-v="text">⌨️ 글로 적어서 함께 보내기</button><button type="button" class="fc '+(ui.aiMode==='voice'?'on':'')+'" data-act="aiMode" data-v="voice">🎙 일정만 보내고 음성으로 말하기</button></div></div>'+
+    '<div id="aiReqBox" class="fld"'+(ui.aiMode==='voice'?' style="display:none"':'')+'><label>변경 요청</label><textarea id="aiReq" rows="4" placeholder="예: 둘째 날 오전에 실내 놀거리를 넣고 점심은 아이가 먹기 쉬운 곳으로 바꿔 줘. 마지막 날은 11시 전에 출발하게."></textarea></div>'+
+    '<div id="aiVoiceNote" class="note"'+(ui.aiMode==='voice'?'':' style="display:none"')+' >Claude 앱에 붙여넣고 보내면 "어떻게 바꿔 드릴까요?"라고 답합니다. 그때 음성 모드나 음성 입력으로 원하는 내용을 말하면 그 내용을 반영한 JSON을 만들어 줍니다.</div>'+
+    '<div class="btns" style="margin:6px 0"><button class="btn" data-act="aiEdCopy">프롬프트 복사</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a></div>'+
+    '<div class="fld" style="margin-top:10px"><label>받은 JSON 붙여넣기</label><textarea id="aiJson" rows="5" class="mono" placeholder=\'{"start":"...","end":"...","schedule":[...]}\'></textarea></div><div class="btns"><button class="btn" data-act="aiEdPreview">변경 내용 보기</button></div><div id="aiOut" style="margin-top:8px"></div>',true)},
+  aiMode(d){ui.aiMode=d.v;document.querySelectorAll('[data-act=aiMode]').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));const v=d.v==='voice';$('#aiReqBox').style.display=v?'none':'';$('#aiVoiceNote').style.display=v?'':'none'},
+  aiEdCopy(){const t=T(),v=ui.aiMode==='voice',r=(($('#aiReq')||{}).value||'').trim();if(!v&&!r)return toast('바꾸고 싶은 내용을 적거나 "음성으로 말하기"를 고르세요');copyText(aiEditPrompt(t,r,v?'voice':'text'))},
+  aiEdPreview(){const t=T(),r=aiEditParse(t,($('#aiJson')||{}).value),box=$('#aiOut');if(!r){box.innerHTML='<div class="empty">JSON을 읽지 못했습니다. "schedule" 목록이 들어 있는지 확인하세요.</div>';return}ui.aiEd=r;const c=r.ch,ln=x=>md(x.date||'')+' '+(x.time||'')+' '+esc(x.title);
+    box.innerHTML=(r.notes?'<div class="notebox ok" style="font-size:12.5px">💬 '+esc(r.notes)+'</div>':'')+'<div class="note" style="margin:6px 0">유지 '+c.keep+' · 변경 '+c.mod.length+' · 추가 '+c.add.length+' · 삭제 '+c.del.length+((r.start!==t.start||r.end!==t.end)?' · 기간 '+md(t.start)+'~'+md(t.end)+' → '+md(r.start)+'~'+md(r.end):'')+'</div>'+
+      c.mod.map(m=>'<div class="aich mod">✏️ '+ln(m.b)+'<br><b>→ '+ln(m.n)+'</b></div>').join('')+c.add.map(x=>'<div class="aich add">＋ '+ln(x)+'</div>').join('')+c.del.map(x=>'<div class="aich del">− '+ln(x)+'</div>').join('')+
+      '<div class="btns" style="margin-top:8px"><button class="btn" data-act="aiEdLoad">편집 화면에서 확인하기</button></div><div class="note">바로 바뀌지 않습니다. 편집 화면에서 확인한 뒤 ✅ 적용을 눌러야 반영되고, 삭제된 일정은 "빠진 일정"으로 보관됩니다.</div>'},
+  aiEdLoad(){const t=T(),r=ui.aiEd;if(!r)return;ui.se={tid:t.id,plan:r.plan,dirty:true,start:r.start,end:r.end,map:{}};seKeep();ui.aiEd=null;closeModal();ui.menu='plan';ui.sub.plan='sch';ui.seTab='put';ui.day=r.start;toast('AI 수정안을 편집본으로 불러왔습니다 · 확인 후 적용하세요');render()},
   seTab(d){ui.seTab=d.v;render()},
   sdShift(d){const t=T();if(seOn(t))seShift(t,+d.v)},
   sdStart(){const t=T(),v=($('#sdStart')||{}).value;if(!seOn(t)||!v)return;const [s]=seRange(t),n=Math.round((parseD(v)-parseD(s))/864e5);if(n)seShift(t,n)},

@@ -574,3 +574,5 @@ table.dt td:nth-child(3){min-width:84px}table.dt td:nth-child(3) .chip{white-spa
 @media(max-width:600px){.sit{flex-wrap:wrap;row-gap:4px}.sit .grow{flex:1 0 100%;order:-1}.sgrip{display:none}.sit .setime{flex:1;width:auto;min-width:0}.sit.res .stm{order:-2}}
 .bkr{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}.bkr input{margin-top:3px;flex:none}.bkr small{display:block;color:var(--sub);font-size:11.5px}
 .sdtop{font-size:15px}.sdrow{display:flex;align-items:center;gap:6px;padding:6px 4px;border-top:1px solid var(--line);flex-wrap:wrap}.sdrow .grow{flex:1}.sdrow .mpn{color:#fff;border-radius:999px;padding:1px 7px;font-size:11.5px;font-weight:800}
+.aich{font-size:12.5px;padding:5px 7px;border-radius:7px;margin-bottom:4px;border:1px solid var(--line)}.aich.add{background:#ecfdf5}.aich.del{background:#fef2f2;text-decoration:line-through;color:#991b1b}.aich.mod{background:#eff6ff}
+html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transparent}
