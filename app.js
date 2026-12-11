@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.10.5', APP_BUILD='2026-12-10';
+const APP_VER='0.10.6', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -244,8 +244,11 @@ const isDom=t=>!t||(t.scope||'국내')==='국내';
 const inKR=p=>{if(!p)return false;const a=+p.lat,o=+p.lng;return (a>33&&a<38.7&&o>124.5&&o<129.65)||(a>37.1&&a<37.7&&o>130.7&&o<132)};
 const geoRad=t=>isDom(t)?500:300;
 function tripCtr(t){if(!t||!num(t.lat)||!num(t.lng))return null;const c={lat:+t.lat,lng:+t.lng};if(!isDom(t)&&inKR(c))return null;return c}
-function geoOut(t,p){const c=tripCtr(t);return !!(c&&hasLL(p)&&hav(c,p)>geoRad(t))}
+function geoOut(t,p){if(!hasLL(p))return false;if(!isDom(t)&&inKR(p))return true;const c=tripCtr(t);return !!(c&&hav(c,p)>geoRad(t))}
 async function tripCtrFix(t){let c=tripCtr(t);if(c)return c;if(!t||!t.dest)return null;try{const g=await osmGeocode(String(t.dest).replace(/[·,()]/g,' '),1);if(g[0]&&(isDom(t)||!inKR(g[0]))){put('trips/'+t.id+'/lat',g[0].lat,true);put('trips/'+t.id+'/lng',g[0].lng,true);return{lat:g[0].lat,lng:g[0].lng}}}catch(e){}return null}
+/* Photon(오픈스트리트맵 기반, 브라우저 호출 허용·지역 상자 지원) — 해외 위치 찾기의 1순위. Nominatim은 호출이 몰리면 막혀서 보조로만 사용 */
+async function photon(q,limit,c){const j=await getJSON('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit='+(limit||5)+(c?'&lat='+c.lat+'&lon='+c.lng+'&bbox='+(c.lng-1.6)+','+(c.lat-1.6)+','+(c.lng+1.6)+','+(c.lat+1.6):''));
+  return (j.features||[]).map(f=>{const p=f.properties||{},g=f.geometry.coordinates;return{lat:+g[1],lng:+g[0],name:[p.name,p.street,p.city||p.county,p.country].filter(Boolean).join(', '),nm:p.name||'',area:p.city||p.county||p.state||'',country:p.country||'',ok:p.osm_key,ov:p.osm_value}})}
 const geoBox=c=>c?'&viewbox='+(c.lng-1.6)+','+(c.lat+1.6)+','+(c.lng+1.6)+','+(c.lat-1.6)+'&bounded=1':'';
 async function osmGeocode(q,limit,box){const j=await getJSON('https://nominatim.openstreetmap.org/search?format=json&accept-language=ko&limit='+(limit||1)+(box||'')+'&q='+encodeURIComponent(q));return j.map(x=>({lat:+x.lat,lng:+x.lon,name:x.display_name}))}
 /* ---- 카카오 장소 검색 (국내) — JavaScript 키는 등록 도메인(dazz9137.github.io)에서만 작동 ---- */
@@ -258,7 +261,10 @@ const kkType=c=>{c=c||'';return /워터파크|수영|해수욕|계곡/.test(c)?'
 async function kakaoPlaces(q,limit){const k=await kakaoReady();return new Promise(res=>{try{new k.maps.services.Places().keywordSearch(q,(data,st)=>{if(st!==k.maps.services.Status.OK)return res([]);res(data.slice(0,limit||6).map(x=>({name:x.place_name,q:x.place_name,lat:+x.y,lng:+x.x,area:(x.road_address_name||x.address_name||'').split(' ').slice(0,2).join(' '),addr:x.road_address_name||x.address_name||'',type:kkType(x.category_name),hours:'',url:x.place_url||'',phone:x.phone||'',full:[x.category_name,x.road_address_name||x.address_name,x.phone].filter(Boolean).join(' · '),src:'kakao'})))})}catch(e){res([])}})}
 async function geocode(q,limit,t){t=t||(typeof T==='function'&&T())||null;const c=tripCtr(t),ok=g=>!c||hav(c,g)<=geoRad(t);
   if(useKakao(q,t)){try{const r=(await kakaoPlaces(q,Math.max(limit||1,5))).filter(ok);if(r.length)return r.slice(0,limit||1).map(x=>({lat:x.lat,lng:x.lng,name:x.name+(x.addr?', '+x.addr:'')}))}catch(e){}}
-  let r=[];if(c)try{r=(await osmGeocode(q,5,geoBox(c))).filter(ok)}catch(e){}
+  const okx=g=>ok(g)&&(isDom(t)||!inKR(g));let r=[];
+  try{r=(await photon(q,5,c)).filter(okx)}catch(e){}
+  if(!r.length&&c)try{r=(await osmGeocode(q,5,geoBox(c))).filter(okx)}catch(e){}
+  if(!r.length&&!isDom(t)&&t&&t.dest&&q.indexOf(t.dest)<0)try{r=(await photon(q+' '+String(t.dest).replace(/[·()]/g,' '),5,null)).filter(okx)}catch(e){}
   if(!r.length&&!isDom(t)&&t&&t.dest&&q.indexOf(t.dest)<0)try{r=(await osmGeocode(q+' '+String(t.dest).replace(/[·()]/g,' '),5)).filter(ok)}catch(e){}
   if(!r.length&&(isDom(t)||!c))try{r=(await osmGeocode(q,5)).filter(g=>ok(g)&&(isDom(t)||!inKR(g)))}catch(e){}
   return r.slice(0,limit||1)}
@@ -274,9 +280,10 @@ async function placeLookup(q){
   const t=typeof T==='function'&&T(),c=tripCtr(t),ok=g=>!c||hav(c,g)<=geoRad(t);
   if(useKakao(q,t)){try{const r=(await kakaoPlaces(q,8)).filter(ok);if(r.length)return r.slice(0,6)}catch(e){}}
   const U='https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&extratags=1&namedetails=1&accept-language=ko&limit=8';
+  if(t&&!isDom(t)){try{const ph=(await photon(q,8,c)).filter(g=>ok(g)&&!inKR(g));if(ph.length)return ph.slice(0,6).map(g=>({name:g.nm||g.name.split(',')[0],q:g.nm||q,lat:g.lat,lng:g.lng,area:g.area,type:osmType(g.ok,g.ov),hours:'',url:'',full:g.name}))}catch(e){}}
   let j=c?await getJSON(U+geoBox(c)+'&q='+encodeURIComponent(q)).catch(()=>[]):[];
   if(!j.length&&t&&!isDom(t)&&t.dest)j=await getJSON(U+'&q='+encodeURIComponent(q+' '+String(t.dest).replace(/[·()]/g,' '))).catch(()=>[]);
-  if(!j.length)j=await getJSON(U+'&q='+encodeURIComponent(q));j=j.filter(x=>ok({lat:+x.lat,lng:+x.lon})&&(!t||isDom(t)||!inKR({lat:+x.lat,lng:+x.lon})));
+  if(!j.length)j=await getJSON(U+'&q='+encodeURIComponent(q)).catch(()=>[]);j=j.filter(x=>ok({lat:+x.lat,lng:+x.lon})&&(!t||isDom(t)||!inKR({lat:+x.lat,lng:+x.lon})));
   return j.map(x=>{const a=x.address||{},e=x.extratags||{},n=x.namedetails||{};return{name:n['name:ko']||n.name||x.display_name.split(',')[0],q:n['name:en']||n.name||x.display_name.split(',')[0],lat:+x.lat,lng:+x.lon,area:a.city||a.town||a.village||a.suburb||a.county||a.state||'',type:osmType(x.class,x.type),hours:e.opening_hours||'',url:e.website||e['contact:website']||'',full:x.display_name}});
 }
 function copyText(v){const fb=()=>{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()};if(navigator.clipboard)navigator.clipboard.writeText(v).catch(fb);else fb();toast('복사했습니다')}
