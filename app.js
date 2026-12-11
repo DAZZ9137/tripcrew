@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.11.2', APP_BUILD='2026-12-10';
+const APP_VER='0.11.3', APP_BUILD='2026-12-10';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -425,9 +425,26 @@ function lnInfo(t,x){if(!x||!x.id)return '';const pl=lnPlace(t,'plan',x);
     return '<div class="notebox" style="font-size:12.5px;margin-bottom:8px">🔗 가볼곳과 연결되어 있지 않습니다. '+sim.map(p=>'<button type="button" class="btn ghost sm" data-act="lnLink" data-id="'+x.id+'" data-v="'+p.id+'">「'+esc(p.name)+'」과 연결</button>').join(' ')+' <button type="button" class="btn ghost sm" data-act="lnMake" data-id="'+x.id+'">가볼곳에 새로 등록해 연결</button><div class="note">연결하면 식당 이름·검색어·링크·위치를 어디서 고쳐도 함께 바뀝니다.</div></div>'}
   const info=[['가격',pl.fee],['영업',pl.hours],['소요',pl.dur],['아이',pl.kids],['꿀팁',pl.tip]].filter(a=>a[1]);
   return '<div class="notebox ok" style="font-size:12.5px;margin-bottom:8px">🔗 가볼곳 <b>「'+esc(pl.name)+'」</b>과 연결됨 <button type="button" class="btn ghost sm" data-act="edit" data-k="places" data-id="'+pl.id+'">가볼곳 정보 수정</button>'+(info.length?'<div style="margin-top:4px">'+info.map(a=>'<b>'+a[0]+'</b> '+esc(a[1])).join(' · ')+'</div>':'')+'<div class="note">이름·지도 검색어·링크·위치는 가볼곳·지도 핀과 함께 바뀝니다.</div></div>'}
+/* 가볼곳 ↔ 일정·지도 핀 자동 연결: 이름이 조금 달라도(지역·지점명 포함/생략) 같은 장소면 연결해 두고, 가볼곳을 고치면 연결된 곳에 반영 */
+function lnMatch(t,txt,q){const a=_nk(lnCore(txt)),b=_nk(msName(txt)),qq=_nk(q||'');if(!a&&!qq)return null;const ps=lst(t,'places').filter(x=>x.status!=='제외');
+  const eq=ps.find(x=>{const n=_nk(x.name),xq=_nk(x.q||'');return n===a||n===b||(qq&&(xq===qq||n===qq))});if(eq)return eq;
+  const cand=ps.filter(x=>{const n=_nk(x.name),xq=_nk(x.q||'');const c=(s1,s2)=>s1.length>=4&&s2.length>=4&&(s1.indexOf(s2)>=0||s2.indexOf(s1)>=0);return c(n,b)||c(n,a)||(qq&&(c(xq,qq)||c(n,qq)))});
+  return cand.length===1?cand[0]:null}
+function lnAuto(t){let n=0;const B='trips/'+t.id+'/';
+  lst(t,'pins').forEach(p=>{if(p.place&&(t.places||{})[p.place])return;const m=lnMatch(t,p.name,p.q);if(m){put(B+'pins/'+p.id+'/place',m.id,true);n++}});
+  lst(t,'plan').forEach(p=>{if((p.from||'').startsWith('place:')&&(t.places||{})[p.from.slice(6)])return;const m=lnMatch(t,p.title,p.place);if(m){put(B+'plan/'+p.id+'/from','place:'+m.id,true);n++}});return n}
+/* 가볼곳 기준으로 연결된 일정·핀의 검색어·위치를 맞춤(가볼곳에 위치가 없으면 검색어로 먼저 찾음) */
+async function lnAlign(t,onlyId){lnAuto(t);t=S.trips[t.id]||t;const B='trips/'+t.id+'/';let fixed=0,geo=0;
+  for(const x of lst(t,'places').filter(x=>!onlyId||x.id===onlyId)){const pins=lst(t,'pins').filter(p=>p.place===x.id),plans=lst(t,'plan').filter(p=>p.from==='place:'+x.id);if(!pins.length&&!plans.length)continue;
+    let c=hasLL(x)&&!geoOut(t,x)?{lat:+x.lat,lng:+x.lng}:null;
+    if(!c&&(x.q||x.name)){try{const g=await geocode(x.q||x.name,1,t);if(g[0]){c={lat:+(+g[0].lat).toFixed(6),lng:+(+g[0].lng).toFixed(6)};put(B+'places/'+x.id+'/lat',c.lat,true);put(B+'places/'+x.id+'/lng',c.lng,true);geo++}}catch(e){}}
+    const q=x.q||x.name;
+    pins.forEach(p=>{let ch=0;if(q&&p.q!==q){put(B+'pins/'+p.id+'/q',q,true);ch=1}if(c&&(!hasLL(p)||hav(c,p)>0.3)){put(B+'pins/'+p.id+'/lat',c.lat,true);put(B+'pins/'+p.id+'/lng',c.lng,true);ch=1}fixed+=ch});
+    plans.forEach(p=>{let ch=0;if(q&&p.place!==q){put(B+'plan/'+p.id+'/place',q,true);ch=1}if(c&&hasLL(p)&&hav(c,p)>0.3){put(B+'plan/'+p.id+'/lat',c.lat,true);put(B+'plan/'+p.id+'/lng',c.lng,true);ch=1}fixed+=ch})}
+  return{fixed,geo}}
 function placeForm(t,x){x=x||{};openForm({title:x.id?'장소 수정':'가볼 곳 추가',v:x,top:x.src?'<div class="notebox ok" style="font-size:12.5px">'+esc(x.src)+' — 내용을 확인한 뒤 저장하세요.</div>':'',
   fields:[{k:'name',label:'장소명',req:1},{k:'q',label:'지도 검색어(영문·현지어 권장)'},{k:'type',label:'유형',type:'select',opts:PLACE_TYPES,def:'명소'},{k:'area',label:'지역'},{k:'status',label:'상태',type:'select',opts:PLACE_ST,def:'후보'},{k:'pri',label:'우선순위',type:'select',opts:[['0','-'],['1','★'],['2','★★'],['3','★★★']],def:'0'},{k:'fee',label:'요금·가격',ph:'예: 2인 ¥5,000, 성인 1,500엔'},{k:'hours',label:'영업·운영시간·휴무'},{k:'dur',label:'예상 소요시간'},{k:'kids',label:'아이 정보'},{k:'tip',label:'꿀팁',ph:'예: 철판 변경 요청, 대기표 먼저 뽑기'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'url',label:'홈페이지·링크',type:'url',ph:'공식 홈페이지나 예약 페이지'},{k:'memo',label:'메모',type:'textarea'}].concat(x.lat&&!x.id?[{k:'pin',label:'지도',type:'check',text:'지도 핀으로도 저장',def:true}]:[]),
-  onSave:r=>{const pin=r.pin;delete r.pin;const o=Object.assign({},x,r);delete o.src;const id=o.id||uid();o.id=id;saveItem(t,'places',o);if(x.id)lnSync(t,'places',x,o);if(pin&&x.lat){const pid=uid();put('trips/'+t.id+'/pins/'+pid,{id:pid,name:r.name,q:r.q||r.name,place:id,lat:x.lat,lng:x.lng,day:'',ord:99,ts:Date.now()})}},onDel:delBtn(t,'places',x)})}
+  onSave:r=>{const pin=r.pin;delete r.pin;if(x.id)lnAuto(t);const o=Object.assign({},x,r);delete o.src;const id=o.id||uid();o.id=id;if(x.id&&((o.q||'')!==(x.q||'')||o.name!==x.name)&&!(+o.lat!==+x.lat)){delete o.lat;delete o.lng}saveItem(t,'places',o);if(x.id){lnSync(t,'places',x,o);setTimeout(()=>lnAlign(S.trips[t.id],id).then(r=>{if(r.fixed)toast('연결된 일정·지도 핀 '+r.fixed+'곳을 새 정보로 맞췄습니다');render()}),300)}if(pin&&x.lat){const pid=uid();put('trips/'+t.id+'/pins/'+pid,{id:pid,name:r.name,q:r.q||r.name,place:id,lat:x.lat,lng:x.lng,day:'',ord:99,ts:Date.now()})}},onDel:delBtn(t,'places',x)})}
 function resForm(t,x){x=x||{};openForm({title:x.id?'예약 수정':'예약 추가',v:x,
   fields:[{k:'type',label:'종류',type:'select',opts:RES_TYPES,def:'숙박'},{k:'title',label:'예약명',req:1},{k:'date',label:'일자(체크인·출발)',type:'date',def:t.start||''},{k:'time',label:'시간',type:'time'},{k:'end',label:'종료일(체크아웃·반납)',type:'date'},{k:'status',label:'예약 상태',type:'select',opts:RES_ST,def:'예약필요'},{k:'conf',label:'예약·확인번호'},{k:'cost',label:'금액',type:'number'},{k:'cur',label:'통화',type:'select',opts:curOpts(t),def:'KRW'},{k:'paid',label:'결제',type:'check',text:'결제 완료'},{k:'url',label:'링크',type:'url'},{k:'memo',label:'메모',type:'textarea'}],
   onInput:r=>!num(r.cost)?'':(r.cur&&r.cur!=='KRW')?'≈ '+won(toKrw(t,r.cost,r.cur))+' (현재 환율 기준)':(locOf(t,r.cost)?'≈ '+locOf(t,r.cost):''),
@@ -758,7 +775,7 @@ function viewMap(t){
   const shown=all.filter(p=>sel==='all'||(sel==='none'?!p.day:p.day===sel)),located=shown.filter(p=>hasLL(p)&&!geoOut(t,p)),pending=all.filter(p=>!hasLL(p)||geoOut(t,p));
   const mm=myMapEmbed(t.mymap);
   const dom=(t.scope||'국내')==='국내';if(!ui.mapModeSet)ui.mapMode=dom?'k':(ui.mapMode==='k'?'g':ui.mapMode);
-  let h='<div class="subtabs l2">'+(dom?[['k','카카오 지도']]:[]).concat([['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']]).map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="'+(ui.mapMode==='save'?'on':'')+'" data-act="mapMode" data-v="save">⭐ 지도 앱에 저장</button><button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
+  let h='<div class="subtabs l2">'+(dom?[['k','카카오 지도']]:[]).concat([['g','구글 지도'],['my','내 구글 지도'+(mm?'':' (미연동)')],['osm','핀 편집 지도']]).map(x=>'<button class="'+(ui.mapMode===x[0]?'on':'')+'" data-act="mapMode" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="'+(ui.mapMode==='save'?'on':'')+'" data-act="mapMode" data-v="save">⭐ 지도 앱에 저장</button><button data-act="lnAlignAll" title="가볼곳에서 고친 이름·검색어·위치를 지도 핀과 일정에 반영">🔄 가볼곳 정보로 맞추기</button><button data-act="gsetToggle">⚙️ 구글 지도 연동 설정</button></div>';
   if(ui.mapMode==='save')return h+viewMapSave(t);
   if(ui.gset)h+='<div class="gset"><b>내 구글 지도(My Maps) 연동</b><div class="note">Google 내 지도(mymaps.google.com)에서 이 여행 지도를 만들고 공유 → "링크가 있는 모든 사용자" 보기로 설정한 뒤 링크를 붙여넣으세요. 이 여행에 저장되고 공유 기기에서도 보입니다.</div><div style="display:flex;gap:6px;margin:6px 0 10px"><input class="inp" id="mymapUrl" value="'+esc(t.mymap||'')+'" placeholder="https://www.google.com/maps/d/edit?mid=…" style="flex:1"><button class="btn" data-act="mymapSave">저장</button></div><b>Google Maps API 키 (선택)</b><div class="note">Maps Embed API 키가 있으면 구글 지도 탭에 날짜별 경로가 정확히 그려집니다. 이 기기에만 저장되며, 리퍼러를 dazz9137.github.io로 제한해 발급하세요.</div><div style="display:flex;gap:6px;margin-top:6px"><input class="inp" id="gkeyIn" value="'+esc(cfg.gkey||'')+'" placeholder="AIza…" style="flex:1" autocomplete="off"><button class="btn" data-act="gkeySave">저장</button></div></div>';
   h+='<div class="chips"><button class="fc '+(sel==='all'?'on':'')+'" data-act="mapDay" data-v="all">전체 동선</button>'+days.map((d,i)=>'<button class="fc '+(sel===d?'on':'')+'" data-act="mapDay" data-v="'+d+'" style="'+(sel===d?'':'border-color:'+DAY_COLORS[i%8])+'">D'+(i+1)+' '+md(d)+'</button>').join('')+'<button class="fc '+(sel==='none'?'on':'')+'" data-act="mapDay" data-v="none">미지정</button></div>';
@@ -1737,6 +1754,7 @@ const A={
   openTrip(d){cfg.cur=d.v;const st=tripStage(S.trips[d.v]||{})[1];ui.menu=st==='on'?'go':st==='post'?'review':st==='prep'?'prep':'plan';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
   goMyCmp(){ui.menu='review';ui.sub.review='mycmp';render();window.scrollTo(0,0)},
   pkCopy(){const t=T();copyText(pkText(t));toast('피클 AI용 목록을 복사했습니다 · 피클 AI 대화창에 붙여넣으세요')},pkView(){ui.pkView=!ui.pkView;render()},
+  async lnAlignAll(){const t=T();toast('가볼곳 정보로 맞추는 중…');const r=await lnAlign(t);toast(r.fixed?'지도 핀·일정 '+r.fixed+'곳을 가볼곳 정보로 맞췄습니다'+(r.geo?' (위치 새로 찾음 '+r.geo+'곳)':''):'바꿀 곳이 없습니다');render()},
   msApp(d){ui.msApp=d.v;render()},
   msTgl(d){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),cur=((t.mapSave||{})[d.v]||{})[app];put('trips/'+t.id+'/mapSave/'+d.v+'/'+app,cur?null:1)},
   msNext(){const t=T(),app=ui.msApp||(isDom(t)?'k':'g'),sv=t.mapSave||{},x=msItems(t).find(i=>!(sv[i.k]||{})[app]);if(!x)return toast('모두 저장했습니다');const l=msLinks(t,x).find(l=>l[0]===app)||msLinks(t,x)[0];msOpened(x.k,l[0]);window.open(l[2],'tcmap_'+l[0])},
