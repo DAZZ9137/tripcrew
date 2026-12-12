@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.13.7', APP_BUILD='2026-12-12';
+const APP_VER='0.13.8', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1117,7 +1117,7 @@ function placeImg(x){const own=Object.entries(x.photos||{}).filter(([,v])=>v).so
   sl.push('<div class="gs"><div class="gph add"><b>'+(sl.length?'사진 더 넣기':'사진 없음')+'</b><button class="btn ghost sm" data-act="phAdd" data-id="'+x.id+'">📷 사진 넣기</button><button class="btn ghost sm" data-act="phUrl" data-id="'+x.id+'">🔗 주소로</button>'+(x.imgNone?'<button class="btn ghost sm" data-act="imgRetry" data-id="'+x.id+'">↻ 자동 다시 찾기</button>':'')+'<small>여러 장 선택 가능</small></div></div>');
   const n=sl.length;return '<div class="plph gal"><div class="gtrack" onscroll="galScroll(this)">'+sl.join('')+'</div>'+(n>1?'<button class="gnav l" onclick="galGo(this,-1)">‹</button><button class="gnav r" onclick="galGo(this,1)">›</button><span class="gcnt">1/'+n+'</span>':'')+'</div>'}
 function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
-function galGo(b,d){const el=b.parentNode.querySelector('.gtrack');el.scrollBy({left:d*el.clientWidth,behavior:'smooth'})}
+function galGo(b,d){const el=b.parentNode.querySelector('.gtrack'),n=el.children.length,w=el.clientWidth;if(!n||!w)return;const i=Math.round(el.scrollLeft/w),j=((i+d)%n+n)%n;el.scrollTo({left:j*w,behavior:Math.abs(j-i)>1?'auto':'smooth'})}
 function viewTodo(t){
   const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
   let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
