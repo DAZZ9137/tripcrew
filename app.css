@@ -717,3 +717,13 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .bwrap.pmin{grid-template-columns:minmax(0,1fr) 220px}
 }
 @media(min-width:1000px){.bwrap .abc b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}}
+/* v0.19.5: 일정 분류 색 */
+.ev{border-left:3px solid var(--tc,var(--line))}.ev.rs{border-left:3px solid var(--tc,#f59e0b)}
+.wi{border-left-color:var(--tc,var(--ac))}.wi.r{border-left-color:var(--tc,#f59e0b)}
+.tyt.sm{font-size:11px;padding:0 6px;cursor:default}td.tyc{white-space:nowrap;width:1%}
+@media(min-width:1000px){.sew{grid-template-columns:minmax(0,1fr) clamp(560px,50vw,900px)}.sedr .sepl{grid-template-columns:1fr 1fr 1fr}}
+table.dt.sch2 td:nth-child(2){width:1%;min-width:0}table.dt.sch2 td:nth-child(2) .sub{word-break:normal}
+table.dt.sch2 td:nth-child(3){min-width:200px;width:40%}table.dt.sch2 td:nth-child(3) .sub{word-break:keep-all;overflow-wrap:anywhere}
+table.dt.sch2 td:nth-child(5){min-width:0}table.dt.sch2 td:nth-child(4){min-width:120px}table.dt.sch2 td:nth-child(3) .chip{white-space:normal}
+.wk .wi[style]{border-left-color:var(--tc)}.tl .ev[style]{border-left-color:var(--tc)}
+.wk .wi.r{background:rgba(245,158,11,.10)}
