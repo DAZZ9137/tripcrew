@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.17.2', APP_BUILD='2026-12-12';
+const APP_VER='0.17.3', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -760,7 +760,7 @@ function aiEditParse(t,txt){txt=String(txt||'').replace(/```(json)?/gi,'');let o
   Object.keys(cur).forEach(k=>{if(!seen.has(k))ch.del.push(cur[k])});const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
   return{plan,ch,start:okD(o.start)?o.start:t.start,end:okD(o.end)&&o.end>=(okD(o.start)?o.start:t.start)?o.end:t.end,notes:String(o.notes||'')}}
 /* ---- 일정 편집기: 초안(편집본)에서 고치고 '적용'해야 실제 일정이 바뀜. 이 기기에는 자동 보관, '임시저장'은 가족 공유 ---- */
-const seKey=id=>KP+'se_'+id,seOn=t=>!!(ui.se&&t&&ui.se.tid===t.id);
+const seKey=id=>KP+'se_'+id,planSig=t=>lst(t,'plan').map(p=>p.id+(p.date||'')+(p.time||'')+(p.title||'')).sort().join('|').length+':'+lst(t,'plan').length+':'+lst(t,'plan').map(p=>p.id).sort().join(',').slice(0,400),seClear=t=>{try{localStorage.removeItem(seKey(t.id))}catch(e){}if(t.planDraft)put('trips/'+t.id+'/planDraft',null,true)},seOn=t=>!!(ui.se&&t&&ui.se.tid===t.id);
 const seClone=o=>JSON.parse(JSON.stringify(o||{}));
 function seKeep(){if(!ui.se)return;try{localStorage.setItem(seKey(ui.se.tid),JSON.stringify(ui.se))}catch(e){}}
 function seDrop(id){try{localStorage.removeItem(seKey(id))}catch(e){}}
@@ -788,9 +788,10 @@ function seDatesView(t){const v=seView(t),days=tripDays(v),se=ui.se,cnt=d=>Objec
 
 function seStartAlt(t,id){const a=(t.alts||{})[id];if(!a)return;if(!ui.day||!tripDays(t).includes(ui.day))ui.day=t.start;ui.se={tid:t.id,alt:id,plan:seClone(a.items),dirty:false,start:t.start,end:t.end,map:{}};ui.seTab='put';ui.sePick=null;seKeep();render()}
 function seStart(t){let loc=null;try{loc=JSON.parse(localStorage.getItem(seKey(t.id))||'null')}catch(e){}const sh=t.planDraft;
-  if(loc&&loc.dirty&&loc.plan){ui.se=loc;toast('이 기기에 남아 있던 편집본을 이어서 엽니다')}
-  else if(sh&&sh.plan&&confirm('임시저장된 편집본이 있습니다('+new Date(sh.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+').\n이어서 편집할까요?\n[취소]를 누르면 현재 일정으로 새로 시작합니다.'))ui.se={tid:t.id,plan:seClone(sh.plan),dirty:false,savedAt:sh.at,start:sh.start||t.start,end:sh.end||t.end,map:sh.map||{},resMove:!!sh.resMove};
-  else ui.se={tid:t.id,plan:seClone(t.plan),dirty:false,start:t.start,end:t.end,map:{}};
+  if(loc&&(loc.alt||(loc.base&&loc.base!==planSig(t))))loc=null;
+  if(loc&&loc.dirty&&loc.plan&&(loc.base||confirm('이 기기에 저장 안 된 예전 편집본이 남아 있습니다.\n이어서 편집할까요?\n[취소]를 누르면 지금 확정 일정으로 새로 시작합니다.'))){ui.se=loc;toast('이 기기에 남아 있던 편집본을 이어서 엽니다')}
+  else if(sh&&sh.plan&&confirm('임시저장된 편집본이 있습니다('+new Date(sh.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+').\n이어서 편집할까요?\n[취소]를 누르면 현재 일정으로 새로 시작합니다.'))ui.se={tid:t.id,base:planSig(t),plan:seClone(sh.plan),dirty:false,savedAt:sh.at,start:sh.start||t.start,end:sh.end||t.end,map:sh.map||{},resMove:!!sh.resMove};
+  else ui.se={tid:t.id,base:planSig(t),plan:seClone(t.plan),dirty:false,start:t.start,end:t.end,map:{}};
   ui.sePick=null;seKeep();render()}
 function seMark(){ui.se.dirty=true;seKeep();render()}
 function seSet(obj){const id=obj.id||uid();ui.se.plan[id]=Object.assign({},obj,{id,ts:obj.ts||Date.now()});seMark()}
@@ -2235,7 +2236,7 @@ const A={
   altEdit(d){const t=T();if(t.model===2)return abOpen(t,d.v);ui.day=ui.day&&tripDays(t).includes(ui.day)?ui.day:t.start;seStartAlt(t,d.v)},
   flowOpen(){ui.flowDays=[ui.day||tripDays(T())[0]];flowSheet()},
   flowDay(d){const ds=tripDays(T());ui.flowDays=d.v==='all'?ds:[d.v];const st=$('#flowSt');if(st)ui.flowStart=st.value;flowSheet()},
-  flowApply(){const t=T(),r=ui.flowRes||[];const ch=r.filter(x=>x.old!==x.nt);if(!ch.length){closeModal();return toast('바뀔 시간이 없습니다')}altBackup(t);ch.forEach(x=>{put('trips/'+t.id+'/plan/'+x.id+'/time',x.nt,true);if(x.et)put('trips/'+t.id+'/plan/'+x.id+'/etime',x.et,true)});closeModal();render();toast(ch.length+'개 일정의 시간을 맞췄습니다')},
+  flowApply(){const t=T(),r=ui.flowRes||[];const ch=r.filter(x=>x.old!==x.nt);if(!ch.length){closeModal();return toast('바뀔 시간이 없습니다')}altBackup(t);seClear(t);ch.forEach(x=>{put('trips/'+t.id+'/plan/'+x.id+'/time',x.nt,true);if(x.et)put('trips/'+t.id+'/plan/'+x.id+'/etime',x.et,true)});closeModal();render();toast(ch.length+'개 일정의 시간을 맞췄습니다')},
   optPick(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const sl=x.slot||slotGuess(x),B='trips/'+t.id+'/plan/';lst(t,'plan').filter(p=>p.date===x.date&&(p.slot||slotGuess(p))===sl&&p.id!==x.id&&(p.opt||abIsFood(t,cardOf(t,p)?'c:'+cardOf(t,p).id:'x:'+p.title))).forEach(p=>put(B+p.id+'/opt',true,true));put(B+x.id+'/opt',null);toast('「'+itemTitle(t,x)+'」(으)로 확정했습니다')},
   abSel(d){const ab=ui.ab;if(!ab)return;if(ab.sel&&d.f&&ab.sel.from!==d.f){abPlace(ab.sel.k,d.f.slice(0,d.f.lastIndexOf('#')),ab.sel.from);return}ab.sel=!d.v||(ab.sel&&ab.sel.k===d.v&&(ab.sel.from||'')===(d.f||''))?null:{k:d.v,from:d.f||''};render()},
   abDrop(d){const ab=ui.ab;if(ab&&ab.sel)abPlace(ab.sel.k,d.v,ab.sel.from)},
@@ -2407,9 +2408,9 @@ const A={
     const b=briefOf();put('aiRuns/'+rid,{id:rid,ts:today(),title:(nm||b.area||b.cand||'AI 계획').slice(0,40),trips:[id],mileage:!!mile,summary:o.summary||[],raw:clean(o.trips),picked:i},true);
     const hasAlt=lst(S.trips[id],'alts').length;ui.aiParsed=null;ui.aiText='';ui.aiTarget=null;cfg.cur=id;ui.menu='plan';ui.sub.plan=hasAlt?'alt':'ov';render();refreshData();window.scrollTo(0,0);toast('"'+nm+'" '+(mode.indexOf('target')===0?'에 일정 후보를 넣었습니다':'여행 초안을 만들었습니다'))},
   altApply(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a||!confirm('현재 일정을 "'+a.name+'"(으)로 바꿀까요?\n지금 일정은 "적용 전 일정" 후보로 보관됩니다.'))return;
-    const items=lst(a,'items').map(stripId);altBackup(t);put('trips/'+t.id+'/plan',mk(items,x=>x),true);render();toast('"'+a.name+'"을(를) 적용했습니다')},
+    const items=lst(a,'items').map(stripId);altBackup(t);put('trips/'+t.id+'/plan',mk(items,x=>x),true);seClear(t);ui.se=null;render();toast('"'+a.name+'"을(를) 적용했습니다')},
   altDay(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a)return;const day=d.d,items=lst(a,'items').filter(x=>x.date===day).map(stripId);
-    altBackup(t);const np={};lst(t,'plan').filter(p=>p.date!==day).forEach(p=>np[p.id]=clean(p));Object.assign(np,mk(items,x=>x));put('trips/'+t.id+'/plan',np,true);render();toast(md(day)+' 일정을 "'+a.name+'"(으)로 바꿨습니다')},
+    altBackup(t);const np={};lst(t,'plan').filter(p=>p.date!==day).forEach(p=>np[p.id]=clean(p));Object.assign(np,mk(items,x=>x));put('trips/'+t.id+'/plan',np,true);seClear(t);ui.se=null;render();toast(md(day)+' 일정을 "'+a.name+'"(으)로 바꿨습니다')},
   altDel(d){const t=T(),a=t&&lst(t,'alts').find(x=>x.id===d.v);if(!a||!confirm('"'+a.name+'" 후보를 지울까요?'))return;put('trips/'+t.id+'/alts/'+a.id,null)},
   candAdd(d){const t=T(),c=t&&(t.cands||{})[d.v];if(!c)return;const ds=tripDays(t);
     if(!d.d&&ds.length){const rec=(c.date&&ds.indexOf(c.date)>=0)?c.date:'';openSheet('📅 어느 날에 넣을까요?','<div class="ti" style="margin-bottom:4px">'+esc(c.title)+'</div>'+(c.why?'<div class="sub" style="margin-bottom:8px">'+esc(c.why)+'</div>':'')+'<div class="fld"><label>시간 (선택)</label><input class="inp" id="candTime" type="time" value="'+(SLOT_T[c.slot]||'')+'"></div><div class="cpick">'+ds.map((x,i)=>'<button class="btn '+(x===rec?'':'ghost')+'" data-act="candAddGo" data-v="'+c.id+'" data-d="'+x+'"><b>D'+(i+1)+'</b> '+md(x)+(x===rec?' <small>AI 추천</small>':'')+'</button>').join('')+'</div>');return}
