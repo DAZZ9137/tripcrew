@@ -727,3 +727,5 @@ table.dt.sch2 td:nth-child(3){min-width:200px;width:40%}table.dt.sch2 td:nth-chi
 table.dt.sch2 td:nth-child(5){min-width:0}table.dt.sch2 td:nth-child(4){min-width:120px}table.dt.sch2 td:nth-child(3) .chip{white-space:normal}
 .wk .wi[style]{border-left-color:var(--tc)}.tl .ev[style]{border-left-color:var(--tc)}
 .wk .wi.r{background:rgba(245,158,11,.10)}
+
+.bpc.insb{box-shadow:0 -3px 0 var(--ac)}.bpc.insa{box-shadow:0 3px 0 var(--ac)}

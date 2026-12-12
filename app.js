@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.6', APP_BUILD='2026-12-12';
+const APP_VER='0.19.7', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1641,7 +1641,8 @@ function viewBoard(){
     return '<div class="bs'+(over?' over2':'')+(sel?' tgt':'')+'" data-k="'+k+'" data-act="bDrop"><div class="bsl">'+s[0]+(tot?'<span class="'+(over?'neg':'')+'">'+durTxt(tot)+(over?' · 빡빡함':'')+'</span>':'')+'</div>'+ids.map(id=>{const c=bd.cards[id];return '<div class="bpc'+(ui.bSel===id&&ui.bSelFrom===k?' on':'')+(placedAll(bd,id).length>1?' multi':'')+'" draggable="true" data-card="'+id+'" data-act="bPick" data-v="'+id+'" data-k="'+k+'"><span>'+(TH_IC[c.theme]||'📌')+'</span>'+esc(c.title)+'<button class="bx" data-act="bRemove" data-v="'+id+'" data-k="'+k+'" aria-label="이 칸에서 빼기">✕</button></div>'}).join('')+(ids.length?'':'<div class="bemp">'+(sel?'여기에 넣기':'비어 있음')+'</div>')+'</div>'}).join('')+'</div>').join('')+'</div>'+P+'</div>';
   return h;
 }
-function boardPlace(id,k,from){const bd=S.board;if(!bd)return;const sl=clean(bd.slots||{});const rm=x=>{sl[x]=(sl[x]||[]).filter(y=>y!==id);if(!sl[x].length)delete sl[x]};if(from)rm(from);else if(!k)Object.keys(sl).forEach(rm);if(k&&(sl[k]||[]).indexOf(id)<0)(sl[k]=sl[k]||[]).push(id);ui.bSel=null;ui.bSelFrom='';put('board/slots',sl)}
+function boardPlace(id,k,from,before){const bd=S.board;if(!bd)return;const sl=clean(bd.slots||{});const rm=x=>{sl[x]=(sl[x]||[]).filter(y=>y!==id);if(!sl[x].length)delete sl[x]};if(from)rm(from);else if(!k)Object.keys(sl).forEach(rm);
+  if(k&&(sl[k]||[]).indexOf(id)<0){const a=sl[k]=sl[k]||[],i=before&&before!==id?a.indexOf(before):-1;if(i>=0)a.splice(i,0,id);else a.push(id)}ui.bSel=null;ui.bSelFrom='';put('board/slots',sl)}
 const placedAll=(bd,id)=>Object.keys(bd.slots||{}).filter(k=>(bd.slots[k]||[]).indexOf(id)>=0).sort();
 function boardPlanItems(bd){const out=[];bd.dates.forEach(d=>SLOTS.forEach(s=>{let tm=s[1];(bd.slots[d+'|'+s[0]]||[]).forEach(id=>{const c=bd.cards[id];if(!c)return;out.push(Object.assign({date:d,time:tm,title:((c.acts||[])[0]?c.acts[0]+' — ':'')+c.title,place:c.place||'',cost:c.pid?'':(c.cost||''),cat:({'식당·카페':'식비','쇼핑':'쇼핑','숙소':'숙박','이동':'교통'})[c.theme]||'입장·체험',dur:c.dur||'',lat:c.lat||'',lng:c.lng||'',memo:c.pid?'':(c.why||'')},c.pid?{from:'place:'+c.pid}:{}));const m=+tm.slice(0,2)*60+ +tm.slice(3)+num(c.dur||60)+20;tm=pad(Math.floor(m/60)%24)+':'+pad(m%60)})}));return out}
 
@@ -2551,9 +2552,13 @@ document.addEventListener('drop',e=>{const z=$('.sgap.dov');if(z&&$('.seb')){e.p
 document.addEventListener('input',e=>{if(e.target.id==='seq'){ui.seq=e.target.value;const q=ui.seq.toLowerCase();document.querySelectorAll('.spl').forEach(r=>r.style.display=!q||r.dataset.nm.indexOf(q)>=0?'':'none')}});
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('setime')&&ui.se){const p=ui.se.plan[e.target.dataset.id];if(p){p.time=e.target.value;seMark()}}});
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-card]');if(c){e.dataTransfer.setData('text/plain',c.dataset.card+'|'+(c.dataset.k||''));e.dataTransfer.effectAllowed='move'}});
-document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();z.classList.add('dov')}});
+function bInsClear(){document.querySelectorAll('.bpc.insb,.bpc.insa').forEach(x=>x.classList.remove('insb','insa'))}
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();z.classList.add('dov');
+  if(z.classList.contains('bs')){const cs=[...z.querySelectorAll('.bpc')];let b='',mark=null,cls='insb';for(const c of cs){const r=c.getBoundingClientRect();if(e.clientY<r.top+r.height/2){b=c.dataset.card;mark=c;break}}
+    if(!mark&&cs.length){mark=cs[cs.length-1];cls='insa'}z.dataset.before=b;if(!mark||!mark.classList.contains(cls)){bInsClear();if(mark)mark.classList.add(cls)}}}});
+document.addEventListener('dragend',()=>{bInsClear();document.querySelectorAll('.bs.dov,.bpool.dov').forEach(x=>x.classList.remove('dov'))});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z)z.classList.remove('dov')});
-document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();const dt=e.dataTransfer.getData('text/plain').split('|'),id=dt[0],fr=dt[1]||'';if(id)boardPlace(id,z.dataset.k||'',fr||(z.dataset.k?null:null))}});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.bs,.bpool');if(z){e.preventDefault();const dt=e.dataTransfer.getData('text/plain').split('|'),id=dt[0],fr=dt[1]||'';const bf=z.dataset.before||'';bInsClear();z.classList.remove('dov');if(id)boardPlace(id,z.dataset.k||'',fr||(z.dataset.k?null:null),bf)}});
 function msOpened(k,app){ui.msLast=k;ui.msPend=null;const t=T();if(t&&!((t.mapSave||{})[k]||{})[app]){put('trips/'+t.id+'/mapSave/'+k+'/'+app,1);toast('저장함으로 표시했습니다 · 저장하지 않았으면 ✓를 눌러 해제')}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ms]');if(a)msOpened(a.dataset.ms,a.dataset.app)},true);
 /* 지도 앱에서 돌아오면 방금 연 장소를 '저장함'으로 표시: 탭 전환(visibilitychange)과 창 전환(blur→focus, 창을 나란히 띄운 경우) 모두 감지 */
