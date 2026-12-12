@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.9', APP_BUILD='2026-12-12';
+const APP_VER='0.19.10', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2323,7 +2323,7 @@ const A={
   optPick(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const sl=x.slot||slotGuess(x),B='trips/'+t.id+'/plan/';lst(t,'plan').filter(p=>p.date===x.date&&(p.slot||slotGuess(p))===sl&&p.id!==x.id&&(p.opt||abIsFood(t,cardOf(t,p)?'c:'+cardOf(t,p).id:'x:'+p.title))).forEach(p=>put(B+p.id+'/opt',true,true));put(B+x.id+'/opt',null);toast('「'+itemTitle(t,x)+'」(으)로 확정했습니다')},
   abSel(d){const ab=ui.ab;if(!ab)return;if(ab.sel&&d.f&&ab.sel.from!==d.f){abPlace(ab.sel.k,d.f.slice(0,d.f.lastIndexOf('#')),ab.sel.from);return}ab.sel=!d.v||(ab.sel&&ab.sel.k===d.v&&(ab.sel.from||'')===(d.f||''))?null:{k:d.v,from:d.f||''};render()},
   abDrop(d){const ab=ui.ab;if(ab&&ab.sel)abPlace(ab.sel.k,d.v,ab.sel.from)},
-  abDel(d){abPlace('', '', d.v)},
+  abDel(d){const ab=ui.ab,f=String(d.v||'');if(!ab||!f)return;const fk=f.slice(0,f.lastIndexOf('#')),fi=+f.slice(f.lastIndexOf('#')+1),e=(ab.cells[fk]||[])[fi];if(e)abPlace(e.k,'',f)},
   abStar(d){const ab=ui.ab,ck=d.v.slice(0,d.v.lastIndexOf('#')),i=+d.v.slice(d.v.lastIndexOf('#')+1),L=ab.cells[ck]||[];const was=L[i]&&L[i].star;L.forEach(e=>e.star=false);if(L[i]&&!was)L[i].star=true;ab.dirty=true;render()},
   abTy(d){ui.abTy=d.v;render()},
   abMemo(){const v=(prompt('칸에 넣을 메모(예: 자유시간, 숙소 휴식)')||'').trim();if(!v||!ui.ab)return;ui.ab.sel={k:'x:'+v,from:''};render();toast('넣을 칸을 누르세요')},
