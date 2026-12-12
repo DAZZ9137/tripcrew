@@ -598,7 +598,7 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .kcand{background:rgba(255,255,255,.92);border:1.5px dashed #94a3b8;color:#475569;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;opacity:.85}.kcand:hover{opacity:1;border-color:var(--ac);color:var(--ac)}
 .alti.wrn{background:#fff7ed;border-radius:6px}.arv{display:block;color:var(--sub);font-size:11px;line-height:1.35}.arvd{font-size:11.5px;background:var(--bg);border-radius:8px;padding:5px 6px;margin:4px 0;line-height:1.4}.altb{flex-wrap:wrap;gap:4px}
 .pltw{padding:0;overflow:auto;max-height:75vh;max-width:100%;contain:inline-size}
-.pltab{font-size:12.5px;table-layout:fixed;width:1614px;border-collapse:separate;border-spacing:0}
+.pltab{font-size:12.5px;table-layout:fixed;width:1592px;border-collapse:separate;border-spacing:0}
 .pltab th{position:sticky;top:0;z-index:2;background:var(--card);white-space:nowrap;text-align:left;padding:8px;border-bottom:2px solid var(--line);font-size:12px}
 .pltab td{vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line);overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
 .pltab th:first-child,.pltab td:first-child{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}.pltab th:first-child{z-index:3}
@@ -628,3 +628,4 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .hcmp h3{margin-bottom:6px}.tdr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.tdr:first-of-type{border-top:0}.tdr .cb{width:22px;height:22px;flex:none}
 .tdd{flex:none;width:86px;font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}.tdd small{font-weight:600;color:var(--ac)}.tdd.od,.tdd.od small{color:#dc2626}.tdt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdc{width:9px;height:9px;border-radius:50%;flex:none}.tdi{flex:none;width:18px;text-align:center}
 @media(min-width:1000px){.ycal.y6{grid-template-columns:repeat(6,1fr)}}.yg i.ev{background:#fef3c7}.yh{font-size:10.5px;color:var(--sub);margin-top:3px;line-height:1.35}
+.ths{border:0;background:none;font:inherit;font-weight:700;cursor:pointer;padding:0;color:inherit}.ths:hover{color:var(--ac)}.cpa{cursor:copy;border-bottom:1px dashed var(--sub)}.cpa:hover{color:var(--ac);border-color:var(--ac)}.dch{color:var(--ac)}.pltab td a{text-decoration:none;font-size:15px}
