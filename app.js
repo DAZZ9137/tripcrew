@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.15.1', APP_BUILD='2026-12-12';
+const APP_VER='0.15.2', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1541,17 +1541,28 @@ const defDur=o=>({'식당·카페':70,'숙소':30,'이동':40,'쇼핑':60,'물�
 const slotOf=tm=>!tm?'':tm<'12:00'?'오전':tm<'17:00'?'오후':'저녁';
 const durTxt=m=>!m?'':m>=60?(Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')):m+'분';
 function dateRange(a,b){const r=[];if(!a)return r;for(let d=a;d<=(b||a)&&r.length<21;d=addDays(d,1))r.push(d);return r}
+/* 카드 보드: 같은 장소는 카드 하나로 — 활동(체험·관람·점심…)이 달라도 장소 기준으로 묶고, 이동·출발·귀가는 카드로 만들지 않는다 */
+const ACT_RX=/^(체험|관람|점심|저녁|조식|중식|석식|아침|산책|숙박|입실|체크인|체크아웃|취침|휴식|간식|쇼핑|장보기|식사|야경|구경|놀이|매표|입장)/;
+function boardKey(o,places){if(MOVE_RX.test(String(o.title||'').trim()))return null;
+  const P=places||[],find=nm=>{const raw=String(nm||'').replace(/\(.*?\)/g,' ');const core=raw.split(/\s+/).filter(w=>w&&!ACT_RX.test(w)&&!/^(점등|약|교차|실내|야외)/.test(w)).join(' ');for(const v of [raw,core]){const r=find1(v);if(r)return r}return null},find1=nm=>{const n=_nk(nm);if(n.length<2)return null;return P.find(p=>_nk(p.name)===n||_nk(p.q)===n)||P.find(p=>{const a=_nk(p.name);return a.length>=3&&n.length>=3&&(a.indexOf(n)>=0||n.indexOf(a)>=0)})};
+  if(o.from&&String(o.from).startsWith('place:')){const c=P.find(p=>p.id===o.from.slice(6));if(c)return{k:_nk(c.name),name:c.name,pl:c}}
+  if(o.name&&!o.title){const c=find(o.name);return{k:_nk(c?c.name:o.name),name:c?c.name:o.name,pl:c||o}}
+  const segs=String(o.title||'').split(/\s+[—–-]\s+/).map(x=>x.trim()).filter(Boolean);
+  for(const cand of [o.place].concat(segs)){if(!cand)continue;const c=find(cand);if(c)return{k:_nk(c.name),name:c.name,pl:c}}
+  const seg=segs.find(x=>!ACT_RX.test(x))||o.place||segs[segs.length-1];if(!seg)return null;const nm=seg.replace(/\((교차|가칭|약[^)]*)\)/g,'').trim();return{k:_nk(nm),name:nm,pl:null}}
 function boardFrom(x,target){
-  const cards={},seen={},rec={};
-  const add=(o,from)=>{const k=(o.title||o.name||'').trim();if(!k)return;if(seen[k]){if(o.date&&!cards[seen[k]].rec)cards[seen[k]].rec=o.date;return}const id='c'+uid();seen[k]=id;
-    cards[id]={id,title:k,place:o.place||o.q||'',url:/^https?:/.test(o.url||'')?o.url:'',theme:themeOf(o),dur:parseDur(o.dur)||defDur(o),cost:num(o.cost)||'',kids:o.kids||'',why:o.why||o.tip||o.memo||'',hours:o.hours||'',fee:o.fee||'',lat:o.lat||'',lng:o.lng||'',rec:o.date||'',recSlot:o.slot||slotOf(o.time),from}};
-  (x.schedule||[]).forEach(p=>add(p,'AI 추천안'));(x.alts||[]).forEach(a=>(a.schedule||[]).forEach(p=>p&&typeof p==='object'&&add(p,a.name||'대안')));
-  (x.options||[]).forEach(o=>add(o,'후보 활동'));(x.places||[]).forEach(p=>add(p,'가볼곳'));
+  const cards={},seen={},P=x.places||[];
+  const add=(o,from)=>{const r=boardKey(o,P);if(!r||!r.k)return;const pl=r.pl||{},act=String(o.title||'').split(/\s+[—–-]\s+/)[0];
+    if(seen[r.k]){const c=cards[seen[r.k]];if(o.date&&!c.rec){c.rec=o.date;c.recSlot=o.slot||slotOf(o.time)}['url','hours','fee','kids','lat','lng'].forEach(f=>{if(!c[f]&&o[f])c[f]=o[f]});if(act&&ACT_RX.test(act)&&c.acts.indexOf(act)<0)c.acts.push(act);return}
+    const id='c'+uid();seen[r.k]=id;const src=Object.assign({},o,pl);
+    cards[id]={id,title:r.name,place:pl.q||pl.name||o.place||r.name,url:/^https?:/.test(src.url||'')?src.url:'',theme:themeOf(src),dur:parseDur(pl.dur||o.dur)||defDur(src),cost:num(pl.cost)||num(o.cost)||'',kids:src.kids||'',why:o.why||pl.tip||pl.memo||o.tip||o.memo||'',hours:src.hours||'',fee:src.fee||'',lat:src.lat||'',lng:src.lng||'',rec:o.date||'',recSlot:o.slot||slotOf(o.time),from,pid:pl.id||'',acts:act&&ACT_RX.test(act)?[act]:[]}};
+  (x.places||[]).filter(p=>p.status!=='제외').forEach(p=>add(p,'장소 카드'));(x.schedule||[]).forEach(p=>add(p,'확정 일정'));(x.alts||[]).forEach(a=>(a.schedule||[]).forEach(p=>p&&typeof p==='object'&&add(p,a.name||'대안')));
+  (x.options||[]).forEach(o=>add(o,'후보 활동'));
   const b=briefOf();let ds=dateRange(x.start,x.end);if(!ds.length)ds=dateRange(b.dstart,b.dend);
   return{src:clean(x),target:target||null,dates:ds,cards,slots:{},ts:Date.now()};
 }
-function boardFillRec(bd){const sl={},byT={};Object.values(bd.cards).forEach(c=>byT[c.title]=c.id);
-  (bd.src.schedule||[]).forEach(p=>{const id=byT[(p.title||'').trim()];if(!id||bd.dates.indexOf(p.date)<0)return;const k=p.date+'|'+(slotOf(p.time)||'오후');(sl[k]=sl[k]||[]).indexOf(id)<0&&sl[k].push(id)});return sl}
+function boardFillRec(bd){const sl={},byK={},P=bd.src.places||[];Object.values(bd.cards).forEach(c=>byK[_nk(c.title)]=c.id);
+  (bd.src.schedule||[]).forEach(p=>{const r=boardKey(p,P);const id=r&&byK[r.k];if(!id||bd.dates.indexOf(p.date)<0)return;const k=p.date+'|'+(slotOf(p.time)||'오후');(sl[k]=sl[k]||[]).indexOf(id)<0&&sl[k].push(id)});return sl}
 function boardFromTrip(t){const x={name:t.name,dest:t.dest,start:t.start,end:t.end,schedule:lst(t,'plan'),alts:lst(t,'alts').map(a=>({name:a.name,schedule:lst(a,'items')})),options:lst(t,'cands').filter(c=>!c.used),places:lst(t,'places')};
   const bd=boardFrom(x,t.id);bd.dates=tripDays(t);bd.slots=boardFillRec(bd);return bd}
 const placedWhere=(bd,id)=>{for(const k in bd.slots)if((bd.slots[k]||[]).indexOf(id)>=0)return k;return''};
@@ -1563,7 +1574,7 @@ function viewBoard(){
   if(!bd.dates.length)h+='<div class="q-grid" style="margin-top:8px"><label>출발 <input class="inp" type="date" id="bS"></label><label>도착 <input class="inp" type="date" id="bE"></label><button class="btn sm" data-act="bDates">날짜 정하기</button></div>';
   h+='<div class="btns"><button class="btn" data-act="bApply">✅ 적용 → 계획으로</button><button class="btn ghost" data-act="bFillRec">AI 추천안으로 채우기</button><button class="btn ghost" data-act="bClear">칸 비우기</button><button class="btn ghost" data-act="bClose">보드 닫기</button></div>'+(sel?'<div class="bsel">👉 <b>'+esc(sel.title)+'</b> 선택됨 — 넣을 칸을 누르세요 <button class="btn ghost sm" data-act="bPick" data-v="'+sel.id+'">선택 취소</button>'+(placedWhere(bd,sel.id)?' <button class="btn ghost sm" data-act="bRemove" data-v="'+sel.id+'">칸에서 빼기</button>':'')+'</div>':'')+'</div>';
   const card=c=>{const w=placedWhere(bd,c.id),op=(ui.bOpen||{})[c.id];return '<div class="bc'+(w?' placed':'')+(ui.bSel===c.id?' on':'')+'"><div class="bct"><span class="bci">'+(TH_IC[c.theme]||'📌')+'</span><b draggable="true" data-card="'+c.id+'" data-act="bPick" data-v="'+c.id+'">'+esc(c.title)+'</b><span class="chip gray">'+durTxt(c.dur)+'</span><button class="ib sm" data-act="bOpen" data-v="'+c.id+'" aria-label="자세히">'+(op?'▴':'▾')+'</button></div>'+(w?'<div class="sub">📍 '+md(w.split('|')[0])+' '+w.split('|')[1]+'</div>':'')+
-    (op?'<div class="bcd">'+[['분류',c.theme],['출처',c.from],['AI 추천',(c.rec?md(c.rec):'')+(c.recSlot?' '+c.recSlot:'')],['소요',durTxt(c.dur)],['비용',num(c.cost)?dual(tg||{cur:bd.src.cur,rate:0},c.cost):''],['요금',c.fee],['운영',c.hours],['아이',c.kids],['장소',c.place]].filter(r=>r[1]).map(r=>'<div><span>'+r[0]+'</span>'+(r[0]==='비용'?r[1]:esc(r[1]))+'</div>').join('')+(c.why?'<p>'+esc(c.why)+'</p>':'')+'<div class="bth"><span>분류</span>'+THEMES.map(x=>'<button class="fc '+(x===c.theme?'on':'')+'" data-act="bTh" data-v="'+c.id+'" data-t="'+x+'">'+TH_IC[x]+' '+x+'</button>').join('')+'</div><div class="btns" style="margin-top:4px">'+mapLinks(tg||{scope:(bd.src.cur||'KRW')==='KRW'?'국내':'해외'},c.title,c.place,c.url)+'</div></div>':'')+'</div>'};
+    (op?'<div class="bcd">'+[['분류',c.theme],['할 것',(c.acts||[]).join(', ')],['출처',c.from],['AI 추천',(c.rec?md(c.rec):'')+(c.recSlot?' '+c.recSlot:'')],['소요',durTxt(c.dur)],['비용',num(c.cost)?dual(tg||{cur:bd.src.cur,rate:0},c.cost):''],['요금',c.fee],['운영',c.hours],['아이',c.kids],['장소',c.place]].filter(r=>r[1]).map(r=>'<div><span>'+r[0]+'</span>'+(r[0]==='비용'?r[1]:esc(r[1]))+'</div>').join('')+(c.why?'<p>'+esc(c.why)+'</p>':'')+'<div class="bth"><span>분류</span>'+THEMES.map(x=>'<button class="fc '+(x===c.theme?'on':'')+'" data-act="bTh" data-v="'+c.id+'" data-t="'+x+'">'+TH_IC[x]+' '+x+'</button>').join('')+'</div><div class="btns" style="margin-top:4px">'+mapLinks(tg||{scope:(bd.src.cur||'KRW')==='KRW'?'국내':'해외'},c.title,c.place,c.url)+'</div></div>':'')+'</div>'};
   const pool=cs.filter(c=>f==='전체'||c.theme===f).sort((a,b)=>(placedWhere(bd,a.id)?1:0)-(placedWhere(bd,b.id)?1:0));
   let P='<div class="bpool" data-k=""><div class="bph"><b>📦 장소 후보 '+cs.length+'</b><span class="note">끌어서 위 일정 칸에 놓거나, 눌러 고른 뒤 칸을 누르세요</span><button class="btn ghost sm" data-act="bPoolMin">'+(ui.bPoolMin?'▴ 펼치기':'▾ 접기')+'</button></div><div class="chips wrap">'+['전체'].concat(th).map(x=>'<button class="fc '+(x===f?'on':'')+'" data-act="bTheme" data-v="'+x+'">'+(x==='전체'?'전체':TH_IC[x]+' '+x)+' <span class="note">'+(x==='전체'?cs.length:cs.filter(c=>c.theme===x).length)+'</span></button>').join('')+'</div><div class="bplist">'+pool.map(card).join('')+'</div></div>';
   h+='<div class="bwrap'+(ui.bPoolMin?' pmin':'')+'"><div class="bgrid" style="--n:'+Math.max(1,bd.dates.length)+'">'+bd.dates.map((d,i)=>'<div class="bday"><div class="bdh" style="--dc:'+DAY_COLORS[i%8]+'"><b>D'+(i+1)+'</b> '+md(d)+'</div>'+SLOTS.map(s=>{const k=d+'|'+s[0],ids=(bd.slots[k]||[]).filter(id=>bd.cards[id]),tot=ids.reduce((a,id)=>a+num(bd.cards[id].dur),0)+Math.max(0,ids.length-1)*20,over=tot>s[2];
@@ -1571,7 +1582,7 @@ function viewBoard(){
   return h;
 }
 function boardPlace(id,k){const bd=S.board;if(!bd)return;const sl=clean(bd.slots||{});Object.keys(sl).forEach(x=>{sl[x]=(sl[x]||[]).filter(y=>y!==id);if(!sl[x].length)delete sl[x]});if(k){(sl[k]=sl[k]||[]).push(id)}ui.bSel=null;put('board/slots',sl)}
-function boardPlanItems(bd){const out=[];bd.dates.forEach(d=>SLOTS.forEach(s=>{let tm=s[1];(bd.slots[d+'|'+s[0]]||[]).forEach(id=>{const c=bd.cards[id];if(!c)return;out.push({date:d,time:tm,title:c.title,place:c.place||'',cost:c.cost||'',cat:({'식당·카페':'식비','쇼핑':'쇼핑','숙소':'숙박','이동':'교통'})[c.theme]||'입장·체험',dur:c.dur||'',lat:c.lat||'',lng:c.lng||'',memo:c.why||''});const m=+tm.slice(0,2)*60+ +tm.slice(3)+num(c.dur||60)+20;tm=pad(Math.floor(m/60)%24)+':'+pad(m%60)})}));return out}
+function boardPlanItems(bd){const out=[];bd.dates.forEach(d=>SLOTS.forEach(s=>{let tm=s[1];(bd.slots[d+'|'+s[0]]||[]).forEach(id=>{const c=bd.cards[id];if(!c)return;out.push(Object.assign({date:d,time:tm,title:((c.acts||[])[0]?c.acts[0]+' — ':'')+c.title,place:c.place||'',cost:c.pid?'':(c.cost||''),cat:({'식당·카페':'식비','쇼핑':'쇼핑','숙소':'숙박','이동':'교통'})[c.theme]||'입장·체험',dur:c.dur||'',lat:c.lat||'',lng:c.lng||'',memo:c.pid?'':(c.why||'')},c.pid?{from:'place:'+c.pid}:{}));const m=+tm.slice(0,2)*60+ +tm.slice(3)+num(c.dur||60)+20;tm=pad(Math.floor(m/60)%24)+':'+pad(m%60)})}));return out}
 
 /* ---- 동선 검토 ---- */
 const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),x=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
