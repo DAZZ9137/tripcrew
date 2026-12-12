@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.1', APP_BUILD='2026-12-12';
+const APP_VER='0.19.2', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -255,7 +255,9 @@ function pstOk(t,x,v){v=v||ui.pst;if(v==='전체')return true;if(v==='예약필�
 function allLinks(x){const seen=new Set(),nu=u=>String(u||'').trim().replace(/\/+$/,'').replace(/^https?:\/\/(www\.)?/,'').toLowerCase();return(x.url?[{kind:'홈페이지',u:x.url}]:[]).concat(Array.isArray(x.links)?x.links.filter(l=>l&&l.u):[]).filter(l=>{const k=nu(l.u);if(seen.has(k))return false;seen.add(k);return true})}
 function linkCell(x){const L=allLinks(x);if(!L.length)return'';if(L.length===1)return '<a href="'+esc(L[0].u)+'" target="_blank" rel="noopener" title="'+esc(L[0].kind+' '+L[0].u)+'">'+(LINK_IC[L[0].kind]||'🔗')+'</a>';return '<button class="lkb" data-act="lkMenu" data-v="'+x.id+'" title="링크 '+L.length+'개">🔗<small>'+L.length+'</small></button>'}
 function linkChips(x){const L=allLinks(x);return L.length?'<div class="lkc">'+L.map(l=>'<a href="'+esc(l.u)+'" target="_blank" rel="noopener" title="'+esc(l.u)+'">'+(LINK_IC[l.kind]||'🔗')+' '+esc(l.kind||'링크')+'</a>').join('')+'</div>':''}
-function feeMediaHtml(x){const M=Array.isArray(x.feeMedia)?x.feeMedia:[];if(!M.length)return'';return '<div class="fmd"><b>🧾 가격표</b>'+M.map(m=>{const src=mediaSrc(m.u);return isImgUrl(m.u)?(src?'<img src="'+esc(src)+'" alt="가격표" title="눌러서 크게 보기">':'<span class="note">불러오는 중</span>'):'<a href="'+esc(m.u)+'" target="_blank" rel="noopener">🔗 가격표 링크</a>'}).join('')+'</div>'}
+function feeMediaHtml(x){const M=Array.isArray(x.feeMedia)?x.feeMedia:[];if(!M.length)return'';return '<div class="fmd"><b>🧾 가격표'+(M.length>1?' <small>'+M.length+'장 · 옆으로 넘기기</small>':'')+'</b><div class="fmdt">'+M.map(m=>{const src=mediaSrc(m.u);return isImgUrl(m.u)?(src?'<img src="'+esc(src)+'" alt="가격표" title="눌러서 크게 보기">':'<span class="note">불러오는 중</span>'):'<a href="'+esc(m.u)+'" target="_blank" rel="noopener">🔗 가격표 링크</a>'}).join('')+'</div>'+(M.length>1?'<button type="button" class="fmn l" onclick="fmGo(this,-1)">‹</button><button type="button" class="fmn r" onclick="fmGo(this,1)">›</button>':'')+'</div>'}
+/* 가격표 좌우 넘기기: 끝에서 처음으로 이어서 돈다 */
+function fmGo(b,dir){const tr=b.parentNode.querySelector('.fmdt');if(!tr)return;const w=tr.clientWidth,n=tr.children.length,i=Math.round(tr.scrollLeft/w);tr.scrollTo({left:((i+dir+n)%n)*w,behavior:'smooth'})}
 /* 가격표 이미지: 누르면 크게, 여러 장이면 좌우로 넘기기 */
 document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.fmd img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.fmd').querySelectorAll('img')];lbOpen(imgs.map(x=>x.currentSrc||x.src),imgs.indexOf(im))},true);
 const cardDur=x=>x.dur||(x.type==='숙소'?'1박':'');

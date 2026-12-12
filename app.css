@@ -704,3 +704,8 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .sedr .sepl,.bwrap .bplist{grid-template-columns:1fr}
 .bwrap.pmin{grid-template-columns:minmax(0,1fr) 220px}
 }
+.fmdt{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin}
+.fmdt>img,.fmdt>a,.fmdt>span{flex:0 0 100%;scroll-snap-align:start}
+.fmdt>img{width:100%;height:110px;max-height:none;object-fit:cover}
+.fmd b small{font-weight:400;color:var(--sub);font-size:11px}
+.fmd{position:relative}.fmn{position:absolute;top:calc(50% + 8px);transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:1;cursor:pointer;z-index:2}.fmn.l{left:4px}.fmn.r{right:4px}
