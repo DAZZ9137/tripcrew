@@ -695,3 +695,4 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .pltab.sel tr.picked td{background:color-mix(in srgb,var(--ac) 12%,var(--card))}
 .fmd img{min-height:40px;background:var(--line)}
 .pltab.sel th:nth-child(-n+3){z-index:3}
+.plside{min-width:0;display:flex;flex-direction:column}.plside .btns.pla{flex-direction:column;align-items:stretch;gap:5px;margin:10px 0 0}.plside .btns.pla .btn{width:100%;justify-content:center;white-space:nowrap}
