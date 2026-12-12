@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.16', APP_BUILD='2026-12-12';
+const APP_VER='0.19.17', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -513,7 +513,7 @@ function openForm(o){
     else inp='<input name="'+fd.k+'" type="'+(fd.type||'text')+'"'+(fd.type==='number'?' inputmode="decimal" step="any"':'')+' value="'+esc(val)+'" placeholder="'+esc(fd.ph||'')+'" autocomplete="off">';
     return '<div class="fld'+(fd.full||fd.type==='rows'||(fd.type==='textarea'&&!fd.half)?' full':'')+'"><label>'+esc(fd.label)+'</label>'+(o.wide?'<div class="fin">'+inp+'</div>':inp)+'</div>';
   }).join('');
-  $('#modal').innerHTML='<div class="bg" id="mbg"><form class="sheet'+(o.wide?' wide2':'')+'" id="frm"><div class="sh-h"><b>'+esc(o.title)+'</b><button type="button" class="x" id="mx">✕</button></div><div class="sh-b">'+(o.top||'')+(o.wide?'<div class="fgrid">'+body+'</div>':body)+(o.note?'<div class="note">'+o.note+'</div>':'')+'</div><div class="hint" id="hint"></div><div class="sh-f">'+(o.onDel?'<button type="button" class="btn danger" id="mdel" style="flex:.5">'+(o.delLabel||'삭제')+'</button>':'')+(o.onOut?'<button type="button" class="btn ghost" id="mout" style="flex:.7">'+esc(o.outLabel||'빼기')+'</button>':'')+'<button type="submit" class="btn">저장</button></div></form></div>';
+  $('#modal').innerHTML='<div class="bg" id="mbg"><form class="sheet'+(o.wide?' wide2':'')+'" id="frm"><div class="sh-h"><b>'+esc(o.title)+'</b><button type="button" class="x" id="mx">✕</button></div><div class="sh-b">'+(o.top||'')+(o.wide?'<div class="fgrid">'+body+'</div>':body)+(o.note?'<div class="note">'+o.note+'</div>':'')+'</div><div class="hint" id="hint"></div><div class="sh-f">'+(o.onDel?'<button type="button" class="btn danger" id="mdel" style="flex:.5">'+(o.delLabel||'삭제')+'</button>':'')+(o.onOut?'<button type="button" class="btn ghost" id="mout" style="flex:.7">'+esc(o.outLabel||'빼기')+'</button>':'')+'<button type="button" class="btn ghost" id="mclose" style="flex:.5">닫기</button><button type="submit" class="btn">저장</button></div></form></div>';
   const frm=$('#frm');
   const read=()=>{const r={};fields.forEach(fd=>{if(fd.type==='rows'){const box=frm.querySelector('.rows[data-k="'+fd.k+'"]');r[fd.k]=[...box.querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('[data-c]').forEach(e=>o[e.dataset.c]=e.value.trim());return o}).filter(o=>o[fd.need||'u']);return}const el=frm.elements[fd.k];if(!el||fd.type==='sec')return;r[fd.k]=fd.type==='check'?el.checked:fd.type==='money'?el.value.replace(/[^\d.]/g,''):el.value.trim()});return r};
   frm.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('money'))return;const raw=el.value.replace(/[^\d.]/g,''),pos=el.value.length-el.selectionStart;if(!raw){el.value='';return}const [a,b]=raw.split('.');el.value=num(a).toLocaleString('ko-KR')+(b!=null?'.'+b:'');const np=Math.max(0,el.value.length-pos);try{el.setSelectionRange(np,np)}catch(err){}});
@@ -526,10 +526,12 @@ function openForm(o){
   const grow=el=>{el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,window.innerHeight*.6)+'px'};frm.querySelectorAll('textarea.agrow').forEach(grow);frm.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.agrow'))grow(e.target)});
   const upd=()=>{if(o.onInput)$('#hint').textContent=o.onInput(read())||''};
   frm.addEventListener('input',upd);frm.addEventListener('change',upd);upd();
-  $('#mx').onclick=closeModal;
-  $('#mbg').addEventListener('mousedown',e=>{if(e.target.id==='mbg')closeModal()});
+  let dirty=false;const edit=!!(o.v&&o.v.id)&&!o.closeOnSave;frm.addEventListener('input',()=>{dirty=true});frm.addEventListener('change',()=>{dirty=true});
+  const tryClose=()=>{if(dirty&&!confirm('저장하지 않은 변경이 있습니다. 닫을까요?'))return;closeModal()};frm._tryClose=tryClose;
+  $('#mx').onclick=tryClose;$('#mclose').onclick=tryClose;
+  $('#mbg').addEventListener('mousedown',e=>{if(e.target.id==='mbg')tryClose()});
   if(o.onDel)$('#mdel').onclick=()=>{if(confirm(o.delAsk||'삭제할까요?')){closeModal();o.onDel()}};if(o.onOut)$('#mout').onclick=()=>{closeModal();o.onOut()};
-  frm.addEventListener('submit',e=>{e.preventDefault();const r=read();for(const fd of fields){if(fd.req&&!r[fd.k]){toast(fd.label+' 입력이 필요합니다');return}}if(o.validate){const m=o.validate(r);if(m){toast(m);return}}closeModal();o.onSave(r)});
+  frm.addEventListener('submit',e=>{e.preventDefault();const r=read();for(const fd of fields){if(fd.req&&!r[fd.k]){toast(fd.label+' 입력이 필요합니다');return}}if(o.validate){const m=o.validate(r);if(m){toast(m);return}}if(!edit){closeModal();o.onSave(r);return}o.onSave(r);dirty=false;if($('#frm')===frm)toast('저장했습니다 · 계속 수정하거나 닫기(Esc)')});
 }
 function openSheet(title,html,wide){
   $('#modal').innerHTML='<div class="bg" id="mbg"><div class="sheet'+(wide?' wide':'')+'"><div class="sh-h"><b>'+esc(title)+'</b><button class="x" data-act="closeModal">✕</button></div><div class="sh-b">'+html+'</div></div></div>';
@@ -1229,6 +1231,7 @@ function lbOpen(srcs,i){_lb={srcs,i};let o=document.getElementById('lbx');if(!o)
 function lbShow(){const o=document.getElementById('lbx');if(!o||!_lb)return;o.querySelector('img').src=_lb.srcs[_lb.i];const n=_lb.srcs.length;o.querySelector('.lbi').textContent=n>1?(_lb.i+1)+' / '+n:'';o.querySelectorAll('.lbn').forEach(b=>b.style.display=n>1?'':'none')}
 function lbGo(d){if(!_lb)return;const n=_lb.srcs.length;_lb.i=((_lb.i+d)%n+n)%n;lbShow()}
 function lbClose(){const o=document.getElementById('lbx');if(o)o.classList.remove('on');_lb=null}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||_lb||e.isComposing||!$('#modal').innerHTML)return;e.preventDefault();const f=$('#frm');if(f&&f._tryClose)f._tryClose();else closeModal()});
 document.addEventListener('keydown',e=>{if(!_lb)return;if(e.key==='Escape')lbClose();else if(e.key==='ArrowLeft')lbGo(-1);else if(e.key==='ArrowRight')lbGo(1)});
 document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.gtrack img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.gtrack').querySelectorAll('img')];lbOpen(imgs.map(x=>{const u=x.currentSrc||x.src;return /upload\.wikimedia\.org/.test(u)?u.replace(/\/(\d+)px-/,'/1280px-'):u}),imgs.indexOf(im))},true);
 function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
