@@ -709,3 +709,11 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .fmdt>img{width:100%;height:110px;max-height:none;object-fit:cover}
 .fmd b small{font-weight:400;color:var(--sub);font-size:11px}
 .fmd{position:relative}.fmn{position:absolute;top:calc(50% + 8px);transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:1;cursor:pointer;z-index:2}.fmn.l{left:4px}.fmn.r{right:4px}
+/* v0.19.4: 일정 폭은 좁히고, 오른쪽 장소 카드는 2단 */
+@media(min-width:1000px){
+.sew,.bwrap{grid-template-columns:minmax(0,1fr) clamp(420px,40vw,620px)}
+.sedr .sepl,.bwrap .bplist{grid-template-columns:1fr 1fr}
+.bwrap>.abg{grid-template-columns:44px repeat(var(--n),minmax(130px,1fr))}
+.bwrap.pmin{grid-template-columns:minmax(0,1fr) 220px}
+}
+@media(min-width:1000px){.bwrap .abc b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}}
