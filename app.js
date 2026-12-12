@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.14.2', APP_BUILD='2026-12-12';
+const APP_VER='0.14.3', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1121,6 +1121,17 @@ function placeImg(x){const own=Object.entries(x.photos||{}).filter(([,v])=>v).so
   else if(!x.imgNone&&!own.length&&!x.photo)sl.push('<div class="gs"><div class="gph">📷 사진 찾는 중…</div></div>');
   sl.push('<div class="gs"><div class="gph add"><b>'+(sl.length?'사진 더 넣기':'사진 없음')+'</b><button class="btn ghost sm" data-act="phAdd" data-id="'+x.id+'">📷 사진 넣기</button><button class="btn ghost sm" data-act="phUrl" data-id="'+x.id+'">🔗 주소로</button>'+(x.imgNone?'<button class="btn ghost sm" data-act="imgRetry" data-id="'+x.id+'">↻ 자동 다시 찾기</button>':'')+'<small>여러 장 선택 가능</small></div></div>');
   const n=sl.length;return '<div class="plph gal"><div class="gtrack" onscroll="galScroll(this)">'+sl.join('')+'</div>'+(n>1?'<button class="gnav l" onclick="galGo(this,-1)">‹</button><button class="gnav r" onclick="galGo(this,1)">›</button><span class="gcnt">1/'+n+'</span>':'')+'</div>'}
+/* 사진 크게 보기: 카드 사진을 누르면 조금 크게, 좌우로 무한 순환 */
+let _lb=null;
+function lbOpen(srcs,i){_lb={srcs,i};let o=document.getElementById('lbx');if(!o){o=document.createElement('div');o.id='lbx';o.innerHTML='<button class="lbc" aria-label="닫기">✕</button><button class="lbn l" aria-label="이전">‹</button><img alt=""><button class="lbn r" aria-label="다음">›</button><span class="lbi"></span>';document.body.appendChild(o);
+  o.addEventListener('click',e=>{if(e.target.closest('.lbn'))return lbGo(e.target.closest('.lbn').classList.contains('l')?-1:1);if(e.target.tagName!=='IMG')lbClose()});
+  let sx=null;o.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});o.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40)lbGo(dx<0?1:-1)})}
+  o.classList.add('on');lbShow()}
+function lbShow(){const o=document.getElementById('lbx');if(!o||!_lb)return;o.querySelector('img').src=_lb.srcs[_lb.i];const n=_lb.srcs.length;o.querySelector('.lbi').textContent=n>1?(_lb.i+1)+' / '+n:'';o.querySelectorAll('.lbn').forEach(b=>b.style.display=n>1?'':'none')}
+function lbGo(d){if(!_lb)return;const n=_lb.srcs.length;_lb.i=((_lb.i+d)%n+n)%n;lbShow()}
+function lbClose(){const o=document.getElementById('lbx');if(o)o.classList.remove('on');_lb=null}
+document.addEventListener('keydown',e=>{if(!_lb)return;if(e.key==='Escape')lbClose();else if(e.key==='ArrowLeft')lbGo(-1);else if(e.key==='ArrowRight')lbGo(1)});
+document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.gtrack img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.gtrack').querySelectorAll('img')];lbOpen(imgs.map(x=>x.currentSrc||x.src),imgs.indexOf(im))},true);
 function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
 function galGo(b,d){const el=b.parentNode.querySelector('.gtrack'),n=el.children.length,w=el.clientWidth;if(!n||!w)return;const i=Math.round(el.scrollLeft/w),j=((i+d)%n+n)%n;el.scrollTo({left:j*w,behavior:Math.abs(j-i)>1?'auto':'smooth'})}
 function viewTodo(t){
