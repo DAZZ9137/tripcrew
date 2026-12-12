@@ -696,3 +696,11 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .fmd img{min-height:40px;background:var(--line)}
 .pltab.sel th:nth-child(-n+3){z-index:3}
 .plside{min-width:0;display:flex;flex-direction:column}.plside .btns.pla{flex-direction:column;align-items:stretch;gap:5px;margin:10px 0 0}.plside .btns.pla .btn{width:100%;justify-content:center;white-space:nowrap}
+/* PC: 일정은 왼쪽, 장소 카드는 오른쪽(세로로 고정)에서 끌어 넣기 */
+@media(min-width:1000px){
+.sew,.bwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,400px);gap:12px;align-items:start}
+.sew>.sedl,.bwrap>.abg,.bwrap>.bgrid{min-width:0}
+.sew .sedr,.bwrap>.bpool{position:sticky;top:64px;bottom:auto;max-height:calc(100vh - 80px);overflow:auto;box-shadow:none}
+.sedr .sepl,.bwrap .bplist{grid-template-columns:1fr}
+.bwrap.pmin{grid-template-columns:minmax(0,1fr) 220px}
+}
