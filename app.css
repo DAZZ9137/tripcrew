@@ -631,9 +631,24 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .ths{border:0;background:none;font:inherit;font-weight:700;cursor:pointer;padding:0;color:inherit}.ths:hover{color:var(--ac)}.cpa{cursor:copy;border-bottom:1px dashed var(--sub)}.cpa:hover{color:var(--ac);border-color:var(--ac)}.dch{color:var(--ac)}.pltab td a{text-decoration:none;font-size:15px}
 .rsb{flex:none;display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;white-space:nowrap}.rsb[data-act]{cursor:pointer}.rsb.need{background:#fee2e2;color:#991b1b}.rsb.ing{background:#fef3c7;color:#92400e}.rsb.done{background:#dcfce7;color:#166534}
 .cpa .al1{display:block;color:var(--sub);font-size:11.5px}
-.sheet.wide2{max-width:1080px}.fgrid{display:grid;gap:2px 14px;grid-template-columns:1fr}@media(min-width:760px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sheet.wide2{max-width:1080px}.fgrid{display:grid;gap:2px 14px;grid-template-columns:1fr}@media(min-width:760px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fgrid .fld.full,.fgrid .fsec{grid-column:1/-1}.fsec{font-size:12.5px;font-weight:800;color:var(--ac);border-bottom:1px solid var(--line);padding:8px 0 3px;margin-top:4px}
 .rows{display:grid;gap:4px}.rw{display:flex;gap:6px;align-items:center}.rw input{flex:1;min-width:0}.rw select{flex:none;width:96px}.rwf{flex:1;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub)}.rwf img{height:34px;border-radius:4px}.rwbar{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 .lkc{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.lkc a{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:12px;background:var(--ac2);color:var(--ac);text-decoration:none}
 .fmd{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.fmd img{height:54px;border-radius:6px;border:1px solid var(--line)}.fmd a{font-size:12px;font-weight:700;color:var(--ac)}
 .wide2 .fld{margin-bottom:6px}.wide2 .fld label{margin-bottom:2px;font-size:12px}.wide2 .fld input:not([type=checkbox]),.wide2 .fld select{padding:7px 10px;font-size:14px;min-height:0}.wide2 .fld textarea{font-size:14px}
+/* 장소 카드 수정창: PC는 시트처럼 '제목칸 | 입력칸' 2단 */
+.sheet.wide2{max-width:min(1320px,96vw)}
+@media(min-width:900px){
+ .wide2 .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;border-top:1px solid var(--line)}
+ .wide2 .fld{display:grid;grid-template-columns:150px minmax(0,1fr);margin:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+ .wide2 .fld>label{margin:0;padding:8px 10px;background:var(--bg);border-right:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--tx);display:flex;align-items:center;line-height:1.35}
+ .wide2 .fin{padding:4px 6px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+ .wide2 .fin>input:not([type=checkbox]),.wide2 .fin>select,.wide2 .fin>textarea{border:1px solid transparent;border-radius:6px;background:transparent;padding:6px 8px}
+ .wide2 .fin>input:focus,.wide2 .fin>select:focus,.wide2 .fin>textarea:focus{border-color:var(--ac);background:var(--card);outline:0}
+ .wide2 .fin:hover>input:not([type=checkbox]),.wide2 .fin:hover>select{background:var(--bg)}
+ .wide2 .fin .chk{padding:6px 2px}
+ .wide2 .fsec{margin:14px 0 0;padding:6px 10px;border:1px solid var(--line);border-bottom:0;background:var(--ac2);color:var(--ac)}
+ .wide2 .fsec+.fld,.wide2 .fsec+.fld+.fld{border-top:1px solid var(--line)}
+}
+@media(max-width:899px){.wide2 .fld{margin-bottom:8px}}
