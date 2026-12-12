@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.14.3', APP_BUILD='2026-12-12';
+const APP_VER='0.14.4', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1131,7 +1131,7 @@ function lbShow(){const o=document.getElementById('lbx');if(!o||!_lb)return;o.qu
 function lbGo(d){if(!_lb)return;const n=_lb.srcs.length;_lb.i=((_lb.i+d)%n+n)%n;lbShow()}
 function lbClose(){const o=document.getElementById('lbx');if(o)o.classList.remove('on');_lb=null}
 document.addEventListener('keydown',e=>{if(!_lb)return;if(e.key==='Escape')lbClose();else if(e.key==='ArrowLeft')lbGo(-1);else if(e.key==='ArrowRight')lbGo(1)});
-document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.gtrack img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.gtrack').querySelectorAll('img')];lbOpen(imgs.map(x=>x.currentSrc||x.src),imgs.indexOf(im))},true);
+document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.gtrack img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.gtrack').querySelectorAll('img')];lbOpen(imgs.map(x=>{const u=x.currentSrc||x.src;return /upload\.wikimedia\.org/.test(u)?u.replace(/\/(\d+)px-/,'/1280px-'):u}),imgs.indexOf(im))},true);
 function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
 function galGo(b,d){const el=b.parentNode.querySelector('.gtrack'),n=el.children.length,w=el.clientWidth;if(!n||!w)return;const i=Math.round(el.scrollLeft/w),j=((i+d)%n+n)%n;el.scrollTo({left:j*w,behavior:Math.abs(j-i)>1?'auto':'smooth'})}
 function viewTodo(t){

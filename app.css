@@ -656,7 +656,8 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .lkb{border:0;background:var(--ac2);color:var(--ac);border-radius:12px;padding:2px 8px;cursor:pointer;font-size:14px}.lkb small{font-size:11px;font-weight:700;margin-left:2px}
 .lkm{display:grid;gap:6px}.lkm a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--tx)}.lkm a:hover{border-color:var(--ac);background:var(--ac2)}.lkm small{display:block;color:var(--sub);font-size:11.5px;word-break:break-all}
 #lbx{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center}#lbx.on{display:flex}
-#lbx img{max-width:min(92vw,1100px);max-height:82vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5);object-fit:contain;background:#111}
+#lbx img{width:min(88vw,1200px);height:min(78vh,860px);object-fit:contain;border-radius:10px;background:#111;box-shadow:0 10px 40px rgba(0,0,0,.5)}@media(max-width:700px){#lbx img{width:96vw;height:70vh}}
+#lbx .lbn{z-index:2}
 #lbx .lbn{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.88);font-size:28px;line-height:1;cursor:pointer}#lbx .lbn.l{left:3vw}#lbx .lbn.r{right:3vw}
 #lbx .lbc{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.88);font-size:18px;cursor:pointer}
 #lbx .lbi{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:rgba(0,0,0,.4);padding:3px 10px;border-radius:12px}
