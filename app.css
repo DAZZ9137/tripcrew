@@ -680,3 +680,4 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .abst{border:0;background:none;color:#f59e0b;font-size:15px;cursor:pointer;padding:0 2px}.alti.opt{opacity:.6}.alti small{color:#c2410c;font-weight:700}
 @media(max-width:700px){.abg{grid-template-columns:44px repeat(var(--n),minmax(130px,1fr))}.abl small{display:none}}
 .flt td{vertical-align:top;font-size:12.5px}.flt tr.sub td{color:var(--sub);font-size:11.5px}.flt b.chg{color:var(--ac)}
+.tm2 .te{display:block;font-size:11px;color:var(--sub);font-weight:500}.tm2 .te.im{opacity:.6;font-style:italic}
