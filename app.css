@@ -588,3 +588,5 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 @media(max-width:600px){.msr{flex-wrap:wrap}.msb{width:100%;justify-content:flex-start;padding-left:34px}}
 .mgr{padding:5px 2px;border-top:1px solid var(--line);font-size:13px}.mgr small{display:block;color:var(--sub);font-size:11.5px}
 .kcand{background:rgba(255,255,255,.92);border:1.5px dashed #94a3b8;color:#475569;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;opacity:.85}.kcand:hover{opacity:1;border-color:var(--ac);color:var(--ac)}
+.alti.wrn{background:#fff7ed;border-radius:6px}.arv{display:block;color:var(--sub);font-size:11px;line-height:1.35}.arvd{font-size:11.5px;background:var(--bg);border-radius:8px;padding:5px 6px;margin:4px 0;line-height:1.4}.altb{flex-wrap:wrap;gap:4px}
+.pltab{font-size:12.5px;min-width:900px}.pltab td{vertical-align:top;max-width:220px}.pltab tr:hover td{background:var(--ac2)}
