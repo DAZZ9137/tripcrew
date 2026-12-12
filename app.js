@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.5', APP_BUILD='2026-12-12';
+const APP_VER='0.19.6', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1180,9 +1180,16 @@ const _nk=x=>String(x||'').replace(/\s|[()\[\]·,.\-—]/g,'');
 async function tourImage(x){for(const term of geoTerms(x.name,'',x.q).slice(0,2)){const it=await tourCall('searchKeyword2','numOfRows=5&pageNo=1&arrange=A&keyword='+encodeURIComponent(term));
   const n=_nk(term),m=it.find(i=>i.firstimage&&(_nk(i.title)===n||_nk(i.title).indexOf(n)>=0||n.indexOf(_nk(i.title))>=0))||(it.length===1&&it[0].firstimage?it[0]:null);
   if(m){const ty=m.cpyrhtDivCd==='Type3'?3:1;return{title:'tour:'+m.contentid,thumb:m.firstimage2||m.firstimage,full:m.firstimage,page:'https://korean.visitkorea.or.kr/search/search_list.do?keyword='+encodeURIComponent(m.title),credit:'한국관광공사',lic:'공공누리 제'+ty+'유형'+(ty===3?'(변경금지)':''),ty,how:'관광공사 「'+m.title+'」',addr:m.addr1||'',tid:m.contentid,v:3}}}return null}
-function tourStatus(){const q=tourQ();return '관광공사 사진 조회 오늘 '+Math.max(q.n,tourShared())+'회 / 상한 '+TOUR_CAP+'회'+(q.stop?' · 오늘은 한도 보호로 중지':'')}
-async function photoQueue(t){if(_imgRun||!t)return;lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)||(tourOn(t)&&x.imgNone&&!x.imgV3&&!x.imgHid)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
-  const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id)).slice(0,TOUR_BATCH);if(!todo.length)return;_imgRun=true;let quota=false;
+function tourStatus(){const q=tourQ(),t=T();return '관광공사 사진 조회 오늘 '+Math.max(q.n,tourShared())+'회 / 상한 '+TOUR_CAP+'회'+(q.stop?' · 오늘은 한도 보호로 중지':'')+(t&&tourOn(t)?(tourDayDone(t)?' · 자동 조회 오늘 완료(내일 다시)':' · 자동 조회 하루 1회'):'')}
+/* 자동 사진 조회는 여행별 하루 1회(가족 공유). 새로 채울 장소가 있을 때만 그날 1회분을 씀. 다음 사진·다시 찾기 버튼은 예외 */
+const _imgForce=new Set();
+function tourDayDone(t){const m=((S.meta||{}).tourday)||{};if(m[t.id]===today())return true;try{return localStorage.getItem(KP+'tourday.'+t.id)===today()}catch(e){return false}}
+async function tourDayClaim(t){if(tourDayDone(t))return false;try{localStorage.setItem(KP+'tourday.'+t.id,today())}catch(e){}
+  if(db&&cfg.room){try{const r=await db.ref('rooms/'+cfg.room+'/meta/tourday/'+t.id).transaction(v=>v===today()?undefined:today());if(!r.committed)return false}catch(e){}}return true}
+async function photoQueue(t){if(_imgRun||!t)return;const tOn=tourOn(t),gate=tOn&&tourDayDone(t);if(!gate)lst(t,'places').forEach(x=>{if((x.img&&!x.img.v)||(x.imgNone&&!x.imgV2)||(tourOn(t)&&x.imgNone&&!x.imgV3&&!x.imgHid)){put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);x.img=null;x.imgNone=null}});
+  const todo=lst(t,'places').filter(x=>!x.photo&&!x.img&&!x.imgNone&&!_imgTried.has(t.id+x.id)&&(!gate||_imgForce.has(t.id+x.id))).slice(0,TOUR_BATCH);if(!todo.length)return;
+  if(tOn&&!gate&&todo.some(x=>!_imgForce.has(t.id+x.id))){_imgRun=true;let ok=false;try{ok=await tourDayClaim(t)}finally{_imgRun=false}if(!ok)return}
+  todo.forEach(x=>_imgForce.delete(t.id+x.id));_imgRun=true;let quota=false;
   let rq=0;const rr=()=>{if(rq)return;rq=setTimeout(()=>{rq=0;if(ui.menu==='plan'&&sub()==='place'&&!$('#modal').innerHTML)render()},350)};
   const one=async x=>{_imgTried.add(t.id+x.id);let r=null;if(tourOn(t)&&!quota){try{r=await tourImage(x);if(r&&(x.imgSkip||[]).indexOf(r.title)>=0)r=null}catch(e){if(e.message==='quota')quota=true}}if(!r){try{r=await commonsImage(x,x.imgSkip||[])}catch(e){return}}if(!r&&quota)return;if(!S.trips[t.id]||!(S.trips[t.id].places||{})[x.id])return;if(r)put('trips/'+t.id+'/places/'+x.id+'/img',r,true);else{put('trips/'+t.id+'/places/'+x.id+'/imgNone',Date.now(),true);put('trips/'+t.id+'/places/'+x.id+'/imgV2',1,true);if(tourOn(t))put('trips/'+t.id+'/places/'+x.id+'/imgV3',1,true)}rr()};
   const q=todo.slice();try{await Promise.all(Array.from({length:Math.min(4,q.length)},async()=>{while(q.length){try{await one(q.shift())}catch(e){}}}))}finally{_imgRun=false}}
@@ -2229,7 +2236,7 @@ const A={
   fuelToBud(){const t=T(),f=fuelCalc(t),cur=num((t.bud||{})['교통']);if(!confirm('현재 교통 예산을 '+won(cur)+' → '+won(f.total)+'(주유비'+(f.toll?'+통행료':'')+')으로 바꿀까요?\n최초 예산과 지출은 그대로입니다.'))return;put('trips/'+t.id+'/bud/교통',f.total);toast('교통 예산을 '+won(f.total)+'으로 바꿨습니다')},
   locPick(d){const t=T();if(d.k==='pins'&&/^[vc]:/.test(d.id)){const r=pinRef(t,d.id);if(!r)return;if(r.k==='home')return openSettings();d=Object.assign({},d,r)}const x=(t[d.k]||{})[d.id];if(!x)return;ui.locFor={k:d.k,id:d.id,name:x.title||x.name,back:d.k==='plan'?d.d:''};ui.menu='plan';ui.sub.plan='map';ui.mapMode=(t.scope||'국내')==='국내'?'k':'osm';ui.mapModeSet=1;if(d.d)ui.mapDay=d.d;render();window.scrollTo(0,0);toast('지도에서 "'+(x.title||x.name)+'" 위치를 누르세요')},
   locCancel(){ui.locFor=null;render()},
-  imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);render()},
+  imgNext(d){const t=T(),x=(t.places||{})[d.id];if(!x)return;const sk=(x.imgSkip||[]).concat(x.img?[x.img.title]:[]);put('trips/'+t.id+'/places/'+x.id+'/imgSkip',sk,true);put('trips/'+t.id+'/places/'+x.id+'/img',null,true);put('trips/'+t.id+'/places/'+x.id+'/imgNone',null,true);_imgTried.delete(t.id+x.id);_imgForce.add(t.id+x.id);render()},
   kOff(d,e){ui.kOff=ui.kOff||{};if(ui.kOff[d.id])delete ui.kOff[d.id];else ui.kOff[d.id]=1;ui.kLeg=null;render()},
   kOffAll(d){const t=T();ui.kOff=ui.kOff||{};pinsSorted(t).filter(p=>(p.day||'')===d.v).forEach(p=>{if(d.on)delete ui.kOff[p.id];else ui.kOff[p.id]=1});ui.kLeg=null;render()},
   kLegGo(d){ui.kLeg=Math.max(1,(ui.kLeg||0)+(+d.v));render()},kLegSet(d){ui.kLeg=+d.v;render()},kLegOff(){ui.kLeg=null;render()},
@@ -2362,7 +2369,7 @@ const A={
   phAdd(d){phPick(d.id)},
   phUrl(d){const t=T(),u=(prompt('사진 주소(https://…)를 붙여 넣으세요')||'').trim();if(!u)return;if(!/^https?:\/\//.test(u))return toast('https:// 로 시작하는 주소만 가능합니다');put('trips/'+t.id+'/places/'+d.id+'/photos/'+uid(),{u,t:Date.now()});toast('사진을 넣었습니다')},
   phDel(d){const t=T();if(!confirm('이 사진을 삭제할까요?'))return;put('trips/'+t.id+'/places/'+d.id+'/photos/'+d.v,null);const r=phRef(d.v);if(r)r.remove().catch(()=>{});idbSet(d.v,null);delete _ph[d.v];toast('삭제했습니다')},
-  imgRetry(d){const t=T(),b='trips/'+t.id+'/places/'+d.id+'/';['imgNone','imgHid','imgSkip'].forEach(k=>put(b+k,null,true));_imgTried.delete(t.id+d.id);render()},
+  imgRetry(d){const t=T(),b='trips/'+t.id+'/places/'+d.id+'/';['imgNone','imgHid','imgSkip'].forEach(k=>put(b+k,null,true));_imgTried.delete(t.id+d.id);_imgForce.add(t.id+d.id);render()},
   imgHide(d){const t=T();put('trips/'+t.id+'/places/'+d.id+'/img',null,true);put('trips/'+t.id+'/places/'+d.id+'/imgHid',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgV2',1,true);put('trips/'+t.id+'/places/'+d.id+'/imgNone',Date.now());toast('사진을 숨겼습니다 (수정 창의 사진 주소로 직접 넣을 수 있음)')},
   kNames(){ui.kNames=ui.kNames===false;render()},
   kHome(){ui.kHome=!ui.kHome;render()},
