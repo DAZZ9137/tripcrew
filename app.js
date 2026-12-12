@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.15', APP_BUILD='2026-12-12';
+const APP_VER='0.19.16', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -145,6 +145,9 @@ function seedMaster(){const m={};MASTER_SEED.forEach((x,i)=>{const id='p'+String
 function ensure(){
   if(!S||typeof S!=='object')S={};
   ['trips','events','docs','prefs','meta','trash'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});
+  /* 동기화(Firebase)는 중간이 빈 배열을 {0:…,2:…} 객체로 돌려준다 → 링크·가격표 등 여러 줄 값이 하나만 보이거나 저장 때 사라지지 않게 배열로 되돌림 */
+  const toArr=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort((a,b)=>(+a)-(+b)).map(k=>v[k]).filter(x=>x!=null):v;
+  Object.values(S.trips||{}).forEach(t=>{if(!t||typeof t!=='object')return;Object.values(t.places||{}).forEach(c=>{if(!c||typeof c!=='object')return;['links','feeMedia','acts','imgSkip'].forEach(k=>{if(c[k]!=null&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=toArr(c[k])})})});
   if(!S.master||Object.values(S.master).some(m=>!m.scope))S.master=seedMaster();
   if(!S.prefs.fxFocus)S.prefs.fxFocus=['JPY','MOP','USD'];
   Object.values(S.trips).forEach(t=>{if(t.bud&&!t.bud0){t.bud0=Object.assign({},t.bud);t.bud0at=t.bud0at||today()}if(!t.scope)t.scope=(!t.cur||t.cur==='KRW')?'국내':'해외'});
@@ -514,6 +517,8 @@ function openForm(o){
   const frm=$('#frm');
   const read=()=>{const r={};fields.forEach(fd=>{if(fd.type==='rows'){const box=frm.querySelector('.rows[data-k="'+fd.k+'"]');r[fd.k]=[...box.querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('[data-c]').forEach(e=>o[e.dataset.c]=e.value.trim());return o}).filter(o=>o[fd.need||'u']);return}const el=frm.elements[fd.k];if(!el||fd.type==='sec')return;r[fd.k]=fd.type==='check'?el.checked:fd.type==='money'?el.value.replace(/[^\d.]/g,''):el.value.trim()});return r};
   frm.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('money'))return;const raw=el.value.replace(/[^\d.]/g,''),pos=el.value.length-el.selectionStart;if(!raw){el.value='';return}const [a,b]=raw.split('.');el.value=num(a).toLocaleString('ko-KR')+(b!=null?'.'+b:'');const np=Math.max(0,el.value.length-pos);try{el.setSelectionRange(np,np)}catch(err){}});
+  frm.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const w=e.target.closest&&e.target.closest('.rows .rw');if(!w)return;e.preventDefault();const box=w.closest('.rows'),rws=[...box.querySelectorAll('.rw')];
+    if(w===rws[rws.length-1]){box.insertAdjacentHTML('beforeend',box.dataset.tpl);const ins=box.lastElementChild.querySelector('input:not([type=hidden])');if(ins)ins.focus()}else{const ins=w.nextElementSibling&&w.nextElementSibling.querySelector('input:not([type=hidden])');if(ins)ins.focus()}});
   frm.addEventListener('click',e=>{const a=e.target.closest('.rwadd'),d=e.target.closest('.rwdel'),f=e.target.closest('.rwfile');
     if(a){const box=frm.querySelector('.rows[data-k="'+a.dataset.k+'"]');box.insertAdjacentHTML('beforeend',box.dataset.tpl);const ins=box.lastElementChild.querySelector('input');if(ins)ins.focus()}
     if(d)d.closest('.rw').remove();
