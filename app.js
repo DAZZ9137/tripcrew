@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.16.1', APP_BUILD='2026-12-12';
+const APP_VER='0.16.2', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -270,7 +270,7 @@ function linkIssues(t){const P=lst(t,'places'),ds=new Set(tripDays(t)),plans=lst
 function linkSheet(){const t=T(),L=linkIssues(t),P=lst(t,'places').sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const sug=p=>{const m=lnMatch(t,p.title,p.place);return m?'<button class="btn sm" data-act="lnLink2" data-id="'+p.id+'" data-v="'+m.id+'">「'+esc(m.name)+'」에 연결</button>':''};
   let h='<div class="note" style="margin-bottom:8px">장소 카드가 모든 정보의 원본입니다. 카드에 연결되지 않은 일정·예약은 카드의 주소·비용·예약 상태가 반영되지 않습니다.</div>';
-  h+='<h4>📅 장소 카드에 연결 안 된 일정 '+L.up.length+'</h4>'+(L.up.length?L.up.map(p=>'<div class="lkr"><span class="grow"><small>'+md(p.date||'')+' '+(p.time||'')+'</small> '+esc(p.title)+'</span>'+sug(p)+'<select class="lksel" data-id="'+p.id+'"><option value="">카드 고르기…</option>'+P.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select><button class="btn ghost sm" data-act="lnMake2" data-id="'+p.id+'">새 카드</button></div>').join(''):'<div class="note">없음 ✓</div>');
+  h+='<h4>📅 장소 카드에 연결 안 된 일정 '+L.up.length+'</h4>'+(L.up.length?L.up.map(p=>'<div class="lkr"><span class="grow"><small>'+md(p.date||'')+' '+(p.time||'')+'</small> '+esc(p.title)+'</span>'+sug(p)+'<select class="lksel" data-id="'+p.id+'"><option value="">카드 고르기…</option>'+P.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select><button class="btn ghost sm" data-act="lnMake2" data-id="'+p.id+'">새 카드</button>'+(/출발|귀가|도착|집/.test(p.title||'')?'<button class="btn ghost sm" data-act="lnHome" data-id="'+p.id+'">🏠 집으로</button>':'')+'</div>').join(''):'<div class="note">없음 ✓</div>');
   h+='<h4 style="margin-top:10px">🔖 장소 카드에 연결 안 된 예약 '+L.ur.length+'</h4>'+(L.ur.length?L.ur.map(r=>'<div class="lkr"><span class="grow">'+esc(r.title)+' <small>'+esc(r.type||'')+' '+(r.date?md(r.date):'')+'</small></span><button class="btn ghost sm" data-act="edit" data-k="res" data-id="'+r.id+'">열어서 카드 연결</button></div>').join(''):'<div class="note">없음 ✓</div>');
   h+='<h4 style="margin-top:10px">⚠ 예약 날짜와 일정 날짜가 다른 곳 '+L.dd.length+'</h4>'+(L.dd.length?L.dd.map(r=>{const c=t.places[r.card],ps=lst(t,'plan').filter(p=>cardOf(t,p)===c);return '<div class="lkr"><span class="grow">'+esc(c.name)+' <small>예약 '+md(r.date)+' · 일정 '+[...new Set(ps.map(p=>md(p.date)))].join(', ')+'</small></span><button class="btn ghost sm" data-act="edit" data-k="res" data-id="'+r.id+'">예약 열기</button></div>'}).join(''):'<div class="note">없음 ✓</div>');
   h+='<h4 style="margin-top:10px">💡 확정인데 일정·예약에 없는 카드 '+L.idle.length+'</h4>'+(L.idle.length?'<div class="note">'+L.idle.map(c=>esc(c.name)).join(' · ')+' — 일정에 넣거나 상태를 후보로 바꾸세요</div>':'<div class="note">없음 ✓</div>');
@@ -2195,6 +2195,7 @@ const A={
   imgView(d){const src=mediaSrc(d.v);if(src)openSheet('🧾 가격표','<img src="'+src+'" style="max-width:100%;border-radius:8px">',1)},
   linkCheck(){linkSheet()},
   lnLink2(d){const t=T();put('trips/'+t.id+'/plan/'+d.id+'/from','place:'+d.v);linkSheet();render()},
+  lnHome(d){const t=T();put('trips/'+t.id+'/plan/'+d.id+'/from','home');linkSheet();render()},
   lnMake2(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const id=uid(),nm=lnCore(x.title),c=coordOf(t,x);put('trips/'+t.id+'/places/'+id,Object.assign({id,name:nm,q:x.place||nm,type:x.cat==='식비'?'식당·카페':'명소',status:'확정',ts:Date.now()},c?{lat:c.lat,lng:c.lng}:{}),true);put('trips/'+t.id+'/plan/'+d.id+'/from','place:'+id);linkSheet();render();toast('「'+nm+'」 카드를 만들어 연결했습니다')},
   plSort(){ui.plSort=ui.plSort==='ty'?'-ty':ui.plSort==='-ty'?'':'ty';render()},
   cpAddr(d){const v=d.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('주소를 복사했습니다: '+v)).catch(()=>{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('주소를 복사했습니다')}catch(e){}ta.remove()})},
