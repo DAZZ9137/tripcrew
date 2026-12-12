@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.16.0', APP_BUILD='2026-12-12';
+const APP_VER='0.16.1', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -929,11 +929,11 @@ function migPlan(t){const cards=[],byId={},byNk={},act=[],dup=[],pinAuto=[];
     let c=(n.place&&byId[n.place])||(hasLL(n)?(()=>{let best=null,bd=0.3;lst(t,'places').forEach(x=>{if(hasLL(x)){const dd=hav(x,n);if(dd<bd){bd=dd;best=x}}});return best?card(best):null})():null)||find(n.name,n.q);if(!c){const nm=msName(n.q||n.name);if(!nm||nm.length<2||MS_SKIP.test(nm)){pinAuto.push(n);return}c=card(null,nm,true)}c.pins.push(n)});
   const nowCost=sum(lst(t,'res').filter(r=>r.status!=='취소').map(r=>toKrw(t,r.cost,r.cur,r.rate)))+sum(planV(t).map(p=>dupRes(t,p)?0:num(p.cost)));
   return{cards:cards.filter(c=>c.plans.length||c.res.length||c.pins.length||!c.isNew),act,dup,pinAuto,nowCost,newCost:sum(cards.map(c=>c.cost))+sum(act.map(p=>num(p.cost)))}}
-function migSuggest(t,c){if(!c.isNew)return'';const tt=c.plans.map(p=>p.title).join(' ');if(c.plans.length&&c.plans.every(p=>/출발|귀가|도착|집/.test(p.title))&&!c.res.length)return'home';
+function migSuggest(t,c){if(!c.isNew)return'';if(c.res.length&&!c.plans.length&&c.res.every(r=>/항공|렌터카|교통/.test(r.type||'')))return'skip';const tt=c.plans.map(p=>p.title).join(' ');if(c.plans.length&&c.plans.every(p=>/출발|귀가|도착|집/.test(p.title))&&!c.res.length)return'home';
   if(c.res.length&&!c.plans.length&&/주차|요금|입장권|티켓|보증금|수수료/.test(c.name)){const lodge=lst(t,'res').find(r=>/숙/.test(r.type||'')&&r.card&&t.places[r.card]);const lp=lodge?lodge.card:(lst(t,'places').find(x=>/휴양림|호텔|리조트|펜션|숙소/.test(x.name+(x.type||'')))||{}).id;return lp||''}
   const bg=x=>{x=_nk(x);const o=new Set();for(let i=0;i<x.length-1;i++)o.add(x.slice(i,i+2));return o},a=bg(c.name);let best=null,bn=0;lst(t,'places').forEach(x=>{const b=bg(x.name);let n=0;a.forEach(y=>{if(b.has(y))n++});if(n>bn){bn=n;best=x}});return bn>=3?best.id:'new'}
 function migSheet(t){if(t.model===2)return openSheet('🧩 장소 카드 구조','<div class="notebox ok">이 여행은 이미 장소 카드 구조로 바뀌었습니다. 지도 핀은 일정·카드 위치로 자동 표시됩니다.</div>',true);const m=migPlan(t),used=m.cards.filter(c=>c.plans.length||c.res.length),idle=m.cards.filter(c=>!c.plans.length&&!c.res.length),nw=m.cards.filter(c=>c.isNew);
-  const opts=c=>{const sg=migSugg[c.k];return '<select class="migsel" data-k="'+esc(c.k)+'" style="margin-top:4px;width:100%"><option value="new"'+(sg==='new'?' selected':'')+'>새 카드로 만들기</option><option value="home"'+(sg==='home'?' selected':'')+'>🏠 집(출발·도착지)으로</option>'+lst(t,'places').sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(x=>'<option value="'+x.id+'"'+(sg===x.id?' selected':'')+'>'+(/주차|요금|입장권|티켓/.test(c.name)?'비용으로 붙이기 → ':'기존 카드와 합치기 → ')+esc(x.name)+'</option>').join('')+'</select>'};
+  const opts=c=>{const sg=migSugg[c.k];return '<select class="migsel" data-k="'+esc(c.k)+'" style="margin-top:4px;width:100%"><option value="new"'+(sg==='new'?' selected':'')+'>새 카드로 만들기</option><option value="home"'+(sg==='home'?' selected':'')+'>🏠 집(출발·도착지)으로</option><option value="skip"'+(sg==='skip'?' selected':'')+'>카드 없이 두기(항공·교통)</option>'+lst(t,'places').sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(x=>'<option value="'+x.id+'"'+(sg===x.id?' selected':'')+'>'+(/주차|요금|입장권|티켓/.test(c.name)?'비용으로 붙이기 → ':'기존 카드와 합치기 → ')+esc(x.name)+'</option>').join('')+'</select>'};
   const migSugg={};m.cards.forEach(c=>migSugg[c.k]=migSuggest(t,c));ui.migKeys=m.cards.filter(c=>c.isNew).map(c=>c.k);
   const row=c=>'<div class="mgr"><b>'+esc(c.name)+'</b>'+(c.isNew?' <span class="chip warn">새 카드</span>':'')+'<small>'+[c.plans.length&&'일정 '+c.plans.length+'('+[...new Set(c.plans.map(p=>md(p.date||'')))].join(', ')+')',c.res.length&&'예약 '+c.res.length+'('+c.res.map(r=>r.status||'').join(',')+')',c.pins.length&&'핀 '+c.pins.length,c.cost&&won(c.cost)].filter(Boolean).join(' · ')+'</small>'+(c.isNew?opts(c):'')+'</div>';
   openSheet('🧩 장소 카드로 합치기 — 미리보기','<div class="notebox ok" style="font-size:12.5px">아직 아무것도 바뀌지 않았습니다. 아래처럼 합쳐질 예정입니다.</div>'+
@@ -971,6 +971,7 @@ function writeLoc(t,r,lat,lng,addr){if(!r)return;lat=+(+lat).toFixed(6);lng=+(+l
 async function migRun(t,ch){ch=ch||{};await migBackup();t=S.trips[t.id];lnAuto(t);t=S.trips[t.id];const B='trips/'+t.id+'/',m=migPlan(t),stat={card:0,link:0,out:0,pin:0,home:0};
   const firstLL=c=>[...c.pins,...c.plans].find(hasLL);
   for(const c of m.cards){const pick=ch[c.k]||'';let id=c.id;
+    if(c.isNew&&pick==='skip')continue;
     if(c.isNew){if(pick==='home'){const ll=firstLL(c);if(!homeLoc()&&ll)put('prefs/home',{name:'집',q:c.name,lat:+ll.lat,lng:+ll.lng},true);c.plans.forEach(p=>{put(B+'plan/'+p.id+'/from','home',true);stat.home++});continue}
       if(pick&&pick!=='new'&&(t.places||{})[pick])id=pick;
       else{id=uid();const ll=firstLL(c),isFood=c.plans.concat(c.res).some(x=>(x.cat||'')==='식비'||/점심|저녁|아침|식당|막국수|국밥|설렁탕|갈비|카페/.test(x.title||''));
