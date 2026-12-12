@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.13', APP_BUILD='2026-12-12';
+const APP_VER='0.19.14', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1664,7 +1664,10 @@ function dayEndsAuto(t,d){const ds=tripDays(t),di=ds.indexOf(d),raw=lst(t,'plan'
   if(di===ds.length-1)out.e=dpPt(t,'home');else{const has=raw.some(p=>p.date===d&&!p.opt&&(p.slot||slotGuess(p))==='숙소');if(!has)out.e=dpResPt(t,lodgeOn(t,d,'end'))}
   return out}
 function dayEnds(t,d){const a=dayEndsAuto(t,d),st=((t.dayPts||{})[d])||{};return{s:st.s?dpPt(t,st.s):a.s,e:st.e?dpPt(t,st.e):a.e,auto:a,set:st}}
-const dpNear=(a,b)=>!!(a&&b&&hav(a,b)<0.05);
+const dpNear=(a,b)=>!!(a&&b&&hav(a,b)<0.5);
+function isHomeCard(t,c){if(!c)return false;if(/^\s*(home|집|우리\s*집)\b/i.test(String(c.name||'')))return true;const h=homeLoc();return !!(h&&hasLL(c)&&c.type==='숙소'&&hav({lat:+h.lat,lng:+h.lng},{lat:+c.lat,lng:+c.lng})<1)}
+/* 일정의 첫(마지막) 장소가 출발(도착)지와 같은 곳이거나, 자동일 때 집·숙소 카드면 그 장소를 출발(도착)점으로 쓰고 따로 구간을 만들지 않는다 */
+function dpSame(t,pt,x,c,auto){if(!pt||!x)return true;if(x.from==='home')return !!pt.home||auto;if(c&&dpNear(pt,c))return true;const cd=cardOf(t,x);if(pt.home&&isHomeCard(t,cd))return true;if(auto&&cd&&(cd.type==='숙소'||isHomeCard(t,cd)))return true;return false}
 function dayEndsUI(t,d){const de=dayEnds(t,d),h=homeLoc(),pl=lst(t,'places').filter(hasLL).sort((a,b)=>(a.type==='숙소'?0:1)-(b.type==='숙소'?0:1)||String(a.name).localeCompare(String(b.name),'ko'));
   const sel=w=>{const cur=de.set[w]||'',an=de.auto[w]?de.auto[w].name:'없음';return '<select class="inp sm dpsel" data-d="'+d+'" data-w="'+w+'"><option value=""'+(cur?'':' selected')+'>자동 ('+esc(an)+')</option>'+(h&&hasLL(h)?'<option value="home"'+(cur==='home'?' selected':'')+'>🏠 집</option>':'')+'<option value="none"'+(cur==='none'?' selected':'')+'>없음</option>'+pl.map(c=>'<option value="place:'+c.id+'"'+(cur==='place:'+c.id?' selected':'')+'>'+(c.type==='숙소'?'🏨 ':'')+esc(c.name)+'</option>').join('')+'</select>'};
   return '<div class="dprow"><label>🚩 출발 '+sel('s')+'</label><label>🏁 도착 '+sel('e')+'</label></div>'}
@@ -1674,10 +1677,10 @@ function routeDay(t,d){
     const pl=toM(x.time);let arr=cur==null?(pl!=null?pl:570):cur+(leg?leg.m:15);const late=pl!=null&&arr>pl+15;if(late)warn.push('⏰ '+x.title+': 예정 '+x.time+'보다 늦은 약 '+toT(arr)+' 도착 예상');
     const st=Math.max(arr,pl!=null?pl:arr);cur=st+x.dm;prev=x;return{x,leg,arr,late,st}});
   const de=dayEnds(t,d),fi=rows.findIndex(o=>o.x.c);
-  if(de.s&&fi>=0&&rows[fi].x.from!=='home'&&!dpNear(de.s,rows[fi].x.c)){const km=hav(de.s,rows[fi].x.c),lg=Object.assign({km,ep:de.s.home?1:0},legMin(t,km));rows[fi].leg=lg;tot+=lg.m;if(lg.m>=60)warn.unshift('🚗 '+de.s.name+' → '+rows[fi].x.title+' 이동 약 '+lg.m+'분');
+  if(de.s&&fi>=0&&!dpSame(t,de.s,rows[fi].x,rows[fi].x.c,!de.set.s)){const km=hav(de.s,rows[fi].x.c),lg=Object.assign({km,ep:de.s.home?1:0},legMin(t,km));rows[fi].leg=lg;tot+=lg.m;if(lg.m>=60)warn.unshift('🚗 '+de.s.name+' → '+rows[fi].x.title+' 이동 약 '+lg.m+'분');
     rows.unshift({x:{title:'🚩 출발 — '+de.s.name,time:'',c:{lat:de.s.lat,lng:de.s.lng},kind:'ep'},leg:null,arr:rows[fi].st-lg.m,late:false,st:rows[fi].st-lg.m,ep:1})}
   const lo=[...rows].reverse().find(o=>o.x.c&&!o.ep);
-  if(de.e&&lo&&lo.x.from!=='home'&&!dpNear(de.e,lo.x.c)){const km=hav(lo.x.c,de.e),lg=Object.assign({km,ep:de.e.home?1:0},legMin(t,km));tot+=lg.m;if(lg.m>=60)warn.push('🚗 '+lo.x.title+' → '+de.e.name+' 이동 약 '+lg.m+'분');cur=(cur==null?570:cur)+lg.m;
+  if(de.e&&lo&&!dpSame(t,de.e,lo.x,lo.x.c,!de.set.e)){const km=hav(lo.x.c,de.e),lg=Object.assign({km,ep:de.e.home?1:0},legMin(t,km));tot+=lg.m;if(lg.m>=60)warn.push('🚗 '+lo.x.title+' → '+de.e.name+' 이동 약 '+lg.m+'분');cur=(cur==null?570:cur)+lg.m;
     rows.push({x:{title:'🏁 도착 — '+de.e.name,time:'',c:{lat:de.e.lat,lng:de.e.lng},kind:'ep'},leg:lg,arr:cur,late:false,st:cur,ep:1})}
   const miss=its.filter(x=>!x.c).length;if(tot>=180)warn.push('🧭 이날 이동 합계 약 '+Math.round(tot/6)/10+'시간 — 일정을 줄이거나 동선을 묶어 보세요');
   let better=null;const pc=its.filter(x=>x.c&&x.kind==='plan');if(pc.length>=3){const len=a=>a.reduce((s,x,i)=>i?s+hav(a[i-1].c,x.c):0,0),cur0=len(pc),rest=pc.slice(1),nn=[pc[0]];while(rest.length){const l=nn[nn.length-1];let bi=0;rest.forEach((x,i)=>{if(hav(l.c,x.c)<hav(l.c,rest[bi].c))bi=i});nn.push(rest.splice(bi,1)[0])}const nl=len(nn);if(nl<cur0*0.8&&cur0-nl>3)better={order:nn,save:Math.round((cur0-nl)*1.35/((t.scope||'국내')==='국내'?45:28)*60)}}
@@ -1805,8 +1808,8 @@ function flowCalc(t,days,startT,keep){const ds=tripDays(t),home=homeLoc(),out=[]
     /* 식사 칸에 확정된 식당이 없고 후보만 있으면, 그 식사 시간을 비워 두는 자리(_ph)를 넣는다 */
     MEALS.forEach(sl=>{if(seq0.some(x=>x._sl===sl))return;const op=all.filter(p=>p.opt&&(p.slot||slotGuess(p))===sl);if(op.length)seq0.push({id:'_ph'+sl,_ph:1,_sl:sl,title:sl+' (후보 '+op.length+'곳)',time:op[0].time||''})});
     const seq=seq0.sort((a,b)=>SL_IDX(a._sl)-SL_IDX(b._sl)||(a.time||'99').localeCompare(b.time||'99'));
-    const de=dayEnds(t,d),fH=seq[0]&&seq[0].from==='home';let prev=de.s?{lat:de.s.lat,lng:de.s.lng}:null;void di;
-    let cur=toM(startT||'09:00'),prevCard=null;if(de.s&&!fH&&seq.length)out.push({id:'_s'+d,d,old:'',nt:toT(cur),title:'🚩 출발 — '+de.s.name,ep:1});
+    const de=dayEnds(t,d),f0=seq.find(x=>!x._ph),fH=!!(f0&&dpSame(t,de.s,f0,coordOf(t,f0),!de.set.s));let prev=fH?(coordOf(t,f0)||(de.s?{lat:de.s.lat,lng:de.s.lng}:null)):(de.s?{lat:de.s.lat,lng:de.s.lng}:null);void di;
+    let cur=toM(startT||'09:00'),prevCard=fH?cardOf(t,f0):null;if(de.s&&!fH&&seq.length)out.push({id:'_s'+d,d,old:'',nt:toT(cur),title:'🚩 출발 — '+de.s.name,ep:1});
     seq.forEach(x=>{if(x._ph){let arr=cur;const fl=SL_FLOOR[x._sl]||(x._sl==='아침'?'07:30':'');if(fl&&arr<toM(fl))arr=toM(fl);if(keep&&x.time&&toM(x.time)>arr)arr=toM(x.time);raw.filter(p=>p.opt&&p.date===d&&(p.slot||slotGuess(p))===x._sl).forEach(o=>out.push({id:o.id,d,old:o.time||'',nt:toT(arr),title:itemTitle(t,o)+' (후보)',opt:1}));cur=arr+(x._sl==='아침'?50:70);return}
       if(x.from==='home'){out.push({id:x.id,d,old:x.time||'',nt:toT(cur),title:x.title,leg:null});return}
       const c=coordOf(t,x),card=cardOf(t,x),same=card&&prevCard&&card===prevCard;let leg=null,mv=0;if(!same&&prev&&c){const km=hav(prev,c);leg=Object.assign({km},legMin(t,km));mv=leg.m}else if(!same&&prev&&!c)mv=15;
@@ -1817,7 +1820,7 @@ function flowCalc(t,days,startT,keep){const ds=tripDays(t),home=homeLoc(),out=[]
       moves.filter(m=>card&&cardOf(t,m)===card&&!mdone.has(m.id)).forEach(m=>{mdone.add(m.id);out.push({id:m.id,d,old:m.time||'',nt:toT(Math.max(cur,arr-mv)),title:itemTitle(t,m),move:1})});
       raw.filter(p=>p.opt&&p.date===d&&(p.slot||slotGuess(p))===x._sl).forEach(o=>out.push({id:o.id,d,old:o.time||'',nt:toT(arr),title:itemTitle(t,o)+' (후보)',opt:1}));
       cur=arr+dur;prev=c||prev;prevCard=card||prevCard});
-    const lH=seq.length&&seq[seq.length-1].from==='home';if(de.e&&!lH&&seq.length&&prev&&!dpNear(prev,de.e)){const km=hav(prev,de.e),leg=Object.assign({km},legMin(t,km)),mv=leg.m;
+    const l0=[...seq].reverse().find(x=>!x._ph),lH=!!(l0&&dpSame(t,de.e,l0,coordOf(t,l0),!de.set.e));if(de.e&&!lH&&seq.length&&prev&&!dpNear(prev,de.e)){const km=hav(prev,de.e),leg=Object.assign({km},legMin(t,km)),mv=leg.m;
       out.push({id:'_e'+d,d,old:'',nt:toT(cur+mv),title:'🏁 도착 — '+de.e.name,leg,mv,ep:1,warn:mv>=60?['이동 '+mv+'분']:[]})}});
   return out}
 function flowSheet(){const t=T(),ds=tripDays(t),sel=ui.flowDays||[ui.day||ds[0]],st=ui.flowStart||'09:00';const kp=ui.flowKeep!==false,r=flowCalc(t,sel,st,kp);ui.flowRes=r;
