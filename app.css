@@ -598,7 +598,7 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
 .kcand{background:rgba(255,255,255,.92);border:1.5px dashed #94a3b8;color:#475569;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;opacity:.85}.kcand:hover{opacity:1;border-color:var(--ac);color:var(--ac)}
 .alti.wrn{background:#fff7ed;border-radius:6px}.arv{display:block;color:var(--sub);font-size:11px;line-height:1.35}.arvd{font-size:11.5px;background:var(--bg);border-radius:8px;padding:5px 6px;margin:4px 0;line-height:1.4}.altb{flex-wrap:wrap;gap:4px}
 .pltw{padding:0;overflow:auto;max-height:75vh;max-width:100%;contain:inline-size}
-.pltab{font-size:12.5px;table-layout:fixed;width:1592px;border-collapse:separate;border-spacing:0}
+.pltab{font-size:12.5px;table-layout:fixed;width:1598px;border-collapse:separate;border-spacing:0}
 .pltab th{position:sticky;top:0;z-index:2;background:var(--card);white-space:nowrap;text-align:left;padding:8px;border-bottom:2px solid var(--line);font-size:12px}
 .pltab td{vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line);overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
 .pltab th:first-child,.pltab td:first-child{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}.pltab th:first-child{z-index:3}
@@ -652,3 +652,6 @@ html.dark .aich.add,html.dark .aich.del,html.dark .aich.mod{background:transpare
  .wide2 .fsec+.fld,.wide2 .fsec+.fld+.fld{border-top:1px solid var(--line)}
 }
 @media(max-width:899px){.wide2 .fld{margin-bottom:8px}}
+.fc.stf.s-rs.on{background:#fee2e2;color:#991b1b;border-color:#fca5a5}.fc.stf.s-rs:not(.on){border-left:4px solid #fca5a5}
+.lkb{border:0;background:var(--ac2);color:var(--ac);border-radius:12px;padding:2px 8px;cursor:pointer;font-size:14px}.lkb small{font-size:11px;font-weight:700;margin-left:2px}
+.lkm{display:grid;gap:6px}.lkm a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--tx)}.lkm a:hover{border-color:var(--ac);background:var(--ac2)}.lkm small{display:block;color:var(--sub);font-size:11.5px;word-break:break-all}
