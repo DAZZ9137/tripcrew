@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.7', APP_BUILD='2026-12-12';
+const APP_VER='0.19.8', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1627,7 +1627,7 @@ function boardFromTrip(t){const x={name:t.name,dest:t.dest,start:t.start,end:t.e
   const bd=boardFrom(x,t.id);bd.dates=tripDays(t);bd.slots=boardFillRec(bd);return bd}
 const placedWhere=(bd,id)=>{for(const k in bd.slots)if((bd.slots[k]||[]).indexOf(id)>=0)return k;return''};
 function viewBoard(){
-  const bd=S.board;if(!bd||!bd.cards)return '<div class="empty">🧩 아직 펼쳐 둔 카드가 없습니다.<br>③ 결과 비교·반영에서 후보를 고른 뒤 <b>"카드로 직접 짜기"</b>를 누르거나,<br>계획 › 일정 후보에서 <b>"카드로 다시 짜기"</b>를 누르세요.</div>';
+  const bd=S.board;if(!bd||!bd.cards)return '<div class="empty">🧩 아직 펼쳐 둔 카드가 없습니다.<br>③ 결과 비교·반영에서 후보를 고른 뒤 <b>"카드로 직접 짜기"</b>를 누르세요.<br>이미 만든 여행은 계획 › ② 일정 짜보기의 <b>"카드로 다시 짜기"</b>로 그 화면에서 바로 고칠 수 있습니다.</div>';
   const cs=Object.values(bd.cards),f=ui.bTheme||'전체',sel=ui.bSel&&bd.cards[ui.bSel],tg=bd.target&&S.trips[bd.target];
   const th=THEMES.filter(x=>cs.some(c=>c.theme===x));
   let h='<div class="card bhd"><div class="bht"><b>🧩 카드로 일정 짜기</b><span class="note">'+esc(bd.src.name||bd.src.dest||'')+(tg?' · "'+esc(tg.name)+'" 다시 짜기':'')+'</span></div><div class="note">카드 <b>제목을 끌어다</b> 날짜·시간대 칸에 놓거나, <b>제목을 누른 뒤 칸을 누르면</b> 들어갑니다. ▾로 자세한 정보를 펼쳐 보세요. 다 짜면 <b>적용</b>을 누르세요 — 계획에서 동선·이동 시간을 검토합니다.</div>';
@@ -2431,7 +2431,10 @@ const A={
   aiBoard(d){let x,tg=ui.aiTarget||null;if(d.v){const r=(S.aiRuns||{})[d.v];if(!r||!r.raw)return;x=r.raw[+d.i||0]}else{const o=ui.aiParsed;if(!o)return;const r=document.querySelector('.aiSel:checked');x=o.trips[r?+r.dataset.i:0]}
     if(S.board&&S.board.cards&&Object.keys(S.board.slots||{}).length&&!confirm('지금 짜던 카드 보드를 새 결과로 바꿀까요?'))return;
     const bd=boardFrom(x,tg);put('board',bd,true);ui.bSel=null;ui.bTheme='전체';ui.menu='explore';ui.sub.explore='ai';ui.aiStep=4;render();window.scrollTo(0,0);toast('카드 '+Object.keys(bd.cards).length+'장을 펼쳤습니다')},
-  bFromTrip(){const t=T();if(!t)return;if(S.board&&S.board.cards&&Object.keys(S.board.slots||{}).length&&!confirm('지금 짜던 카드 보드를 이 여행으로 바꿀까요?'))return;put('board',boardFromTrip(t),true);ui.bSel=null;ui.bTheme='전체';ui.menu='explore';ui.sub.explore='ai';ui.aiStep=4;render();window.scrollTo(0,0)},
+  /* 카드로 다시 짜기: 탐색 메뉴로 보내지 않고 이 화면(② 일정 짜보기)에서 바로 카드 배치 편집. 반영 중인 안이 있으면 그 안(=③ 확정 일정)을, 없으면 확정 일정 사본 후보를 연다 */
+  bFromTrip(){const t=T();if(!t)return;altCurInit(t);let aid=altLive(S.trips[t.id]||t);
+    if(!aid){aid='a'+uid();const n=lst(t,'alts').filter(a=>a.id!=='bk').length+1;put('trips/'+t.id+'/alts/'+aid,{id:aid,name:n+'안',why:'확정 일정에서 카드로 다시 짜기',ord:Date.now(),items:mk(lst(t,'plan').map(x=>{const o=Object.assign({},x);delete o.id;return o}),x=>x)})}
+    abOpen(S.trips[t.id]||t,aid);window.scrollTo(0,0)},
   bPick(d){if(ui.bSel&&d.k&&!(ui.bSel===d.v&&ui.bSelFrom===d.k)){boardPlace(ui.bSel,d.k,ui.bSelFrom);return}if(ui.bSel===d.v&&(ui.bSelFrom||'')===(d.k||'')){ui.bSel=null;ui.bSelFrom=''}else{ui.bSel=d.v;ui.bSelFrom=d.k||''}render()},
   bDrop(d){if(ui.bSel)boardPlace(ui.bSel,d.k,ui.bSelFrom)},
   bRemove(d){boardPlace(d.v,'',d.k||null)},
