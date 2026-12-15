@@ -96,6 +96,7 @@ html[data-theme=dark] .fab{color:#06201d}
 .chips::-webkit-scrollbar{display:none}
 .fc{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:13px}
 .fc.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.fc.pin{text-decoration:none;color:var(--ac);border-color:var(--ac);font-weight:600}.hero .btns a.btn{background:rgba(255,255,255,.2);color:#fff;text-decoration:none}
 .dchip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;min-width:62px}
 .dchip span{font-size:11px;color:var(--sub)}
 .dchip.on{background:var(--ac);border-color:var(--ac);color:#fff}.dchip.on span{color:#fff}

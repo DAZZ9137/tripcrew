@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.23.0', APP_BUILD='2026-12-15';
+const APP_VER='0.23.1', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -754,7 +754,7 @@ function timelineDays(t){
 }
 function viewTripOv(t){
   const b=budgetSum(t),st=tripStatus(t),todos=lst(t,'todos'),tdn=todos.filter(x=>x.done).length,pl=packList(t).filter(x=>x.st.inc),pkn=pl.filter(x=>x.st.packed).length,rs=lst(t,'res').filter(r=>r.status!=='취소');
-  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="sub" data-v="alt">🧭 일정 비교·선택</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="shareSheet">📤 HTML로 공유</button></div></div>';
+  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="sub" data-v="alt">🧭 일정 비교·선택</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="shareSheet">📤 HTML로 공유</button>'+pinFor(t).map(l=>pinA(l,'btn sm')).join('')+'</div></div>';
   const rd=rs.filter(r=>r.status==='예약완료').length,mini=(l,a,n)=>'<div class="ovm"><div class="srow"><span>'+l+'</span><span>'+a+' / '+n+'</span></div>'+prog(a,n)+'</div>';
   h+='<div class="card ovs"><div class="kv"><div class="k">최초 예산</div><div class="v">'+man(b.budget0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+man(b.budget)+'</div></div><div class="kv"><div class="k">지출+예약 예정</div><div class="v">'+man(b.spent+b.pending)+'</div></div><div class="kv"><div class="k">잔여</div><div class="v '+(b.left<0?'neg':'')+'">'+man(b.left)+'</div></div>'+mini('할 일',tdn,todos.length)+mini('준비물',pkn,pl.length)+mini('예약 완료',rd,rs.length)+'</div>';
   h+='<div class="card"><h3>🗓️ 전체 일정 한눈에 <span class="note">날짜를 누르면 그날 일정표로, 항목을 누르면 수정</span><button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="sch">일정표</button></h3>'+timelineDays(t)+(routeSummary(t)?'<div class="note" style="margin:8px 0 4px">🚗 날짜별 동선 점검 (누르면 그날 상세)</div>'+routeSummary(t):'')+'</div><div style="height:4px"></div>';
@@ -2026,10 +2026,14 @@ function mountFx(){
     document.querySelectorAll('[data-cvk]').forEach(b=>b.onclick=e=>{e.stopPropagation();const el=$('#cvK'),a=+b.dataset.cvk;setv(el,a?num(el.value)+a:0)});document.querySelectorAll('[data-cvf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const el=$('#cvF'),a=+b.dataset.cvf;setv(el,a?num(el.value)+a:0)});up()}
 }
 
+/* ---- 고정 바로가기: 누르면 새 창(새 탭)으로 열림 ---- */
+const PIN_LINKS=[{name:'후쿠오카·유후인 가족여행 일정',ic:'🗾',url:'https://claude.ai/artifact/28vvShMy8zjKJWnWwJz6De',rx:/후쿠오카|유후인/}];
+const pinA=(l,c)=>'<a class="'+(c||'fc pin')+'" href="'+esc(l.url)+'" target="_blank" rel="noopener" title="새 창으로 열기">'+l.ic+' '+esc(l.name)+' ↗</a>';
+const pinFor=t=>PIN_LINKS.filter(l=>l.rx&&l.rx.test(String((t&&t.dest)||'')+' '+String((t&&t.name)||'')));
 /* ---- 자료함 ---- */
 function viewDocs(){
   const ds=Object.values(S.docs).sort((a,b)=>(a.ts||0)-(b.ts||0)),cur=S.docs[ui.doc]||ds[0];
-  let h='<h2 class="pt">📂 자료함 <small>여행 계획 HTML을 올려 앱 안에서 봅니다</small></h2><div class="chips wrap">'+ds.map(d=>'<button class="fc '+(cur&&d.id===cur.id?'on':'')+'" data-act="docPick" data-v="'+d.id+'">'+esc(d.name)+'</button>').join('')+'<button class="fc" data-act="docUp">＋ HTML 업로드</button><button class="fc" data-act="docUrl">＋ 링크 추가</button></div>';
+  let h='<h2 class="pt">📂 자료함 <small>여행 계획 HTML을 올려 앱 안에서 봅니다</small></h2><div class="chips wrap">'+PIN_LINKS.map(l=>pinA(l)).join('')+ds.map(d=>'<button class="fc '+(cur&&d.id===cur.id?'on':'')+'" data-act="docPick" data-v="'+d.id+'">'+esc(d.name)+'</button>').join('')+'<button class="fc" data-act="docUp">＋ HTML 업로드</button><button class="fc" data-act="docUrl">＋ 링크 추가</button></div>';
   if(!cur)return h+'<div class="empty">아직 자료가 없습니다.<br>마일리지 계획안 등 HTML 파일을 올리면 이 화면에서 바로 볼 수 있고, 부부 공유가 켜져 있으면 함께 보입니다.<br><br><button class="btn" data-act="docUp">HTML 업로드</button></div>';
   h+='<div class="btns" style="margin:0 0 8px"><button class="btn ghost sm" data-act="docFull" data-v="'+cur.id+'">새 창으로 크게 보기</button><button class="btn ghost sm" data-act="docRen" data-v="'+cur.id+'">이름 변경</button><button class="btn danger sm" data-act="docDel" data-v="'+cur.id+'">삭제</button><span class="note" style="align-self:center">'+(cur.html?Math.round(cur.html.length/1024)+'KB · ':'')+dtStr(cur.ts)+'</span></div>';
   return h+(cur.html?'<iframe class="docv" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" id="docv"></iframe>':'<iframe class="docv" src="'+esc(cur.url)+'" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>');
