@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.20', APP_BUILD='2026-12-12';
+const APP_VER='0.19.21', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1540,7 +1540,16 @@ const aiPlaceM=p=>({addr:p.address||p.addr||'',lat:num(p.lat)||'',lng:num(p.lng)
 const aiCand=c=>({title:c.title||c.name||'',place:c.place||c.q||'',date:c.date&&/^\d{4}-\d\d-\d\d$/.test(c.date)?c.date:'',slot:c.slot||'',dur:durShow(c.dur),cost:num(c.cost)||'',cat:CATS.indexOf(c.cat)>=0?c.cat:'입장·체험',kids:c.kids||'',why:c.why||'',fit:c.fit!==false,src:c.src||'AI 추천',theme:c.theme||'',lat:num(c.lat)||'',lng:num(c.lng)||'',hours:c.hours||'',fee:c.fee||'',url:/^https?:/.test(c.url||'')?c.url:''});
 const stripId=x=>{const y=clean(x);delete y.id;delete y.ts;delete y.done;return y};
 function addAltRaw(t,a){t.alts=t.alts||{};if(!a.items||!a.items.length)return;const id='a'+uid();t.alts[id]={id,name:a.name||'후보 '+(Object.keys(t.alts).length+1),why:a.why||'',ord:Date.now()+Object.keys(t.alts).length,items:mk(a.items,x=>Object.assign({},x))}}
-function foldAI(t,o,name){
+/* AI 일정 줄·후보 활동의 장소를 장소 카드에 연결(없으면 후보 카드로 만듦) — 장소 카드 하나를 기준으로 */
+function aiPlaceName(it){const t=String(it.title||'').trim();if(MOVE_RX.test(t))return '';const p=String(it.place||'').trim(),af=t.split(/\s+[—–-]\s+/).slice(1).join(' ').trim();
+  /* 해외: place가 현지 명칭이고 제목에 한국어 이름이 있으면 카드 이름은 한국어, 검색어는 현지 명칭 */
+  const n=(p&&!/[가-힣]/.test(p)&&/[가-힣]/.test(af))?af:(p||af||(/[—–-]/.test(t)?'':t));return NOPLACE_RX.test(n)?'':lnCore(n)}
+function aiCardFor(t,it,name){const P=t.places=t.places||{};const nk=_nk(name);let c=Object.values(P).find(x=>_nk(x.name||'')===nk||(x.q&&_nk(x.q)===nk));if(!c){try{c=lnMatch(t,name,it.place)}catch(e){c=null}}if(c)return c;
+  const id='p'+uid(),han=/[가-힣]/.test(name),cat=it.cat||'';c={id,name,q:han?(it.place&&!/[가-힣]/.test(it.place)?String(it.place).trim():''):name,type:cat==='식비'?'식당·카페':cat==='숙박'?'숙소':cat==='쇼핑'?'쇼핑':'명소',status:'후보',cost:num(it.cost)||'',cat:cat||'',dur:it.dur?durShow(it.dur):'',memo:it.why||it.memo||'',lat:num(it.lat)||'',lng:num(it.lng)||'',src:'AI 일정',ts:Date.now()};if(!c.lat){delete c.lat;delete c.lng}P[id]=c;return c}
+function aiLinkCards(t,keepPlan){let n=0;const link=it=>{if(!it||it.from)return;const nm=aiPlaceName(it);if(!nm)return;const c=aiCardFor(t,it,nm);if(c){it.from='place:'+c.id;n++}};
+  lst(t,'alts').forEach(a=>Object.values(a.items||{}).forEach(link));if(!keepPlan)Object.values(t.plan||{}).forEach(link);
+  Object.values(t.cands||{}).forEach(x=>{const nm=lnCore(x.place||x.title||'');if(nm&&!NOPLACE_RX.test(nm))aiCardFor(t,{title:x.title,place:x.place,cat:x.cat,cost:x.cost,dur:x.dur,why:x.why},nm)});return n}
+function foldAI(t,o,name){const hadPlan=lst(t,'plan').length>0;
   t.cands=t.cands||{};t.places=t.places||{};
   addAltRaw(t,{name:name||o.planName||o.name,why:o.why,items:(o.schedule||[]).map(aiPlanItem)});
   (o.alts||[]).forEach(a=>addAltRaw(t,{name:a.name,why:a.why,items:(a.schedule||[]).filter(x=>x&&typeof x==='object').map(aiPlanItem)}));
@@ -1549,6 +1558,7 @@ function foldAI(t,o,name){
   Object.values(mk(o.places||[],aiPlaceM)).forEach(p=>{const k=p.name.trim();if(k&&!have.has(k)){p.status='후보';t.places[p.id]=p;have.add(k)}});
   if(!lst(t,'plan').length&&(o.schedule||[]).length)t.plan=mk(o.schedule,aiPlanItem);
   if(!t.info&&o.info){const inf={};INFO_F.forEach(f=>{if(o.info[f[0]])inf[f[0]]=String(o.info[f[0]])});t.info=inf}
+  if(t.model===2)aiLinkCards(t,hadPlan)
 }
 function foldTrip(base,o){
   addAltRaw(base,{name:o.name,why:o.why||'',items:lst(o,'plan').map(stripId)});
@@ -1618,7 +1628,7 @@ function aiPreview(o){
   let h='<div class="notebox ok" style="margin-top:10px"><b>'+(n>1?'후보 '+n+'개를 비교하고 하나를 고르세요':'결과 확인')+'</b>'+(o.summary?'<ul>'+[].concat(o.summary).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>';
   h+='<div class="aicmp" style="--n:'+n+'">'+o.trips.map((t,i)=>'<label class="aic"><div class="aich"><input type="radio" name="aiSel" class="aiSel" data-i="'+i+'"'+(i===0?' checked':'')+'><b>'+esc(t.name||t.dest||'후보 '+(i+1))+'</b><span class="chip">'+esc(t.cur||'KRW')+'</span></div><div class="sub">'+esc(t.dest||'')+' · '+esc(t.start||'')+' ~ '+esc(t.end||'')+'</div>'+(t.why?'<div class="aiwhy">'+esc(t.why)+'</div>':'')+'<div class="aik"><span>예산 <b>'+won(sum(Object.values(t.budget||{}).map(num)))+'</b></span><span>일정 '+(t.schedule||[]).length+'</span><span>일정 대안 '+(t.alts||[]).length+'</span><span>후보 활동 '+(t.options||[]).length+'</span><span>장소 '+(t.places||[]).length+'</span><span>예약 '+(t.reservations||[]).length+'</span></div><div class="aisch">'+days(t)+'</div>'+((t.alts||[]).length?'<div class="sub" style="margin-top:4px">대안: '+t.alts.map(a=>esc(a.name||'')).join(' / ')+'</div>':'')+'</label>').join('')+'</div>';
   if(o.mileage)h+='<label class="row"><input type="checkbox" id="aiMile" checked style="width:20px;height:20px"><div class="grow"><div class="ti">마일리지 검토 반영</div><div class="sub">탐색 → 마일리지 검토에 표시</div></div></label>';
-  h+='<div class="btns">'+(tg?'<button class="btn" data-act="aiBoard">🧩 카드로 직접 짜기</button><button class="btn ghost" data-act="aiApply" data-v="target">"'+esc(tg.name)+'"에 일정 후보로 넣기</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="targetAll">후보 '+n+'개 모두 넣기</button>':''):'<button class="btn" data-act="aiBoard">🧩 카드로 직접 짜기</button><button class="btn ghost" data-act="aiApply" data-v="new">'+(n>1?'선택한 후보의 추천안 그대로 적용':'추천안 그대로 적용')+'</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="merge">같은 여행지라면: 선택 후보를 기본으로, 나머지는 일정 후보로 합치기</button>':''))+'</div>';
+  h+='<div class="btns">'+(tg?'<button class="btn" data-act="aiBoard">🧩 카드로 직접 짜기</button><button class="btn ghost" data-act="aiApply" data-v="target">"'+esc(tg.name)+'"에 일정 후보로 넣기</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="targetAll">후보 '+n+'개 모두 넣기</button>':''):'<button class="btn" data-act="aiBoard">🧩 카드로 직접 짜기</button><button class="btn ghost" data-act="aiApply" data-v="new">'+(n>1?'선택한 후보로 새 여행 만들기':'새 여행으로 만들기')+'</button>'+(n>1?'<button class="btn ghost" data-act="aiApply" data-v="merge">같은 여행지라면: 선택 후보를 기본으로, 나머지는 일정 후보로 합치기</button>':''))+'</div>'+(!tg&&trips().length?'<div class="notebox" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>이미 만든 여행에 비교용으로 넣기</b><select class="inp" id="aiTgtSel" style="width:auto;min-width:180px">'+trips().map(x=>'<option value="'+x.id+'"'+(x.id===cfg.cur?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><button class="btn sm" data-act="aiApply" data-v="target">선택한 후보 넣기</button>'+(n>1?'<button class="btn ghost sm" data-act="aiApply" data-v="targetAll">후보 '+n+'개 모두 넣기</button>':'')+'<span class="note" style="flex-basis:100%">지금 일정은 그대로 두고 ② 일정 짜보기에 AI 안으로 추가됩니다. 나란히 비교해 보고 「이 안으로 확정」하거나 편집하세요. 장소는 장소 모으기에 후보 카드로 들어갑니다.</span></div>':'');
   return h+'<div class="note" style="margin-top:6px"><b>카드로 직접 짜기</b>: 장소·활동을 테마별 카드로 펼쳐 날짜·시간대에 배치합니다. <b>추천안 그대로 적용</b>: AI 일정을 그대로 초안으로 씁니다. 여행은 하나만 만들어지고, 고르지 않은 후보는 아래 "후보 비교함"에 남아 나중에 다시 고를 수 있습니다.</div>';
 }
 
@@ -2552,8 +2562,9 @@ const A={
   runOpen(d){const r=(S.aiRuns||{})[d.v];if(!r||!r.raw)return;ui.aiParsed={summary:r.summary||[],trips:r.raw};ui.aiText='';ui.aiStep=3;render();window.scrollTo(0,0)},
   aiApply(d){const o=ui.aiParsed;if(!o)return;const r=document.querySelector('.aiSel:checked'),i=d.i!=null?+d.i:(r?+r.dataset.i:0),x=o.trips[i],mode=d.v||'new',mile=$('#aiMile')&&$('#aiMile').checked&&o.mileage;
     const rid='run-'+uid();let id,nm='';
-    if(mode==='target'||mode==='targetAll'){const t0=S.trips[ui.aiTarget];if(!t0)return toast('대상 여행을 찾지 못했습니다');const t=clean(t0);
-      if(!lst(t,'alts').length&&lst(t,'plan').length)addAltRaw(t,{name:'현재 일정',items:lst(t,'plan').map(stripId)});
+    if(mode==='target'||mode==='targetAll'){const sel=$('#aiTgtSel');if(sel&&sel.value)ui.aiTarget=sel.value;const t0=S.trips[ui.aiTarget];if(!t0)return toast('대상 여행을 찾지 못했습니다');const t=clean(t0);
+      if(t.model===2){if(!(t.altCur&&(t.alts||{})[t.altCur])&&lst(t,'plan').length){t.alts=t.alts||{};t.alts.live={id:'live',name:'현재 일정',why:'AI 후보를 넣기 전 일정 (③ 확정 일정에 반영 중)',ord:0,items:{}};t.altCur='live'}}
+      else if(!lst(t,'alts').length&&lst(t,'plan').length)addAltRaw(t,{name:'현재 일정',items:lst(t,'plan').map(stripId)});
       (mode==='targetAll'?o.trips:[x]).forEach((y,k)=>foldAI(t,y,y.planName||y.name||('AI 후보 '+(k+1))));
       put('trips/'+t.id,t,true);id=t.id;nm=t.name}
     else{const t=aiToTrip(x,rid);
