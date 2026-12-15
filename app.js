@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.18', APP_BUILD='2026-12-12';
+const APP_VER='0.19.19', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1660,8 +1660,10 @@ function boardFillRec(bd){const sl={},byK={},P=bd.src.places||[];Object.values(b
 function boardFromTrip(t){const x={name:t.name,dest:t.dest,start:t.start,end:t.end,schedule:lst(t,'plan'),alts:lst(t,'alts').map(a=>({name:a.name,schedule:lst(a,'items')})),options:lst(t,'cands').filter(c=>!c.used),places:lst(t,'places')};
   const bd=boardFrom(x,t.id);bd.dates=tripDays(t);bd.slots=boardFillRec(bd);return bd}
 const placedWhere=(bd,id)=>{for(const k in bd.slots)if((bd.slots[k]||[]).indexOf(id)>=0)return k;return''};
+/* 동기화(Firebase)를 거치면 빈 배열은 사라지고, 중간이 빠진 배열은 객체로 바뀐다 → 보드 값을 다시 배열로 맞춘다 */
+function bdNorm(bd){if(!bd)return bd;bd.dates=asArr(bd.dates);bd.cards=bd.cards||{};const sl={};Object.entries(bd.slots||{}).forEach(([k,v])=>{const a=asArr(v);if(a.length)sl[k]=a});bd.slots=sl;Object.values(bd.cards).forEach(c=>{if(c&&c.acts&&!Array.isArray(c.acts)&&typeof c.acts==='object')c.acts=asArr(c.acts)});bd.src=bd.src||{};return bd}
 function viewBoard(){
-  const bd=S.board;if(!bd||!bd.cards)return '<div class="empty">🧩 아직 펼쳐 둔 카드가 없습니다.<br>③ 결과 비교·반영에서 후보를 고른 뒤 <b>"카드로 직접 짜기"</b>를 누르세요.<br>이미 만든 여행은 계획 › ② 일정 짜보기의 <b>"카드로 다시 짜기"</b>로 그 화면에서 바로 고칠 수 있습니다.</div>';
+  const bd=bdNorm(S.board);if(!bd||!bd.cards)return '<div class="empty">🧩 아직 펼쳐 둔 카드가 없습니다.<br>③ 결과 비교·반영에서 후보를 고른 뒤 <b>"카드로 직접 짜기"</b>를 누르세요.<br>이미 만든 여행은 계획 › ② 일정 짜보기의 <b>"카드로 다시 짜기"</b>로 그 화면에서 바로 고칠 수 있습니다.</div>';
   const cs=Object.values(bd.cards),f=ui.bTheme||'전체',sel=ui.bSel&&bd.cards[ui.bSel],tg=bd.target&&S.trips[bd.target];
   const th=THEMES.filter(x=>cs.some(c=>c.theme===x));
   let h='<div class="card bhd"><div class="bht"><b>🧩 카드로 일정 짜기</b><span class="note">'+esc(bd.src.name||bd.src.dest||'')+(tg?' · "'+esc(tg.name)+'" 다시 짜기':'')+'</span></div><div class="note">카드 <b>제목을 끌어다</b> 날짜·시간대 칸에 놓거나, <b>제목을 누른 뒤 칸을 누르면</b> 들어갑니다. ▾로 자세한 정보를 펼쳐 보세요. 다 짜면 <b>적용</b>을 누르세요 — 계획에서 동선·이동 시간을 검토합니다.</div>';
@@ -1675,7 +1677,7 @@ function viewBoard(){
     return '<div class="bs'+(over?' over2':'')+(sel?' tgt':'')+'" data-k="'+k+'" data-act="bDrop"><div class="bsl">'+s[0]+(tot?'<span class="'+(over?'neg':'')+'">'+durTxt(tot)+(over?' · 빡빡함':'')+'</span>':'')+'</div>'+ids.map(id=>{const c=bd.cards[id];return '<div class="bpc'+(ui.bSel===id&&ui.bSelFrom===k?' on':'')+(placedAll(bd,id).length>1?' multi':'')+'" draggable="true" data-card="'+id+'" data-act="bPick" data-v="'+id+'" data-k="'+k+'"><span>'+(TH_IC[c.theme]||'📌')+'</span>'+esc(c.title)+'<button class="bx" data-act="bRemove" data-v="'+id+'" data-k="'+k+'" aria-label="이 칸에서 빼기">✕</button></div>'}).join('')+(ids.length?'':'<div class="bemp">'+(sel?'여기에 넣기':'비어 있음')+'</div>')+'</div>'}).join('')+'</div>').join('')+'</div>'+P+'</div>';
   return h;
 }
-function boardPlace(id,k,from,before){const bd=S.board;if(!bd)return;const sl=clean(bd.slots||{});const rm=x=>{sl[x]=(sl[x]||[]).filter(y=>y!==id);if(!sl[x].length)delete sl[x]};if(from)rm(from);else if(!k)Object.keys(sl).forEach(rm);
+function boardPlace(id,k,from,before){const bd=bdNorm(S.board);if(!bd)return;const sl=clean(bd.slots||{});const rm=x=>{sl[x]=(sl[x]||[]).filter(y=>y!==id);if(!sl[x].length)delete sl[x]};if(from)rm(from);else if(!k)Object.keys(sl).forEach(rm);
   if(k&&(sl[k]||[]).indexOf(id)<0){const a=sl[k]=sl[k]||[],i=before&&before!==id?a.indexOf(before):-1;if(i>=0)a.splice(i,0,id);else a.push(id)}ui.bSel=null;ui.bSelFrom='';put('board/slots',sl)}
 const placedAll=(bd,id)=>Object.keys(bd.slots||{}).filter(k=>(bd.slots[k]||[]).indexOf(id)>=0).sort();
 function boardPlanItems(bd){const out=[];bd.dates.forEach(d=>SLOTS.forEach(s=>{let tm=s[1];(bd.slots[d+'|'+s[0]]||[]).forEach(id=>{const c=bd.cards[id];if(!c)return;out.push(Object.assign({date:d,time:tm,title:((c.acts||[])[0]?c.acts[0]+' — ':'')+c.title,place:c.place||'',cost:c.pid?'':(c.cost||''),cat:({'식당·카페':'식비','쇼핑':'쇼핑','숙소':'숙박','이동':'교통'})[c.theme]||'입장·체험',dur:c.dur||'',lat:c.lat||'',lng:c.lng||'',memo:c.pid?'':(c.why||'')},c.pid?{from:'place:'+c.pid}:{}));const m=+tm.slice(0,2)*60+ +tm.slice(3)+num(c.dur||60)+20;tm=pad(Math.floor(m/60)%24)+':'+pad(m%60)})}));return out}
@@ -2157,7 +2159,7 @@ function render(){
   ui._w=window.innerWidth>=1024;
   const t=T();if(t)cfg.cur=t.id;
   $('#hdr').innerHTML=headerHtml();$('#nav').innerHTML=navHtml();
-  let h='',s=sub();
+  let h='',s=sub();try{
   if(ui.menu==='home')h=!trips().length?startScreen():(isJ()?viewHome():viewHomeP());
   else if(ui.menu==='rate')h='<div class="pgback"><button class="btn ghost sm" data-act="back">‹ 돌아가기</button><b>💱 환율</b></div>'+viewFx();
   else if(ui.menu==='explore')h=subtabs()+({month:viewMonth,aicmp:viewAICmp,mile:viewMile,hol:viewHolList,ai:viewAI,docs:viewDocs}[s])();
@@ -2171,6 +2173,8 @@ function render(){
     else if(ui.menu==='go')h+=({today:viewToday,exp:viewExp,quick:viewQuick,guide:viewGuide}[s])(t);
     else if(ui.menu==='review')h+=({cmp:viewCmp,stat:viewStat,mycmp:viewTripsCmp,share:viewShare}[s])(t);
   }
+  }catch(e){console.error(e);/* 한 화면에서 오류가 나도 메뉴 이동은 되게: 오류 내용과 복구 버튼을 보여 준다 */
+    h=(ui.menu==='explore'||ui.menu==='home'||ui.menu==='rate'||!t?subtabs():tripHead(t)+subtabs())+'<div class="card"><h3>⚠️ 이 화면을 여는 중 오류가 났습니다</h3><div class="note">다른 메뉴는 그대로 쓸 수 있습니다. 아래 내용을 알려 주시면 고치겠습니다.</div><pre class="mono" style="white-space:pre-wrap;font-size:12px;background:var(--bg2,#f3f4f6);padding:8px;border-radius:8px">'+esc(String(e&&e.message||e))+'\n'+esc(String(e&&e.stack||'').split('\n').slice(1,4).join('\n'))+'</pre><div class="btns">'+(ui.menu==='explore'?'<button class="btn" data-act="aiReset">🧭 AI 탐색 1단계부터 다시 보기</button>':'')+'<button class="btn ghost" data-act="menu" data-v="home">🏠 홈으로</button></div></div>'}
   const fb=FAB[ui.menu]&&(FAB[ui.menu][s]||FAB[ui.menu]._);
   if(fb&&(t||(ui.menu==='home'&&trips().length)||s==='docs'))h+='<button class="fab" data-act="fab" data-v="'+fb+'" aria-label="추가">＋</button>';
   const keep=window.scrollY,ae=document.activeElement,af=ae&&ae.classList&&ae.classList.contains('kg')?{id:ae.dataset.id,f:ae.dataset.f}:null;
@@ -2198,6 +2202,7 @@ async function geoPendingRun(t){await tripCtrFix(t);t=S.trips[t.id]||t;const ps=
     geoFind(it.name,it.place,it.q,t).then(g=>{const B='trips/'+t.id+'/'+it.k+'/'+it.x.id+'/';if(g&&g.net){i=all.length;ui.geoMiss=miss;toast('위치 검색 서비스에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요 ('+ok+'곳 완료)');render();return 'stop'}if(g){ok++;put(B+'lat',g.lat,true);put(B+'lng',g.lng,true);put(B+'addr',null,true)}else{miss.push(it.name);if(it.out&&!isDom(t)){put(B+'lat',null,true);put(B+'lng',null,true)}}}).catch(()=>miss.push(it.name)).then(x=>{if(x!=='stop')setTimeout(step,useKakao(it.name,t)?200:1100)})};step()}
 const A={
   menu(d){ui.menu=d.v;render();window.scrollTo(0,0)},
+  aiReset(){ui.aiStep=1;ui.aiParsed=null;ui.sub.explore='ai';render();window.scrollTo(0,0)},
   navMenu(d){const m=d.v;ui.navOpen=ui.navOpen||{};if(ui.menu===m&&matchMedia('(min-width:1024px)').matches){ui.navOpen[m]=!navOpen(m);render();return}ui.navOpen[m]=true;A.menu(d)},
   navTog(d){ui.navOpen=ui.navOpen||{};ui.navOpen[d.v]=!navOpen(d.v);render()},
   navSub(d){ui.menu=d.m;ui.sub[d.m]=d.v;render();window.scrollTo(0,0)},
@@ -2511,11 +2516,11 @@ const A={
   bRemove(d){boardPlace(d.v,'',d.k||null)},
   bOpen(d){ui.bOpen=ui.bOpen||{};ui.bOpen[d.v]=!ui.bOpen[d.v];render()},
   bTheme(d){ui.bTheme=d.v;render()},
-  bFillRec(){const bd=S.board;if(!bd)return;if(Object.keys(bd.slots||{}).length&&!confirm('지금 배치를 AI 추천안 배치로 바꿀까요?'))return;put('board/slots',boardFillRec(bd))},
+  bFillRec(){const bd=bdNorm(S.board);if(!bd)return;if(Object.keys(bd.slots||{}).length&&!confirm('지금 배치를 AI 추천안 배치로 바꿀까요?'))return;put('board/slots',boardFillRec(bd))},
   bClear(){if(confirm('칸에 넣은 카드를 모두 빼낼까요?'))put('board/slots',{})},
   bClose(){if(confirm('카드 보드를 닫을까요? 배치한 내용은 사라집니다.')){put('board',null);ui.aiStep=3;render()}},
   bDates(){const a=$('#bS').value,b=$('#bE').value;if(!a)return toast('출발일을 고르세요');put('board/dates',dateRange(a,b||a))},
-  bApply(){const bd=S.board;if(!bd)return;const items=boardPlanItems(bd);if(!items.length)return toast('칸에 카드를 하나 이상 넣으세요');
+  bApply(){const bd=bdNorm(S.board);if(!bd)return;const items=boardPlanItems(bd);if(!items.length)return toast('칸에 카드를 하나 이상 넣으세요');
     const placed=new Set(Object.values(bd.slots).flat()),rest=Object.values(bd.cards).filter(c=>!placed.has(c.id));let t,id;
     const restC=mk(rest.map(c=>({title:c.title,place:c.place,date:c.rec||'',slot:c.recSlot||'',dur:c.dur,cost:c.cost,cat:'입장·체험',kids:c.kids,why:c.why,theme:c.theme,lat:c.lat,lng:c.lng,fit:true,src:c.from})),aiCand);
     if(bd.target&&S.trips[bd.target]){t=clean(S.trips[bd.target]);if(lst(t,'plan').length)addAltRaw(t,{name:'적용 전 일정 ('+md(today())+')',items:lst(t,'plan').map(stripId)});t.plan=mk(items,x=>x);
