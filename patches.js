@@ -1,0 +1,225 @@
+/* 여행크루 J&P 1회 적용 업데이트 패키지
+   앱이 대상 여행을 찾으면 화면 위에 "한 번에 적용하기" 카드를 띄웁니다.
+   적용 기록은 여행 데이터(t.patches)에 남아 부부 공유 기기에서 다시 뜨지 않습니다. */
+(function(){
+const D1='2027-10-16',D2='2027-10-17',D3='2027-10-18',D4='2027-10-19';
+const YT=id=>({kind:'유튜브',u:'https://www.youtube.com/watch?v='+id});
+const HTML_LINK='https://claude.ai/artifact/28vvShMy8zjKJWnWwJz6De';
+
+/* ---------- 공통 일정 조각 ---------- */
+const ARR=[
+ {date:D1,time:'09:25',title:'도착 — 후쿠오카공항 국제선 터미널',place:'후쿠오카공항 국제선 터미널',cat:'항공',dur:60,memo:'KE787 인천 08:00 → 후쿠오카 09:25 (발권 완료). 입국 심사·수하물 약 1시간'}];
+const DEP=[
+ {date:D4,time:'14:25',title:'공항 도착 — 후쿠오카공항 국제선 터미널',place:'후쿠오카공항 국제선 터미널',cat:'항공',dur:120,memo:'출발 2시간 전 도착. 면세 쇼핑은 출국 심사 뒤'},
+ {date:D4,time:'16:25',title:'출발 — KE780 후쿠오카 → 인천',place:'후쿠오카공항 국제선 터미널',cat:'항공',dur:100,memo:'18:05 인천 제2터미널 도착 (발권 완료)'}];
+const MARINE=(d,t0)=>[
+ {date:d,time:t0||'09:00',title:'이동 — JR 하카타역 → 우미노나카미치역',place:'',cat:'교통',dur:40,cost:3000,memo:'JR 가고시마본선 → 가시이역에서 가시이선 환승. 약 35~40분. 4인 편도 약 1,000엔대(추정)'},
+ {date:d,time:'09:40',title:'수족관 — 마린월드 우미노나카미치',place:'마린월드 우미노나카미치',cat:'입장·체험',dur:170,cost:63000,pick:true,chk:'돌고래·바다사자 쇼 시간표',memo:'어른 2,500엔·초중생 1,200엔 → 4인 7,400엔. 입장하자마자 쇼 시간표 확인'},
+ {date:d,time:'12:30',title:'점심 — 마린월드 우미노나카미치',place:'마린월드 우미노나카미치',cat:'식비',dur:60,cost:40000,memo:'관내 레스토랑 또는 해변공원 매점(추정 비용)'},
+ {date:d,time:'13:30',title:'공원 — 우미노나카미치 해변공원',place:'우미노나카미치 해변공원',cat:'입장·체험',dur:150,cost:7700,pick:true,memo:'15세 이상 450엔, 중학생 이하 무료. 동물의 숲(카피바라·캥거루), 대형 트램펄린, 자전거 대여. 공원이 넓어 자전거나 순환 열차 추천'},
+ {date:d,time:'16:10',title:'고속선 — 우미나카 라인 (우미노나카미치 → 모모치)',place:'우미나카 라인',cat:'교통',dur:30,cost:28000,chk:'운항 시각·당일 운항 여부',memo:'약 20분. 어른 1,100엔·어린이 550엔(편도). 날씨에 따라 결항 가능 → 결항 시 JR로 복귀'},
+ {date:d,time:'16:45',title:'석양 — 후쿠오카 타워',place:'후쿠오카 타워',cat:'입장·체험',dur:80,cost:27000,memo:'모모치 해변 바로 앞. 10월 중순 일몰 약 17:50(추정). 전망대 요금은 방문 전 확인'},
+ {date:d,time:'18:15',title:'산책 — 모모치 해변',place:'모모치 해변',cat:'기타',dur:30,memo:'인공 해변과 마리존. 바닷가 산책 후 버스나 택시로 숙소 복귀'}];
+const LALA=(d,t0)=>[
+ {date:d,time:t0||'10:00',title:'쇼핑·놀이 — 라라포트 후쿠오카',place:'라라포트 후쿠오카',cat:'쇼핑',dur:180,cost:50000,pick:true,memo:'10:00 개장. 실물 크기 건담(뉴 건담) 입상, 키즈 놀이 시설과 쇼핑몰. 하카타역에서 버스·택시 약 15~20분'},
+ {date:d,time:'12:30',title:'점심 — 라라포트 후쿠오카',place:'라라포트 후쿠오카',cat:'식비',dur:60,cost:35000,memo:'푸드코트'}];
+const CANAL=(d,t0,dinner)=>[
+ {date:d,time:t0||'17:30',title:'구경 — 캐널시티 하카타',place:'캐널시티 하카타',cat:'쇼핑',dur:90,cost:20000,pick:true,memo:'분수쇼는 보통 10:00~22:00 매시 정각·30분(공연 시간 현장 확인). 저녁 시간대 영상 분수쇼가 화려함'},
+ {date:d,time:dinner||'19:00',title:'저녁 — 캐널시티 하카타',place:'캐널시티 하카타',cat:'식비',dur:70,cost:45000,memo:'5층 라멘 스타디움 등. 아이 메뉴 있는 식당 선택'}];
+
+/* ---------- A안: 유후인 료칸 1박 유지 (중간 가격대) ---------- */
+const A=[...ARR,
+ {date:D1,time:'10:40',title:'렌터카 인수 — 토요타렌터카 후쿠오카공항점',place:'토요타렌터카 후쿠오카공항점',cat:'교통',dur:30,chk:'국제운전면허증·주니어시트 2개·ETC 카드',memo:'2일 대여, 하카타역점 반납(같은 현이라 편도 반납 무료). 영업 08:00~20:00'},
+ {date:D1,time:'11:10',title:'이동 — 후쿠오카공항 → 유후인',place:'',cat:'교통',dur:100,cost:30000,memo:'규슈·오이타 자동차도 약 1시간 40분. 통행료 편도 약 3,500엔(추정)'},
+ {date:D1,time:'12:50',title:'점심 — 유노쓰보 거리',place:'유노쓰보 거리',cat:'식비',dur:60,cost:40000,memo:'유후인역 앞~긴린코 사이 거리. 식당은 장소 모으기 후보에서 선택'},
+ {date:D1,time:'13:50',title:'산책·간식 — 유노쓰보 거리',place:'유노쓰보 거리',cat:'쇼핑',dur:60,cost:15000,memo:'고로케·롤케이크 등 간식 거리. 주말 오후는 붐빔'},
+ {date:D1,time:'14:50',title:'산책 — 긴린코 호수',place:'긴린코 호수',cat:'기타',dur:40,memo:'호수 둘레 짧은 산책. 물가 안전 주의'},
+ {date:D1,time:'15:40',title:'체크인 — 유후인 보쿠조노이에',place:'유후인 보쿠조노이에',cat:'숙박',dur:30,cost:800000,chk:'4인 별채 객실·아이 요금',memo:'전 객실 별채, 객실마다 지정 가족탕(무료). 2명 50,600엔부터 → 4인 약 8.6만~9.5만엔(토요일 추정). 입탕세 어른 250엔'},
+ {date:D1,time:'16:30',title:'온천 — 유후인 보쿠조노이에',place:'유후인 보쿠조노이에',cat:'기타',dur:60,pick:true,memo:'객실 지정 가족탕으로 4인 함께 입욕. 노천 대욕장은 남녀 교대제'},
+ {date:D1,time:'18:00',title:'저녁 — 유후인 보쿠조노이에',place:'유후인 보쿠조노이에',cat:'식비',dur:90,memo:'료칸 가이세키(숙박 요금 포함). 아이 식사 종류 예약 시 선택'},
+ {date:D2,time:'07:00',title:'아침 온천 — 유후인 보쿠조노이에',place:'유후인 보쿠조노이에',cat:'기타',dur:40,memo:'노천 대욕장. 아침 이용 06:00~09:30'},
+ {date:D2,time:'07:50',title:'아침 — 유후인 보쿠조노이에',place:'유후인 보쿠조노이에',cat:'식비',dur:50},
+ {date:D2,time:'09:00',title:'이동 — 유후인 → 아프리칸 사파리',place:'',cat:'교통',dur:40,memo:'차로 약 40분'},
+ {date:D2,time:'09:45',title:'사파리 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'입장·체험',dur:200,cost:121000,pick:true,chk:'정글버스 탑승 시각',memo:'입장 어른 2,600엔·4세~중학생 1,500엔 + 정글버스 1인 1,500엔 = 4인 14,200엔. 도착 즉시 정글버스 시각부터 확보'},
+ {date:D2,time:'13:10',title:'점심 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'식비',dur:50,cost:35000},
+ {date:D2,time:'14:10',title:'이동 — 아프리칸 사파리 → 하카타',place:'',cat:'교통',dur:110,cost:35000,memo:'약 1시간 50분. 휴게소 1회'},
+ {date:D2,time:'16:10',title:'렌터카 반납 — 토요타렌터카 하카타역점',place:'토요타렌터카 하카타역점',cat:'교통',dur:20,memo:'주유 후 반납. 하카타역 도보 3분'},
+ {date:D2,time:'16:40',title:'체크인 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:30,cost:600000,chk:'4인 객실 정원',memo:'2박. 대욕장 있음, 하카타역·캐널시티 도보권. 1박 약 3.5만엔(추정)'},
+ ...CANAL(D2,'17:40','19:00'),
+ ...MARINE(D3,'09:00'),
+ {date:D3,time:'19:00',title:'저녁 — 나카스 포장마차 거리',place:'나카스 포장마차 거리',cat:'식비',dur:70,cost:40000,memo:'강변 포장마차(야타이). 자리 좁음, 현금 준비. 아이 동반은 이른 시간 추천'},
+ {date:D4,time:'09:30',title:'체크아웃 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:20,memo:'짐을 들고 택시로 라라포트 이동(트렁크 큰 택시 요청)'},
+ ...LALA(D4,'10:00'),
+ {date:D4,time:'13:45',title:'이동 — 라라포트 후쿠오카 → 후쿠오카공항 국제선',place:'',cat:'교통',dur:30,cost:25000,memo:'택시 약 20~25분(추정)'},
+ ...DEP];
+
+/* ---------- B안: 유후인 없이 후쿠오카 3박, 아이 체험 위주 ---------- */
+const B=[...ARR,
+ {date:D1,time:'10:40',title:'이동 — 후쿠오카공항 → 라라포트 후쿠오카',place:'',cat:'교통',dur:25,cost:25000,memo:'택시 약 20분(추정). 짐이 많으면 호텔에 먼저 맡기는 순서도 가능'},
+ ...LALA(D1,'11:10').map(x=>Object.assign({},x,x.cat==='식비'?{time:'13:00'}:{})),
+ {date:D1,time:'15:00',title:'체크인 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:30,cost:900000,chk:'4인 객실 정원',memo:'3박. 대욕장 있음. 1박 약 3.5만엔(추정)'},
+ {date:D1,time:'16:00',title:'쇼핑 — JR 하카타시티',place:'JR 하카타시티',cat:'쇼핑',dur:80,cost:30000,memo:'포켓몬센터·키디랜드 등 아이 쇼핑'},
+ ...CANAL(D1,'17:40','18:40'),
+ ...MARINE(D2,'09:00'),
+ {date:D2,time:'19:00',title:'저녁 — 텐진',place:'텐진 지하상가',cat:'식비',dur:70,cost:45000,memo:'모모치에서 버스로 텐진 이동 후 식사'},
+ {date:D3,time:'09:30',title:'체험 — 후쿠오카시 과학관',place:'후쿠오카시 과학관',cat:'입장·체험',dur:150,cost:12000,pick:true,memo:'어른 510엔·초중생 200엔. 화요일 휴관(월요일은 개관). 돔 극장(플라네타리움) 별도 요금'},
+ {date:D3,time:'12:10',title:'점심 — 롯폰마쓰',place:'후쿠오카시 과학관',cat:'식비',dur:60,cost:35000,memo:'과학관 건물 주변 롯폰마쓰 식당가'},
+ {date:D3,time:'13:30',title:'공원 — 오호리 공원',place:'오호리 공원',cat:'기타',dur:80,memo:'호수 산책, 백조 보트, 놀이터'},
+ {date:D3,time:'15:00',title:'산책 — 후쿠오카성 터',place:'후쿠오카성 터',cat:'기타',dur:60,memo:'마이즈루 공원 안 성터. 천수대에서 시내 전망'},
+ {date:D3,time:'16:30',title:'놀이 — 보스 이조 후쿠오카',place:'보스 이조 후쿠오카',cat:'입장·체험',dur:120,cost:40000,chk:'초등생 이용 가능 시설·요금',memo:'페이페이돔 옆 엔터테인먼트 빌딩(팀랩 포레스트 등). 시설별 요금·운영 시간은 방문 전 확인(추정 비용)'},
+ {date:D3,time:'18:40',title:'저녁 — 나카스 포장마차 거리',place:'나카스 포장마차 거리',cat:'식비',dur:70,cost:40000,memo:'현금 준비'},
+ {date:D4,time:'09:30',title:'체크아웃·짐 보관 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:20},
+ {date:D4,time:'10:00',title:'체험 — 후쿠오카 호빵맨 어린이 박물관',place:'후쿠오카 호빵맨 어린이 박물관',cat:'입장·체험',dur:100,cost:75000,memo:'1세 이상 2,000~2,200엔(날짜별). 초1에게 적당, 초3에게는 다소 어릴 수 있음 → 대신 텐진 쇼핑도 가능'},
+ {date:D4,time:'12:00',title:'점심 — JR 하카타시티',place:'JR 하카타시티',cat:'식비',dur:60,cost:35000},
+ {date:D4,time:'13:20',title:'이동 — 하카타 → 후쿠오카공항 국제선 (짐 찾은 뒤)',place:'',cat:'교통',dur:40,cost:20000,memo:'택시 약 20분 또는 지하철+셔틀'},
+ ...DEP];
+
+/* ---------- C안: 4인 가족이 많이 가는 무난한 코스 ---------- */
+const C=[...ARR,
+ {date:D1,time:'10:40',title:'이동 — 공항 → 하카타 호텔(짐 맡기기)',place:'',cat:'교통',dur:30,cost:2000,memo:'지하철 공항선 약 5분(국내선역까지 무료 셔틀). 어른 260엔(추정)'},
+ {date:D1,time:'11:30',title:'점심 — 캐널시티 하카타',place:'캐널시티 하카타',cat:'식비',dur:60,cost:45000,memo:'라멘 스타디움'},
+ {date:D1,time:'12:30',title:'구경 — 캐널시티 하카타',place:'캐널시티 하카타',cat:'쇼핑',dur:90,cost:20000,pick:true,memo:'분수쇼'},
+ {date:D1,time:'14:30',title:'쇼핑 — JR 하카타시티',place:'JR 하카타시티',cat:'쇼핑',dur:90,cost:30000,memo:'포켓몬센터·키디랜드'},
+ {date:D1,time:'16:00',title:'체크인 — 호텔 포르차 하카타에키 치쿠시구치 II',place:'호텔 포르차 하카타에키 치쿠시구치 II',cat:'숙박',dur:30,cost:750000,chk:'4인 객실 정원',memo:'3박. 가성비 하카타역 호텔(추정 금액)'},
+ {date:D1,time:'18:00',title:'저녁 — 나카스 포장마차 거리',place:'나카스 포장마차 거리',cat:'식비',dur:70,cost:40000},
+ {date:D2,time:'08:30',title:'투어 — 유후인·벳푸 1일 버스투어',place:'유후인·벳푸 버스투어',cat:'입장·체험',dur:600,cost:220000,pick:true,chk:'투어 예약(한국 여행사·현지 투어)',memo:'하카타 출발, 유후인 유노쓰보 거리·긴린코 + 벳푸 지옥순례 등. 1인 약 6,000~9,000엔 수준(추정). 코스·포함 사항은 상품마다 다름'},
+ {date:D2,time:'19:00',title:'저녁 — 하카타역',place:'JR 하카타시티',cat:'식비',dur:60,cost:40000},
+ ...MARINE(D3,'09:00'),
+ {date:D3,time:'19:00',title:'저녁 — 텐진',place:'텐진 지하상가',cat:'식비',dur:70,cost:45000},
+ {date:D4,time:'09:00',title:'체크아웃·짐 보관 — 호텔 포르차 하카타에키 치쿠시구치 II',place:'호텔 포르차 하카타에키 치쿠시구치 II',cat:'숙박',dur:20},
+ {date:D4,time:'09:40',title:'공원 — 오호리 공원',place:'오호리 공원',cat:'기타',dur:70},
+ {date:D4,time:'11:10',title:'쇼핑 — 텐진 지하상가',place:'텐진 지하상가',cat:'쇼핑',dur:60,cost:40000,memo:'돈키호테·드러그스토어'},
+ {date:D4,time:'12:15',title:'점심 — 텐진',place:'텐진 지하상가',cat:'식비',dur:50,cost:35000},
+ {date:D4,time:'13:20',title:'이동 — 하카타 → 후쿠오카공항 국제선 (짐 찾은 뒤)',place:'',cat:'교통',dur:45,cost:20000},
+ ...DEP];
+
+/* ---------- D안: AI 추천 — 벳푸 온천 리조트 + 사파리 + 수족관 ---------- */
+const Dp=[...ARR,
+ {date:D1,time:'10:40',title:'렌터카 인수 — 토요타렌터카 후쿠오카공항점',place:'토요타렌터카 후쿠오카공항점',cat:'교통',dur:30,chk:'국제운전면허증·주니어시트 2개·ETC 카드',memo:'2일 대여, 하카타역점 반납'},
+ {date:D1,time:'11:10',title:'이동 — 후쿠오카공항 → 벳푸',place:'',cat:'교통',dur:120,cost:40000,memo:'약 2시간. 통행료 편도 약 4,500엔(추정)'},
+ {date:D1,time:'13:15',title:'점심 — 벳푸',place:'우미지고쿠',cat:'식비',dur:50,cost:35000,memo:'지옥순례 주변 식당. 지옥찜 요리 체험도 가능'},
+ {date:D1,time:'14:10',title:'구경 — 우미지고쿠',place:'우미지고쿠',cat:'입장·체험',dur:60,cost:12000,memo:'푸른 열탕 연못과 큰 연잎. 요금은 방문 전 확인(추정 비용)'},
+ {date:D1,time:'15:30',title:'체크인 — 스기노이 호텔',place:'스기노이 호텔',cat:'숙박',dur:30,cost:850000,chk:'4인 객실·아이 요금',memo:'벳푸 언덕 위 대형 온천 리조트. 2027년 4~11월 4인 1실 1인 21,100~37,300엔(뷔페 2식) → 토요일 4인 약 9만~11만엔(추정). 아쿠아가든·타나유 이용 포함'},
+ {date:D1,time:'16:10',title:'온천 수영장 — 스기노이 호텔',place:'스기노이 호텔',cat:'기타',dur:120,pick:true,memo:'아쿠아가든: 수영복 입고 가족이 함께 들어가는 온천 수영장(저녁 분수쇼). 타나유: 바다가 보이는 계단식 노천 대욕장'},
+ {date:D1,time:'18:30',title:'저녁 — 스기노이 호텔',place:'스기노이 호텔',cat:'식비',dur:90,memo:'뷔페(숙박 요금 포함)'},
+ {date:D2,time:'07:30',title:'아침 — 스기노이 호텔',place:'스기노이 호텔',cat:'식비',dur:50},
+ {date:D2,time:'08:50',title:'이동 — 벳푸 → 아프리칸 사파리',place:'',cat:'교통',dur:40},
+ {date:D2,time:'09:30',title:'사파리 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'입장·체험',dur:200,cost:121000,pick:true,chk:'정글버스 탑승 시각',memo:'4인 14,200엔(입장+정글버스)'},
+ {date:D2,time:'12:50',title:'점심 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'식비',dur:50,cost:35000},
+ {date:D2,time:'13:50',title:'이동 — 사파리 → 유후인',place:'',cat:'교통',dur:35},
+ {date:D2,time:'14:30',title:'산책 — 긴린코 호수',place:'긴린코 호수',cat:'기타',dur:40},
+ {date:D2,time:'15:10',title:'간식 — 유노쓰보 거리',place:'유노쓰보 거리',cat:'쇼핑',dur:50,cost:15000,memo:'유후인 분위기만 짧게'},
+ {date:D2,time:'16:10',title:'이동 — 유후인 → 하카타',place:'',cat:'교통',dur:110,cost:30000},
+ {date:D2,time:'18:00',title:'렌터카 반납 — 토요타렌터카 하카타역점',place:'토요타렌터카 하카타역점',cat:'교통',dur:20},
+ {date:D2,time:'18:30',title:'체크인 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:20,cost:600000,memo:'2박(추정 금액)'},
+ {date:D2,time:'19:00',title:'저녁 — 캐널시티 하카타',place:'캐널시티 하카타',cat:'식비',dur:70,cost:45000,memo:'저녁 분수쇼와 함께'},
+ ...MARINE(D3,'09:00'),
+ {date:D4,time:'09:30',title:'체크아웃 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:20},
+ ...LALA(D4,'10:00'),
+ {date:D4,time:'13:45',title:'이동 — 라라포트 후쿠오카 → 후쿠오카공항 국제선',place:'',cat:'교통',dur:30,cost:25000},
+ ...DEP];
+
+/* ---------- 장소 카드 (기존 카드와 이름이 같으면 빈 칸만 채움) ---------- */
+const P=(o)=>o;
+const PLACES=[
+ P({name:'후쿠오카공항 국제선 터미널',q:'Fukuoka Airport International Terminal',type:'교통',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5859,lng:130.4508,dur:'2시간',memo:'출국 2시간 전 도착. 국내선 터미널(지하철역)과 무료 셔틀버스로 연결',pri:3}),
+ P({name:'유후인 보쿠조노이에',q:'旅荘 牧場の家',addr:'오이타현 유후시 유후인초 가와카미 2870-1',type:'숙소',area:'오이타현 유후시',fee:'2명 1박 2식 50,600엔부터(자란 표시가). 4인(초등 2) 약 8.6만~9.5만엔(추정)',hours:'체크인 15:00 / 체크아웃 10:00',dur:'1박',kids:'아이 숙박 가능. 전 객실 별채라 아이 소음 부담이 적음',tip:'객실마다 지정 가족탕(무료, 예약 불필요). 노천 대욕장 2곳은 남녀 교대',memo:'유후인역 도보 8분·차 2분. A안 추천 료칸(중간 가격대)',pri:3,url:'https://www.jalan.net/yad320901/'}),
+ P({name:'유후인 호텔 슈호칸',q:'ゆふいんホテル秀峰館',type:'숙소',area:'오이타현 유후시',fee:'다다미 12조(1~4명) 1인 17,600~18,600엔부터, 초등생 성인 요금의 70%',dur:'1박',kids:'초등생 아이 식사·이불 제공',tip:'4층 전망 대욕장(노천·사우나). 유후다케 전망 객실',memo:'가성비 대안(라멘 저녁 플랜 기준 4인 약 6.3만엔, 가이세키 플랜은 더 비쌈)',pri:2}),
+ P({name:'스기노이 호텔',q:'杉乃井ホテル',type:'숙소',area:'오이타현 벳푸시',fee:'2027년 4~11월 宙館 4인 1실 1인 21,100~37,300엔(뷔페 2식). 초등생 요금은 예약 화면 확인',hours:'체크인 15:00(추정)',dur:'1박',kids:'아쿠아가든(수영복 온천 수영장)·볼링 등 아이 시설이 많음',tip:'타나유(계단식 노천 대욕장)와 아쿠아가든 숙박 요금에 포함. 입탕세 어른 250엔',memo:'D안 숙소',pri:2,links:[YT('GcpONiF4vIU')]}),
+ P({name:'유노쓰보 거리',q:'湯の坪街道',type:'쇼핑',area:'오이타현 유후시',lat:33.2650,lng:131.3640,dur:'1시간 30분',kids:'간식 먹으며 걷기 좋음. 주말 오후 혼잡',memo:'유후인역~긴린코 사이 상점가',pri:2}),
+ P({name:'캐널시티 하카타',q:'Canal City Hakata',type:'쇼핑',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5895,lng:130.4108,fee:'입장 무료',hours:'상점 10:00~21:00(시설별 상이)',dur:'2시간',kids:'분수쇼, 라멘 스타디움',pri:3,links:[YT('FhXXP7TJE3U')]}),
+ P({name:'라라포트 후쿠오카',q:'LaLaport Fukuoka',type:'쇼핑',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5636,lng:130.4296,fee:'입장 무료',hours:'10:00~21:00(추정)',dur:'3시간',kids:'실물 크기 건담 입상, 키즈 놀이 시설',tip:'공항과 가까워 마지막 날 일정으로 좋음',pri:3,links:[YT('o_c9cjRRk0g')]}),
+ P({name:'JR 하카타시티',q:'JR Hakata City',type:'쇼핑',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5897,lng:130.4207,dur:'1시간 30분',kids:'포켓몬센터·키디랜드(아뮤플라자)',pri:2}),
+ P({name:'후쿠오카 타워',q:'Fukuoka Tower',type:'명소',area:'후쿠오카현 후쿠오카시 사와라구',lat:33.5933,lng:130.3515,fee:'전망대 유료(요금 방문 전 확인)',dur:'1시간',kids:'해 질 녘 전망',pri:2}),
+ P({name:'모모치 해변',q:'Momochi Seaside Park',type:'명소',area:'후쿠오카현 후쿠오카시 사와라구',lat:33.5950,lng:130.3530,fee:'무료',dur:'30분',kids:'모래사장 산책',pri:1}),
+ P({name:'오호리 공원',q:'Ohori Park',type:'명소',area:'후쿠오카현 후쿠오카시 주오구',lat:33.5860,lng:130.3765,fee:'무료',dur:'1시간',kids:'호수 산책, 백조 보트, 놀이터',pri:2,links:[YT('mm0wcDFmq1c')]}),
+ P({name:'후쿠오카성 터',q:'Fukuoka Castle Ruins',type:'명소',area:'후쿠오카현 후쿠오카시 주오구',lat:33.5845,lng:130.3830,fee:'무료',dur:'1시간',memo:'마이즈루 공원 안',pri:1}),
+ P({name:'후쿠오카시 과학관',q:'福岡市科学館',addr:'후쿠오카시 주오구 롯폰마쓰 4-2-1',type:'놀이·체험',area:'후쿠오카현 후쿠오카시 주오구',lat:33.5770,lng:130.3790,fee:'기본 전시실 어른 510엔·초중생 200엔(돔 극장 동일 요금 별도)',hours:'09:30~21:30(기본 전시 ~18:00), 화요일 휴관',dur:'2시간 30분',kids:'참여형 과학 전시, 플라네타리움',pri:2}),
+ P({name:'후쿠오카 호빵맨 어린이 박물관',q:'福岡アンパンマンこどもミュージアム',addr:'후쿠오카시 하카타구 시모카와바타마치 3-1 하카타 리버레인 몰 5·6층',type:'놀이·체험',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5953,lng:130.4065,fee:'1세 이상 2,000~2,200엔(날짜별)',hours:'10:00~17:00(입장 16:00까지)',dur:'1시간 40분',kids:'미취학~초등 저학년 대상. 초3에게는 어릴 수 있음',pri:1}),
+ P({name:'보스 이조 후쿠오카',q:'BOSS E・ZO FUKUOKA',type:'놀이·체험',area:'후쿠오카현 후쿠오카시 주오구',lat:33.5953,lng:130.3622,fee:'시설별 유료(방문 전 확인)',dur:'2시간',kids:'팀랩 포레스트 등 체험형 시설',memo:'운영 시간·연령 조건 확인 필요',pri:1}),
+ P({name:'나카스 포장마차 거리',q:'Nakasu Yatai',type:'식당·카페',area:'후쿠오카현 후쿠오카시 하카타구',lat:33.5915,lng:130.4055,dur:'1시간',kids:'좌석이 좁고 붐빔. 이른 저녁 추천',tip:'현금 준비',pri:1}),
+ P({name:'텐진 지하상가',q:'Tenjin Underground City',type:'쇼핑',area:'후쿠오카현 후쿠오카시 주오구',lat:33.5905,lng:130.3990,dur:'1시간',kids:'비 오는 날 대안',pri:1}),
+ P({name:'우미지고쿠',q:'海地獄',type:'명소',area:'오이타현 벳푸시',lat:33.3165,lng:131.4710,fee:'유료(방문 전 확인)',dur:'1시간',kids:'푸른 온천 연못, 족욕',memo:'벳푸 지옥순례 대표 명소',pri:1}),
+ P({name:'유후인·벳푸 버스투어',q:'',type:'놀이·체험',area:'후쿠오카현 후쿠오카시',fee:'1인 약 6,000~9,000엔(추정, 상품별 상이)',dur:'10시간',kids:'이동이 길어 아이 간식·멀미약 준비',memo:'하카타 출발 1일 투어. C안에 사용',pri:1}),
+ P({name:'다자이후 텐만구',q:'Dazaifu Tenmangu',type:'명소',area:'후쿠오카현 다자이후시',lat:33.5215,lng:130.5348,fee:'경내 무료',dur:'2시간',kids:'참배길 간식(우메가에모치)',memo:'텐진에서 니시테쓰 전철 약 30~40분',pri:1,links:[YT('obUqr_DQC4o')]}),
+ P({name:'우미타마고 수족관',q:'うみたまご',type:'놀이·체험',area:'오이타현 오이타시',fee:'초등생 1,500엔(이전 조사)',dur:'2시간 30분',kids:'동물과 가까이 만나는 체험형 수족관',pri:1,links:[YT('NY3dvjC9SAw')]})
+];
+/* 기존 카드에 유튜브 링크 보강 */
+const EXTRA_LINKS={'규슈 자연동물공원 아프리칸 사파리':YT('iYBgbS6UYjk'),'긴린코 호수':YT('7jAoNWuC_Rk'),'유후인 플로랄 빌리지':YT('p2VhUnkSNUk'),'유후인 플로럴 빌리지':YT('p2VhUnkSNUk'),'마린월드 우미노나카미치':YT('1irbd_aMp2s'),'우미노나카미치 해변공원':YT('tM0oAC4n4kU')};
+
+/* ---------- 교통(렌터카) 카드 ---------- */
+const TRANSPORT=[
+ P({name:'렌터카 이용 가이드',q:'',type:'교통',area:'후쿠오카현',status:'확정',pri:3,dur:'',
+   fee:'소형 24시간 약 8,000~9,000엔 + 면책보상 1,100~2,200엔/일(업체 공시 예시). 7인승 왜건은 더 비쌈',
+   kids:'6세 미만 카시트 의무. 2027년 10월 아이들은 만 6~8세 → 주니어시트 2개 예약 권장(재고 없으면 대여 거절 사례 있음)',
+   tip:'국제운전면허증(제네바 협약) + 한국 면허증 + 여권 지참. 일본은 좌측통행·우측 핸들',
+   memo:'ETC 카드는 렌터카 옵션으로 대여(고속도로 무정차). 외국인 고속도로 정액권 KEP는 2027년 3월 31일 판매 종료 공지 → 10월에는 일반 통행료 예상. 같은 후쿠오카현 안 편도 반납은 대부분 무료(토요타: 현내 무료). 오이타 자동차도는 안개로 통제가 잦아 우회로 확인'}),
+ P({name:'토요타렌터카 후쿠오카공항점',q:'トヨタレンタカー 福岡空港店',type:'교통',area:'후쿠오카현 후쿠오카시 하카타구',fee:'면책보상 1,100엔/24시간(1·2번 번호판 차 2,200엔)',hours:'08:00~20:00',dur:'30분',tip:'국제선 도착 후 카운터 안내에 따라 송영. 국내선 터미널 쪽 도보 약 5분',memo:'A·D안 인수 지점',pri:2}),
+ P({name:'토요타렌터카 하카타역점',q:'トヨタレンタカー 博多駅博多口店',addr:'후쿠오카시 하카타구 하카타에키마에 1-15-20 NMF하카타에키마에빌딩 1층',type:'교통',area:'후쿠오카현 후쿠오카시 하카타구',hours:'08:00~20:00',dur:'20분',tip:'하카타역 도보 약 3분. 반납 전 주유',memo:'A·D안 반납 지점(지점명 예약 시 재확인)',pri:2}),
+ P({name:'우미나카 라인',q:'うみなかライン',type:'교통',area:'후쿠오카현 후쿠오카시',fee:'편도 어른 1,100엔·어린이 550엔',hours:'09:00~17:30(계절 변동)',dur:'20분',kids:'바다 위 고속선 체험',memo:'모모치(마리존) ↔ 우미노나카미치. 정기 휴일 없음(12~2월 평일 운휴). 날씨 결항 가능',pri:2})
+];
+
+/* ---------- 준비물·할 일 ---------- */
+const PACK=[['아이용품','편한 운동화(많이 걷는 일정)'],['의류','양산(햇빛 가리개)'],['기타','온천용 작은 수건·갈아입을 속옷'],['서류·결제','주니어시트·ETC 렌터카 예약 확인서']];
+const PACK_ON=['여권','항공권 확인서','숙소·예약 확인 내역','eSIM·로밍·포켓와이파이','보조배터리','상비약(해열·소화)','우산·우비','아이 간식','물티슈','국제운전면허증(렌터카 시)','현지 통화 현금','동전지갑'];
+const TODOS=[
+ {title:'일정안 A~D 중 하나 고르기 (② 일정 비교·선택)',due:'2027-01-31'},
+ {title:'유후인 료칸 예약 (A안) — 4인 별채·아이 요금 확인',due:'2027-04-30',memo:'숙소·온천 비교 페이지(개요 상단 바로가기) 참고. 토요일 숙박이라 일찍 마감될 수 있음'},
+ {title:'하카타 호텔 예약 — 4인 1실 정원 확인',due:'2027-05-31'},
+ {title:'렌터카 예약 — 왜건급, 주니어시트 2개, ETC 카드',due:'2027-07-31'},
+ {title:'국제운전면허증 발급(운전자)',due:'2027-09-30'},
+ {title:'엔화 현금 준비 — 포장마차·교통카드 충전용',due:'2027-10-09'},
+ {title:'출발 1주 전 태풍·날씨, 우미나카 라인 운항 확인',due:'2027-10-09'}];
+
+window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
+ id:'fk2027-v1',
+ title:'후쿠오카 여행 업데이트 — 발권 일정(10/16~19) 기준 A~D안·숙소·교통',
+ items:['여행 날짜를 항공권에 맞춰 2027-10-16(토) ~ 10-19(화)로 변경하고 발권 완료 항공편 2개를 예약에 추가','② 일정 비교에 새 A안(유후인 료칸)·B안(후쿠오카 3박)·C안(일반 코스)·D안(AI 추천: 벳푸 온천 리조트) 추가','장소 모으기: 새 장소 카드 추가, 같은 이름 카드는 빈 칸만 보충, AI 추천 후보는 중복 삭제·나머지는 장소 카드로 이동','장소 모으기에 \'교통\' 분류로 렌터카 정보 카드 4개 추가','캡처 자료의 준비물(편한 운동화 등) 추가, 할 일 7개 추가'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(!t.start||/^2027-1/.test(t.start)),
+ apply(t,H){
+  const n={alt:0,newP:0,fill:0,candDel:0,candNew:0,pk:0,todo:0};
+  /* 1) 날짜·항공 */
+  t.start=D1;t.end=D4;
+  t.res=t.res||{};const rs=Object.values(t.res);
+  rs.forEach(r=>{if(r.type==='항공'&&r.status==='예약필요'&&!/KE78[07]/.test(r.title||'')){r.status='취소';r.memo=[r.memo,'발권 완료 항공편으로 대체(업데이트 패키지)'].filter(Boolean).join(' / ')}});
+  const addRes=(o)=>{if(rs.some(r=>(r.title||'').indexOf(o.key)>=0))return;const id='r'+H.uid();t.res[id]=Object.assign({id,ts:Date.now(),cur:'KRW'},o.v)};
+  addRes({key:'KE787',v:{type:'항공',title:'KE787 인천 → 후쿠오카 4인',date:D1,time:'08:00',end:'09:25',status:'예약완료',cost:542300,memo:'발권 완료. 어른 2명 마일리지(6만 마일), 아이 2명 일반석 세이버. 왕복 현금 합계 1,084,600원 중 절반 배분'}});
+  addRes({key:'KE780',v:{type:'항공',title:'KE780 후쿠오카 → 인천 4인',date:D4,time:'16:25',end:'18:05',status:'예약완료',cost:542300,memo:'발권 완료. 좌석 33~34 G·H'}});
+  /* 2) 장소 카드: 추가 또는 빈 칸 보충 */
+  t.places=t.places||{};
+  const fillCard=(ex,p)=>{let ch=0;['q','addr','type','area','fee','hours','dur','kids','tip','url'].forEach(k=>{if(p[k]&&!ex[k]){ex[k]=p[k];ch++}});if(!(+ex.lat)&&p.lat){ex.lat=p.lat;ex.lng=p.lng;ch++}
+    if(p.memo&&String(ex.memo||'').indexOf(p.memo)<0){ex.memo=[ex.memo,p.memo].filter(Boolean).join(' / ');ch++}
+    if(p.links&&p.links.length){const L=Array.isArray(ex.links)?ex.links:[];p.links.forEach(l=>{if(!L.some(x=>x&&x.u===l.u)){L.push(l);ch++}});ex.links=L}return ch};
+  const addCard=p=>{const ex=H.lnMatch(t,p.name,p.q);if(ex){if(fillCard(ex,p))n.fill++;return ex}
+    const id='p'+H.uid();const c=Object.assign({id,status:p.status||'후보',pri:String(p.pri||1),src:'업데이트 패키지',ts:Date.now()},p);c.pri=String(p.pri||1);if(!c.lat){delete c.lat;delete c.lng}t.places[id]=c;n.newP++;return c};
+  PLACES.concat(TRANSPORT).forEach(addCard);
+  Object.values(t.places).forEach(c=>{const l=EXTRA_LINKS[c.name];if(l){const L=Array.isArray(c.links)?c.links:[];if(!L.some(x=>x&&x.u===l.u)){L.push(l);c.links=L;n.fill++}}});
+  /* 4) AI 추천 후보 → 중복 삭제, 나머지는 장소 카드로 */
+  Object.values(t.cands||{}).filter(c=>!c.used).forEach(c=>{const ti=String(c.title||'').trim(),pl=String(c.place||'').trim(),nm=(/[가-힣]/.test(ti)?ti:'')||pl||ti;if(!nm)return;const ex=H.lnMatch(t,nm,pl)||(pl&&H.lnMatch(t,pl,pl));
+    const dur=H.durShow?H.durShow(c.dur):c.dur,rec=[c.date?'AI 추천 '+c.date+(c.slot?' '+c.slot:''):'',c.why].filter(Boolean).join(' / ');
+    if(ex){fillCard(ex,{hours:c.hours,fee:c.fee,url:c.url,kids:c.kids,dur:dur,lat:+c.lat||0,lng:+c.lng||0,memo:rec});n.candDel++}
+    else{const id='p'+H.uid(),th=['놀이·체험','물놀이','명소','식당·카페','쇼핑','숙소','교통'].indexOf(c.theme)>=0?c.theme:(c.cat==='식비'?'식당·카페':c.cat==='쇼핑'?'쇼핑':'명소');
+      const x={id,name:nm,q:pl||nm,type:th,status:'후보',pri:c.fit?'2':'1',hours:c.hours||'',fee:c.fee||'',url:c.url||'',kids:c.kids||'',dur:dur||'',memo:rec,src:'AI 추천 후보',ts:Date.now()};
+      if(+c.lat&&+c.lng){x.lat=+c.lat;x.lng=+c.lng}const kb=PLACES.find(p=>H._nk(p.name)===H._nk(nm));if(kb)fillCard(x,kb);t.places[id]=x;n.candNew++}
+    delete t.cands[c.id]});
+  /* 3) 일정안 A~D (foldAI: 일정 줄을 장소 카드에 연결) */
+  const o={planName:'★A안 · 유후인 료칸 1박 + 사파리, 하카타 2박 (렌터카 2일)',why:'유후인 온천을 유지하면서 중간 가격대 료칸(전용 가족탕 무료)으로 비용을 맞추고, 마린월드·캐널시티·라라포트를 모두 넣은 안. 렌터카는 토·일 이틀만',schedule:A,
+   alts:[{name:'★B안 · 유후인 없이 후쿠오카 3박, 아이 체험 위주 (렌터카 없음)',why:'이동을 줄이고 라라포트·캐널시티·마린월드를 추천 시간대에 배치. 과학관·오호리 공원·보스 이조·호빵맨 박물관 등 시내 체험을 더함. 동물원은 월요일 휴원이라 제외',schedule:B},
+         {name:'★C안 · 4인 가족이 많이 가는 무난한 코스 (유후인·벳푸 버스투어)',why:'하카타 3박 + 유후인·벳푸 1일 버스투어 + 마린월드·모모치 + 텐진 쇼핑. 블로그·SNS에 많이 소개되는 일반 코스를 비교용으로 정리',schedule:C},
+         {name:'★D안 · AI 추천: 벳푸 온천 리조트 + 사파리 + 수족관 (렌터카 2일)',why:'아이 둘이 수영복을 입고 함께 즐기는 온천 수영장(스기노이 아쿠아가든)과 뷔페로 아이 만족도를 높이고, 사파리·유후인 산책·마린월드·라라포트까지 동물·자연·온천 선호를 모두 담은 안',schedule:Dp}],
+   options:[],places:[]};
+  const before=Object.keys(t.alts||{}).length;H.foldAI(t,o,o.planName);if(t.model!==2)try{H.aiLinkCards(t,true)}catch(e){}
+  n.alt=Object.keys(t.alts||{}).length-before;
+  /* 5) 준비물 */
+  t.pk=t.pk||{};t.pkx=t.pkx||{};
+  const all=Object.values((typeof S!=='undefined'&&S.master)||{}).concat(Object.values(t.pkx));
+  PACK_ON.forEach(nm=>{const m=all.find(x=>x.name===nm);if(m&&!(t.pk[m.id]&&t.pk[m.id].inc)){t.pk[m.id]=Object.assign({},t.pk[m.id],{inc:true});n.pk++}});
+  PACK.forEach(([cat,nm])=>{if(all.some(x=>x.name===nm))return;const id='x'+H.uid();t.pkx[id]={id,scope:'공통',cat,name:nm,day:false,ord:9000+n.pk};t.pk[id]={inc:true};n.pk++});
+  /* 6) 할 일 */
+  t.todos=t.todos||{};const tt=Object.values(t.todos).map(x=>x.title);
+  TODOS.forEach(x=>{if(tt.indexOf(x.title)>=0)return;const id='t'+H.uid();t.todos[id]={id,title:x.title,due:x.due,who:'공통',memo:x.memo||'업데이트 패키지',ts:Date.now()};n.todo++});
+  /* 7) 기본 정보 메모 */
+  t.info=t.info||{};const tip='숙소·온천 비교 페이지: https://claude.ai/artifact/VdXkoFqYfYMawNiebf9JTf (자료함·개요 바로가기). 렌터카 고속도로 정액권(KEP)은 2027-03-31 판매 종료 공지.';if(String(t.info.tips||'').indexOf('KEP')<0)t.info.tips=[t.info.tips,tip].filter(Boolean).join('\n');
+  return '· 일정안 '+n.alt+'개, 새 장소 '+(n.newP+n.candNew)+'곳, 보충 '+(n.fill+n.candDel)+'건, 후보 정리 '+(n.candDel+n.candNew)+'건, 준비물 '+n.pk+'·할 일 '+n.todo;
+ }}]);
+})();

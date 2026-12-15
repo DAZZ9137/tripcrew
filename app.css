@@ -774,3 +774,39 @@ html[data-mode=P] .pseg{display:flex;gap:4px;background:var(--line);border-radiu
 html[data-mode=P] #tick{display:none}
 @media(max-width:1023px){html[data-mode=P] #nav{display:grid;grid-template-columns:repeat(5,1fr);padding:0}html[data-mode=P] #nav>.nm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;font-size:14px;margin:0;min-width:0}html[data-mode=P] #nav>.nm>span{font-size:21px;margin:0;line-height:1.2}html[data-mode=P] #nav>.navtrips{display:none}}
 .padd{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+
+/* v0.24 상단 도구 줄 압축 + 카드 색 구분 */
+.tbar{margin:0 0 12px}.tbar .stbar{background:#eef6ff;border-color:#cfe3fb}
+.tbar .askb{background:#f4efff;border:1px solid #e2d8fb}
+html[data-theme=dark] .tbar .stbar{background:#122133;border-color:#1f3550}
+html[data-theme=dark] .tbar .askb{background:#1d1830;border-color:#2f2750}
+@media(min-width:1024px){
+ .tbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .tbar .stbar{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px}
+ .tbar .stm{margin:0;flex:1;min-width:260px}
+ .tbar2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .tbar2 .subtabs{padding:0;flex:0 1 auto;flex-wrap:wrap}
+ .tbar2 .subtabs button{padding:5px 12px;font-size:13.5px}
+ .tbar2 .askb{flex:1 1 380px;min-width:0;margin:0;padding:5px 10px;display:flex;align-items:center;gap:8px}
+ .tbar2 .askm{width:auto;min-height:0;flex:none;gap:6px}.tbar2 .askm span{font-size:18px}.tbar2 .askm b{font-size:14px;white-space:nowrap}.tbar2 .askm em{display:none}
+ .tbar2 .askb .chips{margin:0;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .tbar2 .askb .fc{white-space:nowrap;font-size:12.5px;padding:4px 10px}
+}
+main>.card:not(.hero):nth-of-type(5n+1){border-top:3px solid #0ea5e9}
+main>.card:not(.hero):nth-of-type(5n+2){border-top:3px solid #8b5cf6}
+main>.card:not(.hero):nth-of-type(5n+3){border-top:3px solid #f59e0b}
+main>.card:not(.hero):nth-of-type(5n+4){border-top:3px solid #10b981}
+main>.card:not(.hero):nth-of-type(5n+5){border-top:3px solid #ec4899}
+.ptb{border:2px solid #f59e0b!important;background:#fffbeb}.ptl{margin:6px 0 8px;padding-left:18px;font-size:13.5px;line-height:1.6}.ptd{margin-bottom:12px}
+html[data-theme=dark] .ptb{background:#2a2110}
+.tbaw{overflow-x:auto}.tbat{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:13px}
+.tbat th,.tbat td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top;text-align:left}
+.tbat thead th{position:sticky;top:0;background:var(--card);font-size:13px;min-width:170px;border-bottom:2px solid var(--ac)}
+.tbat .tbh0{position:sticky;left:0;background:var(--card);min-width:86px;width:96px;font-weight:700;color:var(--sub);z-index:1;border-left:4px solid var(--dc,transparent)}
+.tbat td.n{text-align:right;white-space:nowrap}.tbat td.lo{color:#15803d;font-weight:800;background:rgba(21,128,61,.07)}.tbat td.hi{color:#dc2626;font-weight:800;background:rgba(220,38,38,.06)}
+.tbat tr.tot th,.tbat tr.tot td{border-top:2px solid var(--tx);font-size:14px}
+.tbai{display:flex;gap:6px;margin:0 0 4px;line-height:1.35}.tbai time{flex:none;width:40px;color:var(--sub);font-size:12px}.tbai.pk b{color:var(--ac)}.tbai.pk b:before{content:'⭐ '}
+.tbab{display:grid;gap:6px;margin:0 0 10px}.tbabr{display:grid;grid-template-columns:minmax(120px,260px) 1fr 70px;gap:8px;align-items:center;font-size:12.5px}.tbabr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbabt{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bg)}.tbabt i{display:block;height:100%}.tbabr b{text-align:right}
+.tbabl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub)}.tbabl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tba .fc{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
