@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.19', APP_BUILD='2026-12-12';
+const APP_VER='0.19.20', APP_BUILD='2026-12-12';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -397,7 +397,8 @@ const bulkPrompt=(req,t,ex)=>'여행지: '+(t.dest||t.name||'')+(t.start?' / 기
 /* ===== 장소 AI 도우미: 컨텍스트·찾기·점검 ===== */
 const SEASON=m=>[12,1,2].indexOf(m)>=0?'겨울':m<=5?'봄':m<=8?'여름':'가을';
 function tripCtx(t){const m=t.start?+t.start.slice(5,7):0;return '여행지: '+(t.dest||t.name||'')+(t.start?' / 기간: '+t.start+' ~ '+(t.end||t.start)+' ('+SEASON(m)+')':'')+' / 가족 구성: '+(t.party||'어른 2, 아이 2(초등)')+(ovs(t)?' / 현지 통화: '+t.cur:'')}
-const AI_RULES='\n[작성 규칙]\n- 웹 검색으로 직접 확인한 내용만 쓰세요. 확인하지 못한 값은 "확인 필요"라고 쓰거나 빈 문자열로 두고, 절대 추측하거나 지어내지 마세요.\n- url·links는 실제로 열어 확인한 주소만 넣으세요(없으면 비우기).\n- cost는 위 가족 구성으로 실제 낼 금액의 합계 숫자만(원 단위, 해외는 현지 통화 숫자) 넣고, 계산 근거는 fee에 적으세요.\n- opNote에는 여행 기간 각 날짜의 운영 여부(휴무·단축·특별 운영·시즌 미개장 등)를 적으세요.\n- 폐업·장기 휴업이면 memo에 "폐업" 또는 "휴업"이라고 적으세요.\n- photos에는 여행 기간과 같은 계절(위 기간의 계절)·같은 행사 모습이 담긴 사진을 우선해 최대 4장 넣으세요. 공식 홈페이지·한국관광공사(visitkorea)·지자체·언론 사진처럼 이미지 주소가 직접 열리는 것만 넣고, 계절을 모르면 season을 "모름"으로 두세요.';
+const LANG_RULES='\n[언어 규칙 — 결과는 한국어로]\n- 이름·제목·설명·요금·영업시간·운영 메모·아이 정보·꿀팁·요약 등 모든 글은 한국어로 쓰세요. 현지어·영어 문장을 그대로 붙여 넣지 말고 한국어로 옮기세요.\n- 해외 장소는 name에 한국에서 통용되는 한국어 이름(예: "캐널시티 하카타"), place·q에는 지도 검색용 현지 정식 명칭(예: "Canal City Hakata")을 쓰세요. 이 두 칸만 예외입니다.\n- 주소(address)는 지도 검색이 되도록 현지 표기 그대로 두어도 됩니다.\n- 메뉴·요금표 항목은 한국어로 옮기고, 필요하면 괄호에 원문을 짧게 덧붙이세요.\n';
+const AI_RULES=LANG_RULES+'\n[작성 규칙]\n- 웹 검색으로 직접 확인한 내용만 쓰세요. 확인하지 못한 값은 "확인 필요"라고 쓰거나 빈 문자열로 두고, 절대 추측하거나 지어내지 마세요.\n- url·links는 실제로 열어 확인한 주소만 넣으세요(없으면 비우기).\n- cost는 위 가족 구성으로 실제 낼 금액의 합계 숫자만(원 단위, 해외는 현지 통화 숫자) 넣고, 계산 근거는 fee에 적으세요.\n- opNote에는 여행 기간 각 날짜의 운영 여부(휴무·단축·특별 운영·시즌 미개장 등)를 적으세요.\n- 폐업·장기 휴업이면 memo에 "폐업" 또는 "휴업"이라고 적으세요.\n- photos에는 여행 기간과 같은 계절(위 기간의 계절)·같은 행사 모습이 담긴 사진을 우선해 최대 4장 넣으세요. 공식 홈페이지·한국관광공사(visitkorea)·지자체·언론 사진처럼 이미지 주소가 직접 열리는 것만 넣고, 계절을 모르면 season을 "모름"으로 두세요.';
 const PL_TRACK=['name','q','addr','area','type','cost','cur','cat','fee','hours','opNote','dur','kids','tip','url','memo','needRes'];
 const FIX_FIELDS=[['addr','주소'],['hours','영업·휴무'],['opNote','여행 기간 운영'],['fee','가격 정보'],['cost','예상 비용'],['dur','소요'],['needRes','예약 필요'],['kids','아이 정보'],['tip','꿀팁'],['url','홈페이지'],['links','링크'],['q','지도 검색어']];
 const fixVal=(c,k)=>k==='links'?(Array.isArray(c.links)?c.links.map(l=>l.kind+': '+l.u).join('\n'):''):k==='needRes'?(c.needRes?'예':''):k==='addr'?(c.addr||''):String(c[k]==null?'':c[k]);
@@ -438,7 +439,7 @@ function bulkParse(txt){txt=String(txt||'').replace(/```(json)?/gi,'');let o=nul
     r.type=PLACE_TYPES.indexOf(x.type)>=0?x.type:(/식당|카페|맛집|음식/.test(x.type||'')?'식당·카페':/숙/.test(x.type||'')?'숙소':'명소');const pr=Math.max(0,Math.min(3,Math.round(num(x.pri))));if(pr)r.pri=String(pr);
     if(num(x.lat)&&num(x.lng)&&Math.abs(+x.lat)<=90&&Math.abs(+x.lng)<=180){r.lat=+x.lat;r.lng=+x.lng}return r}).filter(Boolean)}
 const NAME_RULES='\n[장소 이름 규칙 — 지도 저장·동선이 정확하려면 꼭 지켜 주세요]\n- 장소 이름(places.name·q, schedule·options의 place)에는 네이버지도·카카오맵에 등록된 정식 명칭(지점명 포함)만 쓰세요. 예: "한촌설렁탕 가평설악점", "국립유명산자연휴양림".\n- 활동·설명·괄호·인원수·박수·지역 덧붙임을 이름에 넣지 마세요. 잘못된 예: "서락막국수 설악", "단풍나무 2박", "데크로드 산책(입실 대기)", "가평양떼목장 4인".\n- 해외는 place·q에 현지 정식 명칭(영문 또는 현지어), name에 한국에서 통용되는 이름을 쓰세요.\n- 같은 장소는 일정·장소·후보 어디서나 글자 하나까지 같은 명칭으로 쓰세요(오타·표기 흔들림 금지: 서락/설악 등).\n- 일정 title은 "활동 — 정식 명칭" 형식으로 쓰세요(예: "점심 — 한촌설렁탕 가평설악점"). 장소 없는 활동(취침·짐 정리·휴식)은 place에 숙소의 정식 명칭을 쓰세요.\n- 메뉴·객실명·프로그램·주의사항 같은 세부 내용은 이름이 아니라 memo에 쓰세요. 숙소 안의 객실·시설(예: 단풍나무 객실, 데크로드)은 place를 시설 전체의 정식 명칭으로 하고 memo에 적으세요.\n- 정식 명칭을 확인하지 못하면 가장 가까운 확인된 명칭을 쓰고 memo에 "명칭 확인 필요"라고 적으세요. 도로명 주소(address)와 lat·lng(소수 6자리)는 확인된 경우에만 쓰세요.\n- area(지역)에는 "강원 홍천군 서면"처럼 행정 지역만 쓰고, 거리·이동시간·비교 메모는 memo에 쓰세요.\n';
-const placePrompt=(q,t)=>'여행지: '+(t.dest||'')+' / 일행: 어른 2, 초등생 2.\n장소 "'+q+'"를 웹 검색으로 확인해 아래 JSON 하나만 출력하세요. 확인하지 못한 값은 빈 문자열로 두고 추측하지 마세요.\n{"name":"한국어 이름","q":"영문 또는 현지어 지도 검색어","type":"'+PLACE_TYPES.join('|')+' 중 하나","area":"지역","fee":"요금(어른/아이)","hours":"운영시간·휴무","dur":"권장 소요시간","kids":"아이 동반 정보(키·나이 제한, 시설)","memo":"한 줄 소개","url":"공식 사이트 URL","lat":0,"lng":0}';
+const placePrompt=(q,t)=>LANG_RULES.trim()+'\n\n여행지: '+(t.dest||'')+' / 일행: 어른 2, 초등생 2.\n장소 "'+q+'"를 웹 검색으로 확인해 아래 JSON 하나만 출력하세요. 확인하지 못한 값은 빈 문자열로 두고 추측하지 마세요.\n{"name":"한국어 이름","q":"영문 또는 현지어 지도 검색어","type":"'+PLACE_TYPES.join('|')+' 중 하나","area":"지역","fee":"요금(어른/아이)","hours":"운영시간·휴무","dur":"권장 소요시간","kids":"아이 동반 정보(키·나이 제한, 시설)","memo":"한 줄 소개","url":"공식 사이트 URL","lat":0,"lng":0}';
 async function aiPlace(q,t){
   const key=cleanKey(cfg.aiKey);if(!key)throw new Error('AI 키 미설정');if(key!==String(cfg.aiKey).trim())throw new Error('저장된 API 키에 한글·공백 같은 다른 글자가 섞여 있습니다. 설정에서 키를 다시 붙여넣어 주세요');if(key.indexOf('sk-ant-')!==0)throw new Error('API 키 형식이 아닙니다(sk-ant-로 시작해야 함). 설정에서 확인해 주세요');
   const prompt=placePrompt(q,t);
@@ -1520,7 +1521,7 @@ function buildPrompt(b){
   return '당신은 가족 여행 플래너입니다. 아래 조건으로 '+(draft?'여행 1개의 일정안을 설계':'서로 다른 여행 후보 '+n+'개를 설계')+'하고, 결과를 "여행크루 J&P" 앱에 바로 넣을 수 있는 JSON 하나로만 답하세요.\n\n'+
   '[확정 조건 — 절대 바꾸지 마세요]\n'+(fixed||'- 없음\n')+'\n[미정 — 이 부분만 제안하세요]\n'+(open||'- 없음 (확정 조건 안에서 일정만 설계)\n')+resv+
   '\n[기초 정보]\n'+L('인원',b.adults||b.kids?('어른 '+(b.adults||'?')+'명'+(b.kids?' + 아이 '+b.kids:'')):'')+L('출발지',b.from)+L('날짜 조건',b.dateRule)+L('피하고 싶은 것',b.avoid)+L('예산 수준',b.budget)+L('이동 수단',b.transport)+L('숙소 선호',b.lodging)+L('특이사항·추가 조건',b.special)+
-  NAME_RULES+'\n[작성 규칙]\n'+
+  NAME_RULES+LANG_RULES+'\n[작성 규칙]\n'+
   (draft?'- trips 배열에는 여행 1개만 넣으세요. schedule은 가장 추천하는 기본안(A안)입니다.\n- alts에 동선이나 컨셉이 A안과 분명히 다른 대안 2개(B안·C안)를 각각 전체 일정(schedule)으로 넣으세요. 확정 조건(날짜·장소·숙소'+(fx.concept?'·컨셉':'')+')은 모든 안에서 같아야 합니다.\n':'- 후보끼리 미정인 부분(날짜·장소·컨셉 중)이 서로 달라 비교할 수 있게 하세요. 확정 조건은 모든 후보에서 지키세요. alts는 쓰지 마세요.\n')+
   '- options에 일정에 넣거나 바꿀 수 있는 후보 장소·활동을 '+(draft?'8~15':'5~10')+'개 넣으세요. 컨셉에 맞으면 fit:true, 아니면 false.\n'+
   '- 비어 있는 항목은 일반적인 가족 여행 기준으로 가정하고, 가정한 내용을 summary 첫 줄에 "가정: …" 형식으로 밝히세요.\n- 웹 검색이 가능하면 최신 정보(운영 시간·요금·휴무)를 확인하고, 확인하지 못한 값은 "검증 불가"로 쓰거나 비워 두세요. 추측한 금액은 memo에 "(추정)"을 붙이세요.\n- 날짜는 실제 요일·공휴일을 확인해 YYYY-MM-DD로, 금액은 원화 정수로 쓰세요. 현지 통화로만 아는 금액은 cur에 통화코드를 쓰세요.\n- 국내 여행이면 info는 tips·sos 정도만, phrases는 생략하세요. 해외면 info·phrases(8~12개)·shopping을 채우세요.\n- schedule 중 하루 1~3개를 pick:true로 표시하세요.\n- 모든 일정·장소·후보 활동에 lat·lng(소수 4자리)와 dur(예상 소요 시간, 분 단위 숫자)를 넣으세요. 앱이 카드 배치와 동선·이동 시간 검토에 씁니다. options에는 theme(분류)도 넣고, 놀이·맛집·쇼핑 등 테마가 고루 섞이게 하세요.\n- 특이사항(마일리지 등)이 없으면 mileage는 생략하세요.\n- JSON 외의 설명 문장은 쓰지 마세요.\n\n[JSON 형식]\n'+
@@ -1535,7 +1536,7 @@ function parseAI(txt){
   return o;
 }
 const aiPlanItem=p=>({memo:p.memo||'',date:p.date||'',time:p.time||'',title:p.title||'',place:p.place||'',cost:num(p.cost)||'',cat:CATS.indexOf(p.cat)>=0?p.cat:'입장·체험',chk:p.chk||'',pick:!!p.pick,dur:p.cat==='숙박'?'':(parseDur(p.dur)||''),lat:num(p.lat)||'',lng:num(p.lng)||''});
-const aiPlaceM=p=>({addr:p.address||p.addr||'',lat:num(p.lat)||'',lng:num(p.lng)||'',name:p.name||'',q:p.q||'',type:PLACE_TYPES.indexOf(p.type)>=0?p.type:'명소',area:p.area||'',fee:p.fee||'',hours:p.hours||'',dur:durShow(p.dur),kids:p.kids||'',tip:p.tip||'',memo:p.memo||'',url:/^https?:/.test(p.url||'')?p.url:'',pri:String(Math.min(3,num(p.pri))),status:num(p.pri)>=2?'확정':'후보'});
+const aiPlaceM=p=>({addr:p.address||p.addr||'',lat:num(p.lat)||'',lng:num(p.lng)||'',name:p.name||'',q:p.q||(p.name&&!/[가-힣]/.test(p.name)?p.name:''),type:PLACE_TYPES.indexOf(p.type)>=0?p.type:'명소',area:p.area||'',fee:p.fee||'',hours:p.hours||'',dur:durShow(p.dur),kids:p.kids||'',tip:p.tip||'',memo:p.memo||'',url:/^https?:/.test(p.url||'')?p.url:'',pri:String(Math.min(3,num(p.pri))),status:num(p.pri)>=2?'확정':'후보'});
 const aiCand=c=>({title:c.title||c.name||'',place:c.place||c.q||'',date:c.date&&/^\d{4}-\d\d-\d\d$/.test(c.date)?c.date:'',slot:c.slot||'',dur:durShow(c.dur),cost:num(c.cost)||'',cat:CATS.indexOf(c.cat)>=0?c.cat:'입장·체험',kids:c.kids||'',why:c.why||'',fit:c.fit!==false,src:c.src||'AI 추천',theme:c.theme||'',lat:num(c.lat)||'',lng:num(c.lng)||'',hours:c.hours||'',fee:c.fee||'',url:/^https?:/.test(c.url||'')?c.url:''});
 const stripId=x=>{const y=clean(x);delete y.id;delete y.ts;delete y.done;return y};
 function addAltRaw(t,a){t.alts=t.alts||{};if(!a.items||!a.items.length)return;const id='a'+uid();t.alts[id]={id,name:a.name||'후보 '+(Object.keys(t.alts).length+1),why:a.why||'',ord:Date.now()+Object.keys(t.alts).length,items:mk(a.items,x=>Object.assign({},x))}}
