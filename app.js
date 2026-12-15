@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.22.1', APP_BUILD='2026-12-15';
+const APP_VER='0.23.0', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2183,7 +2183,7 @@ function askCtx(t,sc){const b=budgetSum(t),bud=t.bud||{},es=estByCat(t),lv=altLi
   sec('여행','이름: '+(t.name||'')+'\n목적지: '+(t.dest||'')+'\n기간: '+(t.start?t.start+' ~ '+t.end+' ('+nDays(t)+'일, '+SEASON(+t.start.slice(5,7))+')':'미정')+'\n가족 구성: '+(t.party||(IS_DALA||!n?'어른 2, 아이 2(초등)':n+'명'))+'\n현지 통화: '+(t.cur||'KRW')+(tripRate(t)&&ovs(t)?' (1'+t.cur+' ≈ '+(Math.round(tripRate(t)*100)/100)+'원)':'')+(hm&&hm.q?'\n출발지: '+String(hm.q).split(/\s+/).slice(0,2).join(' '):'')+(t.concept?'\n컨셉: '+t.concept:'')+(t.miles?'\n항공·마일리지: '+akMask(t.miles):'')+(t.wxnote?'\n날씨 메모: '+t.wxnote:'')+'\n오늘: '+today()+' ('+tripStatus(t).txt+')');
   sec('예약 — 🔒는 이미 확정되어 바꿀 수 없음',lst(t,'res').filter(r=>r.status!=='취소').sort((x,y)=>((x.date||'')+(x.time||'')).localeCompare((y.date||'')+(y.time||''))).map(r=>'- [id:'+r.id+'] '+(r.status==='예약완료'?'🔒 ':'')+akJ([r.type+' '+akMask(r.title),(r.date||'날짜 미정')+(r.time?' '+r.time:'')+(r.end||r.endTime?' ~ '+(r.end||'')+(r.endTime?' '+r.endTime:''):''),r.status,num(r.cost)&&num(r.cost)+' '+(r.cur||'KRW')+(r.paid?'(결제함)':''),r.memo&&'메모:'+akMask(r.memo)])).join('\n'));
   sec('확정 일정'+(lv?' — '+t.alts[lv].name:''),t.start?akDaysTxt(t,planV(t)):'');
-  if(t.start){const D=tbDays(t,tbLive(t));sec('앱이 계산한 이동 시간(직선거리로 어림)',D.map(o=>'D'+(o.i+1)+' '+o.legs.map((l,k)=>l&&o.st[k].name+'→'+o.st[k+1].name+' '+l.how+' 약 '+l.m+'분'+(l.free<0?' ⚠'+-l.free+'분 모자람':'')).filter(Boolean).join(', ')).filter(x=>x.length>4).join('\n'))}
+  if(t.start){const D=tbDays(t,tbLive(t));sec('앱이 계산한 이동 시간(어림값)',D.map(o=>'D'+(o.i+1)+' '+o.legs.map((l,k)=>l&&o.st[k].name+'→'+o.st[k+1].name+' '+l.how+' 약 '+l.m+'분'+(l.free<0?' ⚠'+-l.free+'분 모자람':'')).filter(Boolean).join(', ')).filter(x=>x.length>4).join('\n'))}
   const al=lst(t,'alts').filter(a=>a.id!=='bk'&&a.id!==lv).sort((x,y)=>num(x.ord)-num(y.ord));
   sec('다른 일정 안(확정 아님)',al.map(a=>{const L=lst(a,'items');const V=L.map(x=>pv(t,x,L)).filter(x=>!x.opt);return '■ [alt id:'+a.id+'] '+a.name+(a.why?' — '+a.why:'')+' · 일정 비용 '+Math.round(sum(V.map(x=>num(x.cost))))+'원\n'+(sc==='alt'?akDaysTxt(t,V):tripDays(t).map((d,i)=>'D'+(i+1)+': '+V.filter(x=>x.date===d).sort((x,y)=>(x.time||'99').localeCompare(y.time||'99')).map(x=>x.title).join(' → ')).join('\n'))}).join('\n'));
   const use=new Set(lst(t,'plan').map(x=>(x.from||'').replace('place:','')));
@@ -2384,10 +2384,23 @@ const tbItems=(t,a)=>{const L=a.id==='_cur'?lst(t,'plan'):altItemsOf(t,a);return
 const tbSplit=x=>{const p=String(x.title||'').split(/\s+[—–]\s+/);return p.length>1?[p[0],p.slice(1).join(' — ')]:[p[0],x._c?'':(x.place||'')]};
 const tbPlace=x=>(x._c&&x._c.name)||tbSplit(x)[1]||x.place||tbSplit(x)[0];
 const tbKey=(a,b)=>{const k=c=>Math.round(c.lat*1000)+'_'+Math.round(c.lng*1000);return[k(a),k(b)].sort().join('__')};
+/* 도로 경로: 차·택시·도보 구간은 OpenStreetMap 길찾기 서버에서 실제 도로를 받아 이 기기에 보관한다. 받기 전이나 실패하면 직선 추정을 쓴다. 전철·버스 경로는 무료로 주는 곳이 없어 직선 그대로 */
+const rtProf=h=>h==='차'||h==='택시'?'car':h==='도보'?'foot':'',rtKey=(a,b,h)=>'rt_'+rtProf(h)+'_'+[a.lat,a.lng,b.lat,b.lng].map(x=>(+x).toFixed(4)).join('_');
+const rtOf=(a,b,h)=>{if(!rtProf(h))return null;const c=cache[rtKey(a,b,h)];return c&&c.v||null};
+const rtBad={};let rtBusy=false;
+async function rtGet(a,b,h){const pf=rtProf(h),q='/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=simplified&geometries=polyline',U=['https://routing.openstreetmap.de/routed-'+pf+'/route/v1/driving'+q].concat(pf==='car'?['https://router.project-osrm.org/route/v1/driving'+q]:[]);
+  for(const u of U){try{const j=await getJSON(u),r=j&&j.code==='Ok'&&j.routes&&j.routes[0];if(r&&r.geometry)return{g:r.geometry,s:Math.round(r.duration),m:Math.round(r.distance)}}catch(e){}}return null}
+/* 화면에 보이는 구간을 하나씩 받아 두고, 새로 받은 것이 있으면 지도와 시간을 다시 그린다 */
+async function rtFill(L){if(rtBusy)return;const todo=L.filter(x=>rtProf(x.h)&&!rtOf(x.a,x.b,x.h)&&!rtBad[rtKey(x.a,x.b,x.h)]);if(!todo.length)return;rtBusy=true;let n=0;
+  try{for(const x of todo){const k=rtKey(x.a,x.b,x.h);if(cache[k])continue;const v=await rtGet(x.a,x.b,x.h);if(v){cache[k]={t:Date.now(),v};n++}else rtBad[k]=1;await new Promise(r=>setTimeout(r,350))}}finally{rtBusy=false}
+  if(n)saveCache();if(tbMapOn()&&!$('#modal').innerHTML)render()}
+function rtLine(g){const o=[];let i=0,y=0,x=0;const n=()=>{let r=0,s=0,b;do{b=g.charCodeAt(i++)-63;r|=(b&31)<<s;s+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<g.length){y+=n();x+=n();o.push([y/1e5,x/1e5])}return o}
 /* 이동 추정: 직선거리에 도로 보정을 곱한 값. 렌터카를 빌린 동안과 국내는 차, 일정에 '택시'가 있으면 택시, 그 외 해외는 대중교통 */
 function tbLeg(t,a,b,car){const km=hav(a.c,b.c),fx=(t.legFix||{})[tbKey(a.c,b.c)];if(km>300)return{how:'항공',m:0,km};if(fx)return{how:fx.how,m:num(fx.m),km,fix:1};if(km<.06)return null;
-  const r=m=>m<15?Math.max(1,Math.round(m)):Math.round(m/5)*5;if(km<1.2)return{how:'도보',m:r(km*1.3/4*60+1),km};
-  if(a.taxi||b.taxi)return{how:'택시',m:r(km*1.35/22*60+8),km};if(car||isDom(t))return{how:'차',m:r(km>30?km*1.3/75*60+10:km*1.5/45*60+6),km};return{how:'대중교통',m:r(km*1.35/30*60+20),km}}
+  const r=m=>m<15?Math.max(1,Math.round(m)):Math.round(m/5)*5;let o;if(km<1.2)o={how:'도보',m:r(km*1.3/4*60+1),km};
+  else if(a.taxi||b.taxi)o={how:'택시',m:r(km*1.35/22*60+8),km};else if(car||isDom(t))o={how:'차',m:r(km>30?km*1.3/75*60+10:km*1.5/45*60+6),km};else return{how:'대중교통',m:r(km*1.35/30*60+20),km};
+  /* 도로 경로를 받았으면 그 거리·시간으로(도보는 아이 걸음 시속 4km, 차는 정체·주차, 택시는 승하차 여유를 더함) */
+  const v=rtOf(a.c,b.c,o.how);if(v){o.rd=1;o.km=v.m/1000;o.m=r(o.how==='도보'?o.km/4*60+1:v.s/60*1.15+(o.how==='택시'?8:6))}return o}
 const tbBedRx=/숙박|체크인|입실/,tbNoBed=/체크아웃|퇴실/;
 function tbDays(t,a){const its=tbItems(t,a),days=tripDays(t).length?tripDays(t):[...new Set(its.map(x=>x.date))];let car=false,bed=null;
   return days.map((d,i)=>{const L=its.filter(x=>x.date===d),st=[];if(bed)st.push({name:bed.name,c:bed.c,act:'숙소에서 출발',bed:1,car});
@@ -2426,7 +2439,7 @@ function flowNav(t,s){if(seOn(t)||(ui.ab&&ui.ab.tid===t.id&&(s==='alt'||s==='sch
   return '<div class="flnav">'+(w.length?'<div class="flw">'+w.map(x=>'<div><span>↩ '+x[0]+'</span>'+(x[1]||'')+'</div>').join('')+'</div>':'')+'<div class="flb">'+(pv?'<button class="btn ghost" data-act="sub" data-v="'+pv[0]+'">‹ 이전: '+pv[1]+'</button>':'<span></span>')+(nx?'<button class="btn" data-act="sub" data-v="'+nx[0]+'">다음: '+nx[1]+' ›</button>':'<button class="btn" data-act="menu" data-v="prep">다음: 준비 단계로 ›</button>')+'</div></div>'}
 function tbMapHtml(t,D){const sel=tbDaySel(t);return '<div class="chips wrap tbd"><button class="fc '+(sel==='all'?'on':'')+'" data-act="tbDay" data-v="all">전체</button>'+D.map(o=>'<button class="fc '+(sel===o.d?'on':'')+'" data-act="tbDay" data-v="'+o.d+'">D'+(o.i+1)+' '+md(o.d)+'</button>').join('')+'</div><div class="tbm"><div id="tbmap" role="img" aria-label="선택한 날짜의 이동 경로 지도"></div><div class="tbl">'+
       (sel==='all'?D.map(o=>'<div class="card tbs" data-act="tbDay" data-v="'+o.d+'"><h3 style="color:'+DAY_COLORS[o.i%8]+'">D'+(o.i+1)+' '+md(o.d)+'</h3><div>'+o.st.map(s=>esc(s.name)).join(' → ')+'</div><div class="note">'+(tbSum(o.legs)||'이동 정보 없음')+'</div></div>').join(''):tbList(t,D.find(o=>o.d===sel)))+'</div></div>'+
-      '<div class="note" style="margin-top:8px">이동 시간은 거리로 계산한 추정값이고 지도 선은 장소를 곧게 이은 선입니다. 실제 시간을 확인했으면 구간의 ✏️를 눌러 고치세요. 고친 값은 이 여행을 함께 쓰는 기기에도 보입니다.</div>'}
+      '<div class="note" style="margin-top:8px">이동 시간은 추정값이고 교통 상황은 반영하지 않습니다. 차·택시·도보 선은 실제 도로를 따라 그립니다. 전철·버스는 노선을 받아 올 수 없어 점선으로 곧게 이었으니 구간의 <b>길찾기</b>를 눌러 확인하세요. 실제 시간을 확인했으면 구간의 ✏️를 눌러 고치세요. 고친 값은 이 여행을 함께 쓰는 기기에도 보입니다.</div>'}
 function viewTB(t){const ps=tbPlans(t),v=ui.tbV||'plan';let h='';
   const a=tbCur(t),lv=altLive(t),cost=p=>sum(tbItems(t,p).map(x=>num(x.cost))),mx=Math.max(1,...ps.map(cost));
   h+='<div class="tbp">'+ps.map(p=>'<button class="'+(p.id===a.id?'on':'')+'" data-act="tbAlt" data-v="'+esc(p.id)+'"><b>'+esc(p.name)+'</b>'+(p.id===lv||p.id==='_cur'?'<em>확정 일정</em>':'')+'<span>일정 비용 '+won(cost(p))+'</span><i style="width:'+Math.round(cost(p)/mx*100)+'%"></i></button>').join('')+'</div>'+'<div class="tbact"><div>'+(a.why?esc(a.why):'')+'</div><div class="btns">'+(a.id===lv||a.id==='_cur'?'<span class="chip ok">✓ 지금 확정한 안</span><button class="btn sm" data-act="goSch">③에서 편집 ›</button>':'<button class="btn sm" data-act="altApply" data-v="'+a.id+'">✅ 이 안으로 확정</button><button class="btn ghost sm" data-act="altEdit" data-v="'+a.id+'">✏️ 이 안 고치기</button>')+(a.id==='_cur'?'':'<button class="btn ghost sm" data-act="altRev" data-v="'+a.id+'">🤖 AI에게 검토 부탁</button>')+'</div></div>';
@@ -2436,16 +2449,16 @@ function viewTB(t){const ps=tbPlans(t),v=ui.tbV||'plan';let h='';
   return h}
 function tbList(t,o){if(!o)return'';return '<div class="card"><h3>D'+(o.i+1)+' '+md(o.d)+'</h3><div class="tbt">'+(tbSum(o.legs)||'이동 정보 없음')+'</div>'+(o.st.length?o.st.map((s,k)=>{const l=o.legs[k],n=o.st[k+1];
   return '<div class="tbr"><span class="mpn" style="background:'+DAY_COLORS[o.i%8]+'">'+(k+1)+'</span><div><b>'+esc(s.name)+'</b><div class="note">'+esc(s.act)+(s.c?'':' · 위치 미확인')+'</div></div><time>'+esc(s.t||'')+'</time></div>'+
-  (l?'<div class="tbv" style="--c:'+(TB_COL[l.how]||'#64748b')+'"><b>'+TB_IC[l.how]+' '+l.how+(l.m?' 약 '+durTxt(l.m):'')+'</b>'+(l.how==='항공'?'':'<span class="note"> '+(l.km<1?Math.round(l.km*1000)+'m':l.km.toFixed(1)+'km')+' 직선'+(l.fix?' · 직접 고침':'')+'</span><button class="ib sm" data-act="tbLeg" data-v="'+tbKey(s.c,n.c)+'" data-m="'+l.m+'" data-h="'+l.how+'" data-n="'+esc(s.name+' → '+n.name)+'" aria-label="이동 시간 고치기">✏️</button>'+(l.free==null?'':l.free<0?'<div class="bad">다음 일정에 약 '+durTxt(-l.free)+' 늦을 수 있습니다</div>':l.free<10?'<div>여유 '+l.free+'분, 빠듯합니다</div>':'<div class="note">여유 약 '+durTxt(l.free)+'</div>')+'<a href="'+esc(tbDir(t,s,n,l))+'" target="_blank" rel="noopener">길찾기</a>')+'</div>':n?'<div class="tbv" style="--c:var(--line)"><span class="note">'+(s.c&&n.c?'같은 장소':'위치를 지정하면 이동 시간이 나옵니다')+'</span></div>':'')}).join(''):'<div class="note">일정이 없습니다</div>')+'</div>'}
+  (l?'<div class="tbv" style="--c:'+(TB_COL[l.how]||'#64748b')+'"><b>'+TB_IC[l.how]+' '+l.how+(l.m?' 약 '+durTxt(l.m):'')+'</b>'+(l.how==='항공'?'':'<span class="note"> '+(l.km<1?Math.round(l.km*1000)+'m':l.km.toFixed(1)+'km')+(l.rd?' 도로 기준':' 직선')+(l.fix?' · 직접 고침':'')+'</span><button class="ib sm" data-act="tbLeg" data-v="'+tbKey(s.c,n.c)+'" data-m="'+l.m+'" data-h="'+l.how+'" data-n="'+esc(s.name+' → '+n.name)+'" aria-label="이동 시간 고치기">✏️</button>'+(l.free==null?'':l.free<0?'<div class="bad">다음 일정에 약 '+durTxt(-l.free)+' 늦을 수 있습니다</div>':l.free<10?'<div>여유 '+l.free+'분, 빠듯합니다</div>':'<div class="note">여유 약 '+durTxt(l.free)+'</div>')+'<a href="'+esc(tbDir(t,s,n,l))+'" target="_blank" rel="noopener">길찾기</a>')+'</div>':n?'<div class="tbv" style="--c:var(--line)"><span class="note">'+(s.c&&n.c?'같은 장소':'위치를 지정하면 이동 시간이 나옵니다')+'</span></div>':'')}).join(''):'<div class="note">일정이 없습니다</div>')+'</div>'}
 async function mountTB(t){const el0=$('#tbmap');if(!el0)return;loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');
   try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')}catch(e){el0.innerHTML='<div class="empty">지도를 불러오지 못했습니다. 오른쪽(아래) 이동 목록은 그대로 쓸 수 있습니다.</div>';return}
   const el=$('#tbmap');if(!el||!window.L||el._leaflet_id)return;const a=tbAct(t);if(!a)return;const sel=tbDaySel(t),D=tbDays(t,a).filter(o=>sel==='all'||o.d===sel),ctr=num(t.lat)?{lat:+t.lat,lng:+t.lng}:null,ok=s=>s.c&&!(ctr&&!isDom(t)&&hav(ctr,s.c)>300);
   tbmap=L.map(el,{zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView(ctr?[ctr.lat,ctr.lng]:[36.5,127.8],ctr?10:6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(tbmap);
-  const pins=[],bd=[];D.forEach(o=>{o.legs.forEach((l,k)=>{const p=o.st[k],n=o.st[k+1];if(!l||!ok(p)||!ok(n))return;const line=L.polyline([[p.c.lat,p.c.lng],[n.c.lat,n.c.lng]],{color:sel==='all'?DAY_COLORS[o.i%8]:TB_COL[l.how],weight:5,opacity:.85,dashArray:l.how==='도보'?'1 9':l.how==='대중교통'?'12 8':null}).addTo(tbmap);
+  const pins=[],bd=[],want=[];D.forEach(o=>{o.legs.forEach((l,k)=>{const p=o.st[k],n=o.st[k+1];if(!l||!ok(p)||!ok(n))return;const v=rtOf(p.c,n.c,l.how),A=[p.c.lat,p.c.lng],Z=[n.c.lat,n.c.lng],pts=v?[A].concat(rtLine(v.g),[Z]):[A,Z];want.push({a:p.c,b:n.c,h:l.how});if(v)pts.forEach(x=>bd.push(x));const line=L.polyline(pts,{color:sel==='all'?DAY_COLORS[o.i%8]:TB_COL[l.how],weight:5,opacity:.85,dashArray:l.how==='도보'?'1 9':l.how==='대중교통'?'12 8':null}).addTo(tbmap);
       if(sel!=='all')line.bindTooltip(TB_IC[l.how]+' '+l.how+' 약 '+durTxt(l.m),{permanent:l.m>=15,direction:'center',className:'tbtip'})});
     o.st.forEach((s,k)=>{if(!ok(s))return;bd.push([s.c.lat,s.c.lng]);const z=pins.find(z=>hav(z.c,s.c)<.06),lb=sel==='all'?'D'+(o.i+1):k+1;if(z){if(z.l.indexOf(lb)<0)z.l.push(lb)}else pins.push({c:s.c,n:s.name,l:[lb],i:o.i})})});
   pins.forEach(z=>{const tx=z.l.join('·'),w=Math.max(28,tx.length*8+14);L.marker([z.c.lat,z.c.lng],{icon:L.divIcon({className:'',html:'<div class="tbpin" style="background:'+DAY_COLORS[z.i%8]+'">'+tx+'</div>',iconSize:[w,28],iconAnchor:[w/2,14]}),title:z.n}).addTo(tbmap).bindPopup('<b>'+esc(z.n)+'</b>')});
-  if(bd.length>1)tbmap.fitBounds(bd,{padding:[46,46],maxZoom:16,animate:false});else if(bd.length)tbmap.setView(bd[0],14)}
+  if(bd.length>1)tbmap.fitBounds(bd,{padding:[46,46],maxZoom:16,animate:false});else if(bd.length)tbmap.setView(bd[0],14);rtFill(want)}
 function tbStop(){if(tbmap){try{tbmap.stop();tbmap.remove()}catch(e){}tbmap=null}}
 
 function navOpen(m){const o=(ui.navOpen||{})[m];return o!=null?o:(ui.menu===m)}
