@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.23', APP_BUILD='2026-12-15';
+const APP_VER='0.20.0', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -37,8 +37,8 @@ const TRIP_COLORS=['#15803d','#c026d3','#ca8a04','#7c3aed','#0d9488','#be185d','
 const RB_MAP={'#1d4ed8':'#ca8a04','#2563eb':'#ca8a04','#b91c1c':'#c026d3','#dc2626':'#c026d3','#0f766e':'#0d9488'};
 const DAY_COLORS=['#0f766e','#2563eb','#dc2626','#7c3aed','#ea580c','#0891b2','#ca8a04','#db2777'];
 const MENUS=[['home','홈','🏠'],['explore','탐색','🧭'],['plan','계획','🗓️'],['prep','준비','🎒'],['go','여행 중','✈️'],['review','정리','📒']];
-const SUBS_P={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기']],plan:[['ov','개요'],['place','① 장소'],['alt','② 일정 짜보기'],['sch','③ 확정 일정'],['map','④ 지도'],['bud','⑤ 예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['mycmp','내 여행 비교'],['share','가이드북·공유']]};
-const SUBS_J={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기'],['aicmp','AI 추천안 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['place','① 장소 모으기'],['alt','② 일정 짜보기'],['sch','③ 확정 일정'],['map','④ 지도·동선'],['bud','⑤ 예산 계획'],['save','⑥ 저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['mycmp','내 여행 비교'],['share','가이드북·공유']]};
+const SUBS_P={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기']],plan:[['ov','개요'],['tb','🧭 여행 보드'],['place','① 장소'],['alt','② 일정 짜보기'],['sch','③ 확정 일정'],['map','④ 지도'],['bud','⑤ 예산']],prep:[['easy','할 일·짐'],['res','예약'],['shop','쇼핑리스트']],go:[['today','오늘'],['quick','지출'],['guide','가이드·회화']],review:[['cmp','예산 vs 지출'],['mycmp','내 여행 비교'],['share','가이드북·공유']]};
+const SUBS_J={explore:[['hol','① 연휴 달력 보기'],['month','② 월별 추천지'],['ai','③ 🤖 AI로 계획 세우기'],['aicmp','AI 추천안 비교'],['mile','마일리지 검토'],['docs','자료·링크']],plan:[['ov','개요'],['tb','🧭 여행 보드'],['place','① 장소 모으기'],['alt','② 일정 짜보기'],['sch','③ 확정 일정'],['map','④ 지도·동선'],['bud','⑤ 예산 계획'],['save','⑥ 저축 계획']],prep:[['res','예약'],['todo','할 일'],['chk','준비물'],['shop','쇼핑리스트'],['fx','환전 계획'],['master','준비물 기본 목록']],go:[['today','오늘'],['exp','지출 입력'],['guide','가이드·회화·노트']],review:[['cmp','예산 vs 지출'],['stat','통계'],['mycmp','내 여행 비교'],['share','가이드북·공유']]};
 const isJ=()=>cfg.mode==='J';
 const SUBSF=()=>isJ()?SUBS_J:SUBS_P;
 const SUBS={
@@ -773,7 +773,7 @@ function timelineDays(t){
 }
 function viewTripOv(t){
   const b=budgetSum(t),st=tripStatus(t),todos=lst(t,'todos'),tdn=todos.filter(x=>x.done).length,pl=packList(t).filter(x=>x.st.inc),pkn=pl.filter(x=>x.st.packed).length,rs=lst(t,'res').filter(r=>r.status!=='취소');
-  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="shareSheet">📤 HTML로 공유</button></div></div>';
+  let h='<div class="card hero" style="--tc:'+tColor(t)+'"><span class="dd">'+st.txt+'</span><div class="sm">'+esc(t.dest||'')+' · '+esc(t.members||'')+'</div><div class="big">'+esc(t.name)+(t.sample?'<em class="smpt">샘플</em>':'')+'</div><div class="sm">'+(t.start?md(t.start)+' ~ '+md(t.end)+' · '+(nDays(t)-1)+'박 '+nDays(t)+'일':'날짜 미설정')+' · 통화 '+(t.cur||'KRW')+'</div>'+(t.miles?'<div class="sm" style="margin-top:6px">🎫 '+esc(t.miles)+'</div>':'')+'<div class="btns"><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="editTrip">여행 정보 수정</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="sub" data-v="tb">🧭 여행 보드</button><button class="btn sm" style="background:rgba(255,255,255,.2);color:#fff" data-act="shareSheet">📤 HTML로 공유</button></div></div>';
   const rd=rs.filter(r=>r.status==='예약완료').length,mini=(l,a,n)=>'<div class="ovm"><div class="srow"><span>'+l+'</span><span>'+a+' / '+n+'</span></div>'+prog(a,n)+'</div>';
   h+='<div class="card ovs"><div class="kv"><div class="k">최초 예산</div><div class="v">'+man(b.budget0)+'</div></div><div class="kv"><div class="k">현재 예산</div><div class="v">'+man(b.budget)+'</div></div><div class="kv"><div class="k">지출+예약 예정</div><div class="v">'+man(b.spent+b.pending)+'</div></div><div class="kv"><div class="k">잔여</div><div class="v '+(b.left<0?'neg':'')+'">'+man(b.left)+'</div></div>'+mini('할 일',tdn,todos.length)+mini('준비물',pkn,pl.length)+mini('예약 완료',rd,rs.length)+'</div>';
   h+='<div class="card"><h3>🗓️ 전체 일정 한눈에 <span class="note">날짜를 누르면 그날 일정표로, 항목을 누르면 수정</span><button class="btn ghost sm" style="margin-left:auto" data-act="sub" data-v="sch">일정표</button></h3>'+timelineDays(t)+(routeSummary(t)?'<div class="note" style="margin:8px 0 4px">🚗 날짜별 동선 점검 (누르면 그날 상세)</div>'+routeSummary(t):'')+'</div><div style="height:4px"></div>';
@@ -2171,6 +2171,66 @@ function viewPrepEasy(){
 
 /* ================= 렌더 ================= */
 function headerHtml(){const dark=document.documentElement.dataset.theme==='dark';return '<div class="hrow"><a class="logo" href="#" data-act="menu" data-v="home"><i>'+PLANE+'</i><span>여행크루 <b><span class="j">J</span>&amp;<span class="p">P</span></b></span>'+(IS_DALA?'<em class="edb">DALA</em>':'')+'</a><span class="sp"></span><div class="mode" role="group" aria-label="모드"><button class="'+(isJ()?'on':'')+' j" data-act="setMode" data-v="J"><small>꼼꼼</small>J<small>모드</small></button><button class="'+(isJ()?'':'on')+' p" data-act="setMode" data-v="P"><small>간편</small>P<small>모드</small></button></div><span class="dot '+sync.state+'" id="sdot" title="'+esc(sync.msg)+'"></span><button class="ib'+(ui.menu==='rate'?' on':'')+'" data-act="goRate" aria-label="환율" title="환율">💱<small class="ibl">환율</small></button><button class="ib" data-act="theme" aria-label="화면 모드: '+(dark?'어둡게':'밝게')+'" title="지금: '+(dark?'어둡게':'밝게')+' (누르면 전환)">'+(dark?'🌙':'☀️')+'</button><button class="ib" data-act="settings" aria-label="설정">⚙️</button></div>'}
+/* ================= 여행 보드: 일정 후보(A·B·C안)를 일정·지도·후보지로 한눈에 =================
+   앱에 저장된 여행 데이터만 읽어 그린다(여행 내용은 이 파일에 넣지 않음). 저장하는 값: t.legFix(직접 고친 이동 시간), places·cands의 like */
+let tbmap=null;
+const TB_HOW=['도보','차','택시','대중교통'],TB_COL={'도보':'#7c3aed','차':'#dc2626','택시':'#b45309','대중교통':'#0f766e'},TB_IC={'도보':'🚶','차':'🚗','택시':'🚕','대중교통':'🚆','항공':'✈️'};
+const tbPlans=t=>{const lv=altLive(t),a=lst(t,'alts').filter(x=>x.id!=='bk').sort((x,y)=>num(x.ord)-num(y.ord));if(lv)return[t.alts[lv]].concat(a.filter(x=>x.id!==lv));return lst(t,'plan').length?[{id:'_cur',name:'확정 일정',why:'',items:t.plan}].concat(a):a};
+const tbItems=(t,a)=>{const L=a.id==='_cur'?lst(t,'plan'):altItemsOf(t,a);return L.map(x=>pv(t,x,L)).filter(x=>x.date&&!x.opt).sort((x,y)=>(x.date+(x.time||'99')).localeCompare(y.date+(y.time||'99')))};
+const tbSplit=x=>{const p=String(x.title||'').split(/\s+[—–]\s+/);return p.length>1?[p[0],p.slice(1).join(' — ')]:[p[0],x._c?'':(x.place||'')]};
+const tbPlace=x=>(x._c&&x._c.name)||tbSplit(x)[1]||x.place||tbSplit(x)[0];
+const tbKey=(a,b)=>{const k=c=>Math.round(c.lat*1000)+'_'+Math.round(c.lng*1000);return[k(a),k(b)].sort().join('__')};
+/* 이동 추정: 직선거리에 도로 보정을 곱한 값. 렌터카를 빌린 동안과 국내는 차, 일정에 '택시'가 있으면 택시, 그 외 해외는 대중교통 */
+function tbLeg(t,a,b,car){const km=hav(a.c,b.c),fx=(t.legFix||{})[tbKey(a.c,b.c)];if(km>300)return{how:'항공',m:0,km};if(fx)return{how:fx.how,m:num(fx.m),km,fix:1};if(km<.06)return null;
+  const r=m=>m<15?Math.max(1,Math.round(m)):Math.round(m/5)*5;if(km<1.2)return{how:'도보',m:r(km*1.3/4*60+1),km};
+  if(a.taxi||b.taxi)return{how:'택시',m:r(km*1.35/22*60+8),km};if(car||isDom(t))return{how:'차',m:r(km>30?km*1.3/75*60+10:km*1.5/45*60+6),km};return{how:'대중교통',m:r(km*1.35/30*60+20),km}}
+const tbBedRx=/숙박|체크인|입실/,tbNoBed=/체크아웃|퇴실/;
+function tbDays(t,a){const its=tbItems(t,a),days=tripDays(t).length?tripDays(t):[...new Set(its.map(x=>x.date))];let car=false,bed=null;
+  return days.map((d,i)=>{const L=its.filter(x=>x.date===d),st=[];if(bed)st.push({name:bed.name,c:bed.c,act:'숙소에서 출발',bed:1,car});
+    L.forEach(x=>{const c=coordOf(t,x),nm=tbPlace(x),[act]=tbSplit(x),ti=String(x.title||''),s=toM(x.time),dm=parseDur(x.dur)||defDur(x),mv=/이동/.test(act),tr=/(열차|버스|전철|지하철|기차)\s*이동/.test(act),taxi=/택시/.test(ti+(x.memo||''));
+      if(/렌터카|렌트카/.test(ti)&&/인수|수령|대여|픽업/.test(ti))car=true;const ret=/반납/.test(ti);let z=st[st.length-1];
+      if(z&&((z.c&&c&&hav(z.c,c)<.06)||(!c&&z.name===nm))){if(z.bed){z.bed=0;z.act=act;z.t=x.time;z.s=s;z.mv=0}else z.act+=', '+act}else{z={name:nm,c,act,t:x.time,s,mv:mv&&!tr,taxi};st.push(z)}
+      z.e=s==null?null:s+dm;z.out=tr?s:null;if(ret)car=false;z.car=car;if((x.cat==='숙박'||tbBedRx.test(act))&&!tbNoBed.test(act)&&c)bed={name:nm,c}});
+    const z=st[st.length-1];if(bed&&z&&i<days.length-1&&!(z.c&&hav(z.c,bed.c)<.06))st.push({name:bed.name,c:bed.c,act:'숙소로 복귀',bed:1,car});
+    const legs=st.slice(1).map((b,k)=>{const p=st[k];if(!p.c||!b.c)return null;const l=tbLeg(t,p,b,p.car);if(!l)return null;const isBed=p.bed||b.bed||tbBedRx.test(p.act),from=p.out!=null?p.out:p.e,to=b.mv?b.e:b.s;if(l.how!=='항공'&&!p.bed&&!b.bed&&from!=null&&to!=null){const f=to-from-l.m;if(!(isBed&&f<10))l.free=f}return l});
+    return{d,i,items:L,st,legs}})}
+const tbSum=legs=>{const o={};legs.forEach(l=>{if(l&&l.m)o[l.how]=(o[l.how]||0)+l.m});return TB_HOW.filter(k=>o[k]).map(k=>TB_IC[k]+' '+k+' 약 '+durTxt(o[k])).join(' · ')};
+const tbSrc=x=>{if(!x)return'';if(x.photo)return x.photo;const o=Object.entries(x.photos||{}).filter(([,v])=>v).sort((a,b)=>num(a[1].t)-num(b[1].t))[0];if(o)return o[1].u||phSrc(o[0])||'';return x.img&&x.img.thumb||''};
+const tbDir=(t,a,b,l)=>isDom(t)&&l.how!=='도보'?kakaoLeg({lat:a.c.lat,lng:a.c.lng,name:a.name},{lat:b.c.lat,lng:b.c.lng,name:b.name}):'https://www.google.com/maps/dir/?api=1&origin='+a.c.lat+','+a.c.lng+'&destination='+b.c.lat+','+b.c.lng+'&travelmode='+({'도보':'walking','대중교통':'transit'}[l.how]||'driving');
+const tbCur=t=>{const ps=tbPlans(t);return ps.find(p=>p.id===ui.tbAlt)||ps[0]};
+function tbDaySel(t){const ds=tripDays(t);return ui.tbDay==='all'||ds.indexOf(ui.tbDay)>=0?ui.tbDay:ds[0]}
+function viewTB(t){altCurInit(t);const ps=tbPlans(t),v=ui.tbV||'plan';
+  let h='<div class="subtabs l2">'+[['plan','🗓️ 일정'],['map','🗺️ 지도·이동 시간'],['cand','💡 후보지']].map(x=>'<button class="'+(v===x[0]?'on':'')+'" data-act="tbV" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
+  if(v==='cand')return h+tbCand(t,ps);
+  if(!ps.length)return h+'<div class="empty">아직 일정이 없습니다.<br>② 일정 짜보기에서 일정 후보를 만들면 여기에서 한눈에 볼 수 있습니다.</div>';
+  const a=tbCur(t),lv=altLive(t),cost=p=>sum(tbItems(t,p).map(x=>num(x.cost))),mx=Math.max(1,...ps.map(cost));
+  h+='<div class="tbp">'+ps.map(p=>'<button class="'+(p.id===a.id?'on':'')+'" data-act="tbAlt" data-v="'+esc(p.id)+'"><b>'+esc(p.name)+'</b>'+(p.id===lv||p.id==='_cur'?'<em>확정 일정</em>':'')+'<span>일정 비용 '+won(cost(p))+'</span><i style="width:'+Math.round(cost(p)/mx*100)+'%"></i></button>').join('')+'</div>'+(a.why?'<div class="tbw">'+esc(a.why)+'</div>':'');
+  const D=tbDays(t,a);
+  if(v==='map'){const sel=tbDaySel(t);
+    h+='<div class="chips wrap tbd"><button class="fc '+(sel==='all'?'on':'')+'" data-act="tbDay" data-v="all">전체</button>'+D.map(o=>'<button class="fc '+(sel===o.d?'on':'')+'" data-act="tbDay" data-v="'+o.d+'">D'+(o.i+1)+' '+md(o.d)+'</button>').join('')+'</div><div class="tbm"><div id="tbmap" role="img" aria-label="선택한 날짜의 이동 경로 지도"></div><div class="tbl">'+
+      (sel==='all'?D.map(o=>'<div class="card tbs" data-act="tbDay" data-v="'+o.d+'"><h3 style="color:'+DAY_COLORS[o.i%8]+'">D'+(o.i+1)+' '+md(o.d)+'</h3><div>'+o.st.map(s=>esc(s.name)).join(' → ')+'</div><div class="note">'+(tbSum(o.legs)||'이동 정보 없음')+'</div></div>').join(''):tbList(t,D.find(o=>o.d===sel)))+'</div></div>'+
+      '<div class="note" style="margin-top:8px">이동 시간은 거리로 계산한 추정값이고 지도 선은 장소를 곧게 이은 선입니다. 실제 시간을 확인했으면 구간의 ✏️를 눌러 고치세요. 고친 값은 이 여행을 함께 쓰는 기기에도 보입니다.</div>';return h}
+  h+='<div class="tbg">'+D.map(o=>'<section><h3 style="--dc:'+DAY_COLORS[o.i%8]+'">D'+(o.i+1)+' '+md(o.d)+'<button class="btn ghost sm" data-act="tbGo" data-v="'+o.d+'">🗺️ 동선</button></h3><div class="note">'+(tbSum(o.legs)||'&nbsp;')+'</div>'+(o.items.length?o.items.map(x=>{const [act,pl]=tbSplit(x),c=x._c||lnPlace(t,'plan',x),im=x.pick?tbSrc(c):'';return '<div class="tbi'+(x.pick?' pk':'')+'"><time>'+esc(x.time||'')+'</time><div>'+(x.pick?'<em>오늘의 핵심</em>':'')+'<b>'+esc(act)+'</b>'+(pl?'<div>'+esc(pl)+'</div>':'')+(im?'<img src="'+esc(im)+'" alt="'+esc(tbPlace(x))+'" loading="lazy" referrerpolicy="no-referrer">':'')+(x.memo?'<div class="note">'+esc(x.memo)+'</div>':'')+(x.chk?'<div class="note">☑ 확인: '+esc(x.chk)+'</div>':'')+'<div class="tbk"><a href="'+esc(placeLink(t,x))+'" target="_blank" rel="noopener">지도</a>'+(num(x.cost)?'<span>'+won(num(x.cost))+'</span>':'')+'</div></div></div>'}).join(''):'<div class="note" style="padding:14px 0">일정이 없습니다</div>')+'</section>').join('')+'</div><div class="note" style="margin-top:10px">일정 비용은 예약 탭에만 적은 금액(항공 등)을 포함하지 않습니다. 전체 예산은 예산 계획에서 확인하세요.</div>';
+  return h}
+function tbList(t,o){if(!o)return'';return '<div class="card"><h3>D'+(o.i+1)+' '+md(o.d)+'</h3><div class="tbt">'+(tbSum(o.legs)||'이동 정보 없음')+'</div>'+(o.st.length?o.st.map((s,k)=>{const l=o.legs[k],n=o.st[k+1];
+  return '<div class="tbr"><span class="mpn" style="background:'+DAY_COLORS[o.i%8]+'">'+(k+1)+'</span><div><b>'+esc(s.name)+'</b><div class="note">'+esc(s.act)+(s.c?'':' · 위치 미확인')+'</div></div><time>'+esc(s.t||'')+'</time></div>'+
+  (l?'<div class="tbv" style="--c:'+(TB_COL[l.how]||'#64748b')+'"><b>'+TB_IC[l.how]+' '+l.how+(l.m?' 약 '+durTxt(l.m):'')+'</b>'+(l.how==='항공'?'':'<span class="note"> '+(l.km<1?Math.round(l.km*1000)+'m':l.km.toFixed(1)+'km')+' 직선'+(l.fix?' · 직접 고침':'')+'</span><button class="ib sm" data-act="tbLeg" data-v="'+tbKey(s.c,n.c)+'" data-m="'+l.m+'" data-h="'+l.how+'" data-n="'+esc(s.name+' → '+n.name)+'" aria-label="이동 시간 고치기">✏️</button>'+(l.free==null?'':l.free<0?'<div class="bad">다음 일정에 약 '+durTxt(-l.free)+' 늦을 수 있습니다</div>':l.free<10?'<div>여유 '+l.free+'분, 빠듯합니다</div>':'<div class="note">여유 약 '+durTxt(l.free)+'</div>')+'<a href="'+esc(tbDir(t,s,n,l))+'" target="_blank" rel="noopener">길찾기</a>')+'</div>':n?'<div class="tbv" style="--c:var(--line)"><span class="note">'+(s.c&&n.c?'같은 장소':'위치를 지정하면 이동 시간이 나옵니다')+'</span></div>':'')}).join(''):'<div class="note">일정이 없습니다</div>')+'</div>'}
+function tbCand(t,ps){const inP=x=>ps.filter(p=>tbItems(t,p).some(i=>(i._c||lnPlace(t,'plan',i)||{}).id===x.id)).map(p=>{const m=/^([A-Z])안/.exec(p.name||'');return m?m[1]+'안':p.name}),nm=new Set(lst(t,'places').map(x=>_nk(x.name)));
+  const L=lst(t,'places').filter(x=>x.status!=='제외').map(x=>({k:'places',id:x.id,n:x.name,ty:x.type||'기타',w:x.area||'',c:x.fee||(num(x.cost)?won(num(x.cost)):''),a:x.kids,b:x.tip,h:x.hours,im:tbSrc(x),u:x.url,q:x,like:x.like,p:inP(x)})).concat(lst(t,'cands').filter(c=>!c.used&&!nm.has(_nk(c.title))).map(c=>({k:'cands',id:c.id,n:c.title,ty:c.theme||'기타',w:'AI 추천',c:num(c.cost)?'4인 약 '.replace('4인',members(t).length?members(t).length+'인':'')+won(num(c.cost)):'',a:c.kids,b:c.why,h:c.hours,u:c.url,q:{title:c.title,place:c.place,lat:c.lat,lng:c.lng},like:c.like,p:[]})));
+  if(!L.length)return '<div class="empty">장소 모으기에 장소를 넣으면 여기에 카드로 나옵니다.</div>';
+  const f=ui.tbTy||'전체',ty=THEMES.filter(x=>L.some(o=>o.ty===x)),S2=L.filter(o=>f==='전체'||(f==='고른 곳'?o.like:f==='일정에 포함'?o.p.length:f==='바꿔 넣을 곳'?!o.p.length:o.ty===f)),lk=L.filter(o=>o.like).length;
+  return '<div class="chips wrap tbd">'+['전체','일정에 포함','바꿔 넣을 곳'].concat(ty,['고른 곳']).map(x=>'<button class="fc '+(x===f?'on':'')+'" data-act="tbTy" data-v="'+x+'">'+(TH_IC[x]&&x!=='기타'?TH_IC[x]+' ':'')+x+(x==='고른 곳'?' '+lk:'')+'</button>').join('')+'</div><div class="tbc">'+(S2.map(o=>'<article class="card">'+(o.im?'<img src="'+esc(o.im)+'" alt="'+esc(o.n)+'" loading="lazy" referrerpolicy="no-referrer">':'<div class="noi" style="--dc:'+(TY_COL[o.ty]||'#94a3b8')+'">'+(TH_IC[o.ty]||'📌')+'</div>')+'<h3>'+esc(o.n)+'</h3><div class="note">'+[o.w,o.p.length?o.p.join('·')+'에 포함':''].filter(Boolean).map(esc).join(' · ')+'</div>'+(o.c?'<div class="cst">'+esc(o.c)+'</div>':'')+[o.a,o.b].filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')+(o.h?'<div class="note">🕒 '+esc(o.h)+'</div>':'')+'<div class="btns"><a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(o.k==='places'?(isDom(t)?mapSearch(o.q.q||o.n,o.q).n:mapSearch(o.q.q||o.n).g):placeLink(t,o.q))+'">지도</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(o.n)+'">유튜브</a><button class="btn sm '+(o.like?'':'ghost')+'" data-act="tbLike" data-k="'+o.k+'" data-v="'+o.id+'" aria-pressed="'+!!o.like+'">'+(o.like?'♥ 골랐어요':'♡ 가고 싶어요')+'</button></div></article>').join('')||'<div class="empty">해당하는 곳이 없습니다</div>')+'</div>'}
+async function mountTB(t){const el0=$('#tbmap');if(!el0)return;loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')}catch(e){el0.innerHTML='<div class="empty">지도를 불러오지 못했습니다. 오른쪽(아래) 이동 목록은 그대로 쓸 수 있습니다.</div>';return}
+  const el=$('#tbmap');if(!el||!window.L||el._leaflet_id)return;const a=tbCur(t);if(!a)return;const sel=tbDaySel(t),D=tbDays(t,a).filter(o=>sel==='all'||o.d===sel),ctr=num(t.lat)?{lat:+t.lat,lng:+t.lng}:null,ok=s=>s.c&&!(ctr&&!isDom(t)&&hav(ctr,s.c)>300);
+  tbmap=L.map(el,{zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView(ctr?[ctr.lat,ctr.lng]:[36.5,127.8],ctr?10:6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(tbmap);
+  const pins=[],bd=[];D.forEach(o=>{o.legs.forEach((l,k)=>{const p=o.st[k],n=o.st[k+1];if(!l||!ok(p)||!ok(n))return;const line=L.polyline([[p.c.lat,p.c.lng],[n.c.lat,n.c.lng]],{color:sel==='all'?DAY_COLORS[o.i%8]:TB_COL[l.how],weight:5,opacity:.85,dashArray:l.how==='도보'?'1 9':l.how==='대중교통'?'12 8':null}).addTo(tbmap);
+      if(sel!=='all')line.bindTooltip(TB_IC[l.how]+' '+l.how+' 약 '+durTxt(l.m),{permanent:l.m>=15,direction:'center',className:'tbtip'})});
+    o.st.forEach((s,k)=>{if(!ok(s))return;bd.push([s.c.lat,s.c.lng]);const z=pins.find(z=>hav(z.c,s.c)<.06),lb=sel==='all'?'D'+(o.i+1):k+1;if(z){if(z.l.indexOf(lb)<0)z.l.push(lb)}else pins.push({c:s.c,n:s.name,l:[lb],i:o.i})})});
+  pins.forEach(z=>{const tx=z.l.join('·'),w=Math.max(28,tx.length*8+14);L.marker([z.c.lat,z.c.lng],{icon:L.divIcon({className:'',html:'<div class="tbpin" style="background:'+DAY_COLORS[z.i%8]+'">'+tx+'</div>',iconSize:[w,28],iconAnchor:[w/2,14]}),title:z.n}).addTo(tbmap).bindPopup('<b>'+esc(z.n)+'</b>')});
+  if(bd.length>1)tbmap.fitBounds(bd,{padding:[46,46],maxZoom:16,animate:false});else if(bd.length)tbmap.setView(bd[0],14)}
+function tbStop(){if(tbmap){try{tbmap.stop();tbmap.remove()}catch(e){}tbmap=null}}
+
 function navOpen(m){const o=(ui.navOpen||{})[m];return o!=null?o:(ui.menu===m)}
 function navHtml(){const t=T();return MENUS.map(m=>{const sb=SUBSF()[m[0]],hasSub=sb&&sb.length>1,canOpen=hasSub,op=canOpen&&navOpen(m[0]);
   let h='<button class="nm '+(ui.menu===m[0]?'on':'')+'" data-act="navMenu" data-v="'+m[0]+'"><span>'+m[2]+'</span>'+m[1]+(canOpen?'<i class="car'+(op?' op':'')+'" data-act="navTog" data-v="'+m[0]+'" role="button" aria-label="'+(op?'접기':'펼치기')+'">▸</i>':'')+'</button>';
@@ -2181,7 +2241,7 @@ function footHtml(){return '여행크루 J&amp;P'+(IS_DALA?' · DALA 가족용':
 const FAB={plan:{sch:'plan',place:'places',save:'deps'},prep:{res:'res',todo:'todos',fx:'fxb'},go:{today:'exp',exp:'exp',quick:'exp'},home:{_:'event'},explore:{docs:'doc'}};
 function render(){
   if(lmap&&!(ui.menu==='plan'&&sub()==='map'&&ui.mapMode==='osm')){try{lmap.remove()}catch(e){}lmap=null}
-  ui._w=window.innerWidth>=1024;
+  tbStop();ui._w=window.innerWidth>=1024;
   const t=T();if(t)cfg.cur=t.id;
   $('#hdr').innerHTML=headerHtml();$('#nav').innerHTML=navHtml();
   let h='',s=sub();try{
@@ -2193,7 +2253,7 @@ function render(){
   else{
     ui.packTrip=t.id;
     h=tripChips(t,'openTripKeep','mob')+tripHead(t)+stageBar(t)+subtabs();
-    if(ui.menu==='plan')h+=({ov:viewTripOv,sch:viewSch,alt:viewAlt,map:viewMap,place:viewPlace,bud:isJ()?viewBud:viewBudSimple,save:viewSave}[s])(t);
+    if(ui.menu==='plan')h+=({ov:viewTripOv,tb:viewTB,sch:viewSch,alt:viewAlt,map:viewMap,place:viewPlace,bud:isJ()?viewBud:viewBudSimple,save:viewSave}[s])(t);
     else if(ui.menu==='prep')h+=({res:viewRes,todo:viewTodo,chk:viewPackChk,easy:viewPrepEasy,shop:viewShop,fx:viewFxPrep}[s])(t);
     else if(ui.menu==='go')h+=({today:viewToday,exp:viewExp,quick:viewQuick,guide:viewGuide}[s])(t);
     else if(ui.menu==='review')h+=({cmp:viewCmp,stat:viewStat,mycmp:viewTripsCmp,share:viewShare}[s])(t);
@@ -2208,6 +2268,7 @@ function render(){
   const on=$('#nav > button.on');if(on&&!ui._w)on.scrollIntoView({inline:'nearest',block:'nearest'});
   if(ui.menu==='plan'&&s==='map'&&t&&ui.mapMode==='osm')mountMap(t);
   if(ui.menu==='plan'&&s==='map'&&t&&ui.mapMode==='k')mountKakao(t);
+  if(ui.menu==='plan'&&s==='tb'&&t&&ui.tbV==='map')mountTB(t);
   if(ui.menu==='plan'&&s==='place'&&t)setTimeout(()=>photoQueue(t),50);
   if(ui.menu==='rate'){mountFx();mountDenom(ui.fxCur)}
   if(ui.menu==='prep'&&s==='fx'&&t&&t.cur&&t.cur!=='KRW'){const el=$('#fxprepChart');fxSeries(t.cur,90).then(p=>{if(el)el.innerHTML=lineChart(p.map(x=>[x[0],x[1]*fxUnit(t.cur)]),640,180)}).catch(e=>{if(el)el.textContent='추이를 불러오지 못했습니다: '+(e.message||'')})}
@@ -2233,6 +2294,12 @@ const A={
   navSub(d){ui.menu=d.m;ui.sub[d.m]=d.v;render();window.scrollTo(0,0)},
   sub(d){ui.sub[ui.menu]=d.v;render();window.scrollTo(0,0)},
   msub(d){ui.msub=d.v;render()},
+  tbV(d){ui.tbV=d.v;render()},tbAlt(d){ui.tbAlt=d.v;render()},tbDay(d){ui.tbDay=d.v;render()},tbTy(d){ui.tbTy=d.v;render()},
+  tbGo(d){ui.tbV='map';ui.tbDay=d.v;render();window.scrollTo(0,0)},
+  tbLike(d){const t=T(),x=((t||{})[d.k]||{})[d.v];if(x)put('trips/'+t.id+'/'+d.k+'/'+x.id+'/like',x.like?null:true)},
+  tbLeg(d){ui.tbLk=d.v;openSheet('이동 시간 고치기','<div style="margin-bottom:10px"><b>'+esc(d.n)+'</b></div><label class="note" for="tbh">이동 방법</label><select class="inp" id="tbh">'+TB_HOW.map(x=>'<option'+(x===d.h?' selected':'')+'>'+x+'</option>').join('')+'</select><label class="note" for="tbmi" style="display:block;margin-top:10px">걸리는 시간(분)</label><input class="inp" id="tbmi" type="number" inputmode="numeric" min="1" max="1440" value="'+num(d.m)+'"><div class="note" style="margin-top:8px">같은 두 장소 사이의 이동은 모든 안에 함께 적용됩니다.</div><div class="btns" style="margin-top:12px"><button class="btn" data-act="tbLegSave">저장</button><button class="btn ghost" data-act="tbLegReset">추정값으로 되돌리기</button></div>')},
+  tbLegSave(){const t=T(),m=Math.round(num($('#tbmi').value));if(!t||!ui.tbLk)return;if(m<1||m>1440)return toast('1~1440분 사이로 입력해 주세요');const how=$('#tbh').value;closeModal();put('trips/'+t.id+'/legFix/'+ui.tbLk,{m,how});toast('이동 시간을 저장했습니다')},
+  tbLegReset(){const t=T();if(!t||!ui.tbLk)return;closeModal();put('trips/'+t.id+'/legFix/'+ui.tbLk,null);toast('추정값으로 되돌렸습니다')},
   openTrip(d){cfg.cur=d.v;const st=tripStage(S.trips[d.v]||{})[1];ui.menu=st==='on'?'go':st==='post'?'review':st==='prep'?'prep':'plan';ui.day=null;ui.eday=null;ui.mapDay='all';render();window.scrollTo(0,0)},
   goMyCmp(){ui.menu='review';ui.sub.review='mycmp';render();window.scrollTo(0,0)},
   pkCopy(){const t=T();copyText(pkText(t));toast('피클 AI용 목록을 복사했습니다 · 피클 AI 대화창에 붙여넣으세요')},pkView(){ui.pkView=!ui.pkView;render()},
