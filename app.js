@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.19.22', APP_BUILD='2026-12-12';
+const APP_VER='0.19.23', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -407,9 +407,20 @@ const unvMark=v=>esc(v).replace(/확인 ?필요/g,'<mark class="unv">⚠ 확인 
 function aiErrHtml(e,retry){const m=String(e&&e.message||e||''),nokey=/API 키|AI 키|401|403|authentication|invalid x-api-key/i.test(m);
   if(!nokey)return '<div class="note">실패: '+esc(m)+'</div>';
   return '<div class="notebox" style="margin-top:6px"><b>'+(cfg.aiKey?(cleanKey(cfg.aiKey).indexOf('sk-ant-')!==0?'이 기기에 저장된 키가 Anthropic API 키 형식이 아닙니다 (앞부분: '+esc(String(cfg.aiKey).trim().slice(0,6))+'… · sk-ant-로 시작해야 함)':'저장된 API 키가 거부되었습니다 (만료·삭제·오타 또는 크레딧 부족)'):'이 기기에는 Anthropic API 키가 없습니다')+'</b><div class="note">API 키는 보안상 <b>기기마다 따로</b> 저장되고, 다른 기기나 가족 공유로 넘어가지 않습니다. 다른 기기에서 넣었어도 이 기기에서는 한 번 더 넣어야 합니다.</div><div style="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap"><input class="inp" id="aiKeyQ" type="password" autocomplete="off" placeholder="sk-ant-로 시작하는 키" style="flex:1;min-width:200px"><button class="btn sm" data-act="aiKeyQuick" data-v="'+(retry||'')+'">이 기기에 저장'+(retry?' 후 다시 실행':'')+'</button></div><div class="note">키 없이 쓰려면: <b>📋 프롬프트 복사</b> → <b>Claude 열기</b>에 붙여넣기 → 받은 JSON을 아래 칸에 붙여넣고 <b>비교하기</b></div></div>'}
+/* AI 호출 전용: 웹 검색이 있어 오래 걸리므로 공용 10초 제한(getJSON)을 쓰지 않고 5분까지 기다림. 검색이 길어 중간에 멈추면(pause_turn) 이어서 받음 */
+const AI_WAIT=300000;
+async function aiMsg(key,body){const msgs=body.messages.slice();let txt='';
+  for(let n=0;n<5;n++){let r,j;
+    try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(AI_WAIT):undefined,headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(Object.assign({},body,{messages:msgs}))});j=await r.json().catch(e=>{if(r.ok)throw e;return null})}
+    catch(e){throw new Error(e&&e.name==='TimeoutError'?'5분 안에 답이 오지 않아 멈췄습니다. 잠시 뒤 다시 시도해 주세요':'AI 서버와 연결이 끊겼습니다. 인터넷(사내망·보안 프로그램 차단 포함)을 확인해 주세요')}
+    if(!r.ok){const m=String(j&&j.error&&j.error.message||'');throw new Error(/credit balance/i.test(m)?'Anthropic 크레딧이 부족합니다. Console에서 잔액을 확인해 주세요':'HTTP '+r.status+(m?' · '+m:''))}
+    txt+=(txt?'\n':'')+(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    if(j.stop_reason==='max_tokens')throw new Error('답이 너무 길어 중간에 잘렸습니다. 장소 수를 줄여 다시 시도해 주세요');
+    if(j.stop_reason!=='pause_turn')return txt;
+    msgs.push({role:'assistant',content:j.content})}
+  throw new Error('검색이 너무 길어져 멈췄습니다. 장소 수를 줄여 다시 시도해 주세요')}
 async function aiCall(prompt,maxTok){const key=cleanKey(cfg.aiKey);if(!key||key.indexOf('sk-ant-')!==0)throw new Error('설정에서 Anthropic API 키를 확인해 주세요');
-  const j=await getJSON('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:maxTok||6000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:12}],messages:[{role:'user',content:prompt}]})});
-  return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n')}
+  return aiMsg(key,{model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:maxTok||16000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:12}],messages:[{role:'user',content:prompt}]})}
 /* ② AI로 찾기 */
 const findPrompt=(req,t,ex)=>tripCtx(t)+'\n요청: '+req+(ex&&ex.length?'\n\n이미 우리 목록에 있는 장소입니다. 같은 곳(다른 지점명·띄어쓰기·영문 표기 포함)은 결과에서 빼고 새로운 곳만 찾으세요:\n'+ex.join(', '):'')+NAME_RULES+AI_RULES+'\n\n위 요청에 맞는 장소를 찾아 아래 형식의 JSON 하나만 출력하세요(설명 문장 없이).\n{"places":['+PL_FIELDS+', ...]}';
 function dupOf(t,x){const m=lnMatch(t,x.name,x.q);if(m)return m;if(num(x.lat)&&num(x.lng)){const n=lst(t,'places').find(c=>hasLL(c)&&hav({lat:+c.lat,lng:+c.lng},{lat:+x.lat,lng:+x.lng})<0.15);if(n)return n}if(x.addr){const a=_nk(x.addr);const n=lst(t,'places').find(c=>c.addr&&_nk(c.addr)===a);if(n)return n}return null}
@@ -447,8 +458,7 @@ const placePrompt=(q,t)=>LANG_RULES.trim()+'\n\n여행지: '+(t.dest||'')+' / �
 async function aiPlace(q,t){
   const key=cleanKey(cfg.aiKey);if(!key)throw new Error('AI 키 미설정');if(key!==String(cfg.aiKey).trim())throw new Error('저장된 API 키에 한글·공백 같은 다른 글자가 섞여 있습니다. 설정에서 키를 다시 붙여넣어 주세요');if(key.indexOf('sk-ant-')!==0)throw new Error('API 키 형식이 아닙니다(sk-ant-로 시작해야 함). 설정에서 확인해 주세요');
   const prompt=placePrompt(q,t);
-  const j=await getJSON('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:1500,tools:[{type:'web_search_20250305',name:'web_search',max_uses:3}],messages:[{role:'user',content:prompt}]})});
-  const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  const txt=await aiMsg(key,{model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:8000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:3}],messages:[{role:'user',content:prompt}]});
   const m=/\{[\s\S]*\}/.exec(txt);if(!m)throw new Error('AI 응답 해석 실패');
   const o=JSON.parse(m[0]);if(PLACE_TYPES.indexOf(o.type)<0)o.type='명소';return o;
 }
@@ -2344,10 +2354,20 @@ const A={
   lnMake(d){const t=T(),x=(t.plan||{})[d.id];if(!x)return;const id=uid(),nm=lnCore(x.title);const c=coordOf(t,x);put('trips/'+t.id+'/places/'+id,Object.assign({id,name:nm,q:x.place||nm,type:x.cat==='식비'?'식당·카페':'명소',status:'확정',url:x.url||'',ts:Date.now()},c?{lat:c.lat,lng:c.lng}:{}),true);put('trips/'+t.id+'/plan/'+x.id+'/from','place:'+id);closeModal();toast('가볼곳에 "'+nm+'"을(를) 등록하고 연결했습니다');planForm(T(),T().plan[x.id])},
   aiFind(){aiFindSheet()},
   aiFix(d){aiFixSheet(d&&d.v)},
-  async aiFindRun(){const t=T(),r=($('#bkReq')||{}).value||'';if(!r.trim())return toast('찾을 장소나 조건을 적어 주세요');const pt=($('#bkParty')||{}).value;if(pt&&pt!==t.party)put('trips/'+t.id+'/party',pt,true);const ex=($('#bkEx')||{}).checked?bulkExcl(r,t):[];$('#bkOut').innerHTML='<div class="note">Claude가 웹 검색으로 찾는 중… (30초~2분)</div>';try{const txt=await aiCall(findPrompt(r.trim(),S.trips[t.id],ex),8000);$('#bkJson').value=txt;A.bulkPreview()}catch(e){$('#bkOut').innerHTML=aiErrHtml(e,'aiFindRun')}},
+  async aiFindRun(){const t=T(),r=($('#bkReq')||{}).value||'';if(!r.trim())return toast('찾을 장소나 조건을 적어 주세요');const pt=($('#bkParty')||{}).value;if(pt&&pt!==t.party)put('trips/'+t.id+'/party',pt,true);const ex=($('#bkEx')||{}).checked?bulkExcl(r,t):[];$('#bkOut').innerHTML='<div class="note">Claude가 웹 검색으로 찾는 중… (30초~2분)</div>';try{const txt=await aiCall(findPrompt(r.trim(),S.trips[t.id],ex),16000);$('#bkJson').value=txt;A.bulkPreview()}catch(e){$('#bkOut').innerHTML=aiErrHtml(e,'aiFindRun')}},
   fixSel(d){const t=T(),cs=lst(t,'places').filter(c=>c.status!=='제외');document.querySelectorAll('[data-fx]').forEach(b=>{const c=t.places[b.dataset.fx];b.checked=d.v==='all'?true:d.v==='none'?false:emptyN(c)>=3})},
   fixPrompt(){const t=T(),ids=[...document.querySelectorAll('[data-fx]:checked')].map(b=>b.dataset.fx);if(!ids.length)return toast('점검할 장소를 골라 주세요');const pt=($('#fxParty')||{}).value;if(pt&&pt!==t.party)put('trips/'+t.id+'/party',pt,true);copyText(fixPrompt(S.trips[t.id],ids.map(i=>t.places[i])));toast(ids.length+'곳 점검 프롬프트를 복사했습니다'+(ids.length>10?' · 10곳 넘으면 나눠 보내는 게 정확합니다':''))},
-  async fixRun(){const t=T(),ids=[...document.querySelectorAll('[data-fx]:checked')].map(b=>b.dataset.fx);if(!ids.length)return toast('점검할 장소를 골라 주세요');const pt=($('#fxParty')||{}).value;if(pt&&pt!==t.party)put('trips/'+t.id+'/party',pt,true);$('#fxOut').innerHTML='<div class="note">Claude가 '+ids.length+'곳을 확인하는 중… (1~3분)</div>';try{let all=[];for(let i=0;i<ids.length;i+=8){const txt=await aiCall(fixPrompt(S.trips[t.id],ids.slice(i,i+8).map(k=>t.places[k])),8000);all=all.concat(fixParse(txt)||[])}$('#fxJson').value=JSON.stringify({places:all});A.fixPreview()}catch(e){$('#fxOut').innerHTML=aiErrHtml(e,'fixRun')}},
+  async fixRun(){const t=T(),ids=[...document.querySelectorAll('[data-fx]:checked')].map(b=>b.dataset.fx);if(!ids.length)return toast('점검할 장소를 골라 주세요');const pt=($('#fxParty')||{}).value;if(pt&&pt!==t.party)put('trips/'+t.id+'/party',pt,true);if(ui.fixBusy)return toast('이미 확인하는 중입니다');ui.fixBusy=true;
+    /* 2곳씩 나눠 실행: 한 묶음이 실패해도 받은 결과는 남기고, 실패한 곳만 체크해 둠 */
+    const out=h=>{const o=$('#fxOut');if(o)o.innerHTML=h},all=[],bad=[];let err=null;
+    try{for(let i=0;i<ids.length;i+=2){const part=ids.slice(i,i+2);out('<div class="note">Claude가 확인하는 중… '+i+'/'+ids.length+'곳 완료 (2곳에 1~3분, 이 창을 열어 두세요)</div>');
+      try{const a=fixParse(await aiCall(fixPrompt(S.trips[t.id],part.map(k=>t.places[k])),16000));if(!a)throw new Error('AI 답에서 JSON을 읽지 못했습니다');all.push(...a)}
+      catch(e){err=e;bad.push(...part);if(/API 키|HTTP 40[0134]|크레딧/.test(e.message)){bad.push(...ids.slice(i+2));break}}}
+    }finally{ui.fixBusy=false}
+    if(!$('#fxOut')||!$('#fxJson'))return toast('점검 창이 닫혀 결과를 표시하지 못했습니다');
+    if(!all.length)return out(aiErrHtml(err||new Error('받은 결과가 없습니다'),'fixRun'));
+    $('#fxJson').value=JSON.stringify({places:all});A.fixPreview();
+    if(bad.length){document.querySelectorAll('[data-fx]').forEach(b=>{b.checked=bad.includes(b.dataset.fx)});$('#fxOut').insertAdjacentHTML('afterbegin','<div class="notebox" style="margin-bottom:6px"><b>'+bad.length+'곳은 받지 못했습니다</b><div class="note">'+esc(err&&err.message||'')+'<br>아래 결과를 먼저 적용한 뒤 <b>바로 실행</b>을 다시 누르면 못 받은 곳만 확인합니다.</div></div>')}},
   fixPreview(){const t=T(),a=fixParse(($('#fxJson')||{}).value);$('#fxOut').innerHTML=a?fixPreviewHtml(t,a):'<div class="empty">JSON을 읽지 못했습니다. {"places":[...]} 형식인지 확인하세요.</div>'},
   fixAll(){document.querySelectorAll('[data-fr]').forEach(b=>{const r=ui.fix.res[+b.dataset.fr];if(r&&!(T().places[r.id].userEd||{})[r.k])b.checked=true})},
   fixApply(){const t=T();if(!ui.fix||!ui.fix.res)return;const on=[...document.querySelectorAll('[data-fr]:checked')].map(b=>ui.fix.res[+b.dataset.fr]).filter(Boolean);if(!on.length)return toast('적용할 칸을 골라 주세요');
