@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.2', APP_BUILD='2026-12-16';
+const APP_VER='0.24.3', APP_BUILD='2026-12-16';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -334,7 +334,13 @@ function wxPast(lat,lng,start,end){
 }
 const wxPastGet=t=>{const k=Object.keys(cache).find(k=>k.indexOf('wxp_'+llk(t))===0);return k&&cache[k].v};
 function newsQ(t){return t.newsq||((t.dest||t.name).split(/[·,( ]/)[0]+' 지진 OR 태풍 OR 폭우 OR 폭설 OR 사고 OR 결항')}
-function newsFetch(q){return cached('nw_'+q,90*60e3,async()=>{const rss='https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:14d')+'&hl=ko&gl=KR&ceid=KR:ko';const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));if(j.status!=='ok')throw new Error('news');return j.items.slice(0,10).map(i=>({title:i.title,link:i.link,date:i.pubDate}))})}
+function newsFetch(q){return cached('nw_'+q,90*60e3,async()=>{const rss='https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:14d')+'&hl=ko&gl=KR&ceid=KR:ko';try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));if(j.status==='ok'&&Array.isArray(j.items))return j.items.slice(0,10).map(i=>({title:i.title,link:i.link,date:i.pubDate}))}catch(e){}
+  /* rss2json이 구글 쪽 요청 제한(503)에 걸리면 RSS 원문을 중계 서비스로 받아 직접 읽음 */
+  const via=['https://api.allorigins.win/raw?url=','https://api.allorigins.win/get?url='];let err;
+  for(const v of via){try{const o=window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{};const r=await fetch(v+encodeURIComponent(rss),o);if(!r.ok)throw new Error('HTTP '+r.status);let x=await r.text();if(v.indexOf('/get?')>0)x=(JSON.parse(x)||{}).contents||'';
+    const d=new DOMParser().parseFromString(x,'text/xml');if(d.querySelector('parsererror'))throw new Error('RSS 해석 실패');const g=(e,k)=>((e.querySelector(k)||{}).textContent||'').trim();
+    return [...d.querySelectorAll('item')].slice(0,10).map(e=>({title:g(e,'title'),link:g(e,'link'),date:g(e,'pubDate')}))}catch(e){err=e}}
+  throw err||new Error('news')})}
 /* ---- 위치 찾기 원칙(모든 여행 공통)
    1) 여행 지역: 목적지(dest)로 중심 좌표를 잡고, 국내 500km·해외 300km를 '여행 지역'으로 봄
    2) 검색처: 국내 여행=카카오 → 오픈스트리트맵, 해외 여행=오픈스트리트맵만(카카오는 한국 장소만 있어 해외 이름도 한국에서 찾아버림)
