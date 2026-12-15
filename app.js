@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.20.1', APP_BUILD='2026-12-15';
+const APP_VER='0.20.2', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -596,7 +596,9 @@ function lnInfo(t,x){if(!x||!x.id)return '';const pl=lnPlace(t,'plan',x);
 /* 가볼곳 ↔ 일정·지도 핀 자동 연결: 이름이 조금 달라도(지역·지점명 포함/생략) 같은 장소면 연결해 두고, 가볼곳을 고치면 연결된 곳에 반영 */
 function lnMatch(t,txt,q){const a=_nk(lnCore(txt)),b=_nk(msName(txt)),qq=_nk(q||'');if(!a&&!qq)return null;const ps=lst(t,'places').filter(x=>x.status!=='제외'&&!(x.parent&&(t.places||{})[x.parent]&&!_nk(txt).includes(_nk(x.name))));
   const eq=ps.find(x=>{const n=_nk(x.name),xq=_nk(x.q||'');return n===a||n===b||(qq&&(xq===qq||n===qq))});if(eq)return eq;
-  const cand=ps.filter(x=>{const n=_nk(x.name),xq=_nk(x.q||'');const c=(s1,s2)=>s1.length>=4&&s2.length>=4&&(s1.indexOf(s2)>=0||s2.indexOf(s1)>=0);return c(n,b)||c(n,a)||(qq&&(c(xq,qq)||c(n,qq)))});
+  /* 역·공항·터미널 이름은 그 이름이 들어간 호텔·식당(예: '하카타역'과 'OO호텔 하카타역 앞')과 같은 곳으로 보지 않는다 */
+  const ST=/(역|공항|터미널)$/,stn=ST.test(a||b);
+  const cand=ps.filter(x=>{const n=_nk(x.name),xq=_nk(x.q||'');if(stn!==ST.test(n))return false;const c=(s1,s2)=>s1.length>=4&&s2.length>=4&&(s1.indexOf(s2)>=0||s2.indexOf(s1)>=0);return c(n,b)||c(n,a)||(qq&&(c(xq,qq)||c(n,qq)))});
   return cand.length===1?cand[0]:null}
 function lnAuto(t){let n=0;const B='trips/'+t.id+'/';
   lst(t,'pins').forEach(p=>{if(p.place&&(t.places||{})[p.place])return;const m=lnMatch(t,p.name,p.q);if(m){put(B+'pins/'+p.id+'/place',m.id,true);n++}});
