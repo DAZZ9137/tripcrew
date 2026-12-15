@@ -223,3 +223,24 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
   return '· 일정안 '+n.alt+'개, 새 장소 '+(n.newP+n.candNew)+'곳, 보충 '+(n.fill+n.candDel)+'건, 후보 정리 '+(n.candDel+n.candNew)+'건, 준비물 '+n.pk+'·할 일 '+n.todo;
  }}]);
 })();
+/* v2: 기존 안 정리 — ★A~D 4안만 남기고 ★A안을 ③ 확정 일정으로 */
+(function(){
+window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
+ id:'fk2027-v2',
+ title:'후쿠오카 일정안 정리 — 기존 A·B·C안 삭제, ★A안을 확정 일정으로',
+ items:['② 일정 비교에서 기존 A·B·C안(★ 없는 안)을 지우고 ★A~D 4안만 남깁니다','③ 확정 일정을 ★A안(유후인 료칸 1박 + 사파리, 하카타 2박)으로 바꿉니다. 같은 장소 줄의 체크·메모·지출 연결은 이어받습니다','지금 확정 일정은 숨은 백업(적용 전 일정)으로 보관됩니다'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&Object.values(t.alts||{}).some(a=>/^★A안/.test(a.name||'')),
+ apply(t,H){
+  const A=Object.values(t.alts||{}).filter(a=>/^★A안/.test(a.name||'')).sort((x,y)=>(y.ord||0)-(x.ord||0))[0];if(!A)throw new Error('★A안을 찾지 못했습니다');
+  const old=Object.values(t.plan||{});
+  const strip=x=>{const y=JSON.parse(JSON.stringify(x));delete y.id;delete y.ts;delete y.done;return y};
+  /* 지금 확정 일정 백업 */
+  if(old.length){const bi={};old.forEach((p,i)=>{const id='b'+i+H.uid();bi[id]=Object.assign(strip(p),{id})});t.alts.bk={id:'bk',name:'적용 전 일정 (기존 확정안)',why:'',ord:-1,items:bi}}
+  /* ★A안 → 확정 일정 */
+  const items=carryOver(t,Object.values(A.items||{}).map(strip),old);const np={};items.forEach((x,i)=>{const id=x.id||('s'+i+H.uid());np[id]=Object.assign({},x,{id,ts:Date.now()+i})});
+  t.plan=np;A.items=null;delete A.items;t.altCur=A.id;
+  /* ★ 없는 안 삭제 (백업 bk와 ★A~D는 유지) */
+  let del=0;Object.keys(t.alts).forEach(k=>{const a=t.alts[k];if(k==='bk'||k===A.id||/^★/.test(a.name||''))return;delete t.alts[k];del++});
+  return '· 기존 안 '+del+'개 삭제, ★A안 확정 ('+items.length+'줄)';
+ }}]);
+})();
