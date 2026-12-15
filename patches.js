@@ -229,7 +229,7 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
  id:'fk2027-v2',
  title:'후쿠오카 일정안 정리 — 기존 A·B·C안 삭제, ★A안을 확정 일정으로',
  items:['② 일정 비교에서 기존 A·B·C안(★ 없는 안)을 지우고 ★A~D 4안만 남깁니다','③ 확정 일정을 ★A안(유후인 료칸 1박 + 사파리, 하카타 2박)으로 바꿉니다. 같은 장소 줄의 체크·메모·지출 연결은 이어받습니다','지금 확정 일정은 숨은 백업(적용 전 일정)으로 보관됩니다'],
- match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&Object.values(t.alts||{}).some(a=>/^★A안/.test(a.name||'')),
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&!(t.patches||{})['fk2027-v3']&&Object.values(t.alts||{}).some(a=>/^★A안/.test(a.name||'')&&a.items),
  apply(t,H){
   const A=Object.values(t.alts||{}).filter(a=>/^★A안/.test(a.name||'')).sort((x,y)=>(y.ord||0)-(x.ord||0))[0];if(!A)throw new Error('★A안을 찾지 못했습니다');
   const old=Object.values(t.plan||{});
@@ -242,5 +242,42 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
   /* ★ 없는 안 삭제 (백업 bk와 ★A~D는 유지) */
   let del=0;Object.keys(t.alts).forEach(k=>{const a=t.alts[k];if(k==='bk'||k===A.id||/^★/.test(a.name||''))return;delete t.alts[k];del++});
   return '· 기존 안 '+del+'개 삭제, ★A안 확정 ('+items.length+'줄)';
+ }}]);
+})();
+/* v3: 예약 목록을 확정 ★A안에 맞춤 — 예전 안의 미완료 숙박·렌터카 예약 취소 처리, ★A안 숙박 2건·렌터카 1건 정리 (v2 미적용이면 ★A안 확정까지 함께) */
+(function(){
+const ok=t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''));
+const isA=a=>/^★A안/.test((a&&a.name)||'');
+window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
+ id:'fk2027-v3',
+ title:'후쿠오카 개요·예약 정리 — 확정 ★A안 기준으로 맞추기',
+ items:['확정 일정이 ★A안이 아니면 ★A안으로 바꿉니다(기존 확정 일정은 숨은 백업으로 보관)','예전 일정안에서 온 미완료 예약(숙박·렌터카·체험 등, 항공·예약완료 제외)은 취소 상태로 바꿔 개요와 예산에서 빠지게 합니다','★A안 예약 3건을 예약필요로 정리합니다: 유후인 보쿠조노이에 10/16 1박, 미쓰이 가든 호텔 후쿠오카 기온 10/17~19 2박, 토요타렌터카 10/16~17(공항점 인수·하카타역점 반납)'],
+ match:t=>ok(t)&&(t.patches||{})['fk2027-v1']&&(Object.values(t.alts||{}).some(isA)||isA((t.alts||{})[t.altCur])),
+ apply(t,H){
+  let msg='';t.alts=t.alts||{};
+  /* 1) 확정 일정이 ★A안인지 확인 → 아니면 ★A안으로 */
+  const live=t.alts[t.altCur];
+  if(!(isA(live)&&!live.items)){
+   const A=Object.values(t.alts).filter(a=>isA(a)&&a.items).sort((x,y)=>(y.ord||0)-(x.ord||0))[0];if(!A)throw new Error('★A안 일정을 찾지 못했습니다');
+   const old=Object.values(t.plan||{}),strip=x=>{const y=JSON.parse(JSON.stringify(x));delete y.id;delete y.ts;delete y.done;return y};
+   if(old.length){const bi={};old.forEach((p,i)=>{const id='b'+i+H.uid();bi[id]=Object.assign(strip(p),{id})});t.alts.bk={id:'bk',name:'적용 전 일정 (기존 확정안)',why:'',ord:-1,items:bi}}
+   const items=carryOver(t,Object.values(A.items||{}).map(strip),old),np={};items.forEach((x,i)=>{const id=x.id||('s'+i+H.uid());np[id]=Object.assign({},x,{id,ts:Date.now()+i})});
+   t.plan=np;delete A.items;t.altCur=A.id;
+   Object.keys(t.alts).forEach(k=>{const a=t.alts[k];if(k==='bk'||k===A.id||/^★/.test(a.name||''))return;delete t.alts[k]});
+   msg+='· ★A안 확정('+items.length+'줄) ';
+  }
+  t.planDraft=null;
+  /* 2) 예약 정리 */
+  t.res=t.res||{};const R=Object.values(t.res),card=n=>{const c=H.lnMatch(t,n,n);return c?c.id:''};
+  const WANT=[
+   {rx:/보쿠조|牧場の家/,v:{type:'숙박',title:'유후인 보쿠조노이에 (료칸 1박 2식)',date:'2027-10-16',end:'2027-10-17',cost:800000,card:card('유후인 보쿠조노이에'),memo:'★A안. 4인(초등 2) 토요일 약 8.6만~9.5만엔(추정). 객실 지정 가족탕 무료'}},
+   {rx:/미쓰이|三井/,v:{type:'숙박',title:'미쓰이 가든 호텔 후쿠오카 기온 (2박)',date:'2027-10-17',end:'2027-10-19',cost:600000,card:card('미쓰이 가든 호텔 후쿠오카 기온'),memo:'★A안. 일·월 2박, 4인 1실 정원 확인 필요(추정 금액)'}},
+   {rx:/렌터카|렌트|レンタ/,v:{type:'렌터카',title:'토요타렌터카 2일 (공항점 인수 → 하카타역점 반납)',date:'2027-10-16',time:'10:40',end:'2027-10-17',endTime:'16:10',cost:300000,card:card('토요타렌터카 후쿠오카공항점'),memo:'★A안. 주니어시트 2개·면책보상·ETC 카드 포함 추정 금액'}}];
+  const used=new Set();let upd=0,add=0,cxl=0;
+  WANT.forEach(w=>{const ex=R.find(r=>!used.has(r.id)&&r.type!=='항공'&&r.status!=='취소'&&w.rx.test(r.title||''));
+   if(ex){used.add(ex.id);if(ex.status==='예약완료'){used.add(ex.id);return}Object.keys(w.v).forEach(k=>{if(k==='card'&&!w.v.card)return;ex[k]=w.v[k]});ex.status=ex.status||'예약필요';upd++}
+   else{const id='r'+H.uid();t.res[id]=Object.assign({id,ts:Date.now(),cur:'KRW',status:'예약필요'},w.v);if(!t.res[id].card)delete t.res[id].card;used.add(id);add++}});
+  R.forEach(r=>{if(used.has(r.id)||r.type==='항공'||r.status==='예약완료'||r.status==='취소')return;r.status='취소';r.memo=[r.memo,'확정 ★A안과 맞지 않아 취소 처리(업데이트 패키지 v3)'].filter(Boolean).join(' / ');cxl++});
+  return msg+'· 예약 수정 '+upd+'·추가 '+add+'·취소 처리 '+cxl+'건';
  }}]);
 })();
