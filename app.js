@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.20.2', APP_BUILD='2026-12-15';
+const APP_VER='0.20.3', APP_BUILD='2026-12-15';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -296,7 +296,9 @@ function statusSync(t){if(t.model!==2)return;const used=cardUsedSet(t);let n=0;l
 /* 「○○ 안 식당」 카드에 잘못 붙은 예약(숙박·체험 등)을 원래 장소 카드로 되돌린다 */
 function resParentFix(t){if(t.model!==2||t.resPar)return;let n=0;const P=t.places||{};lst(t,'res').forEach(r=>{const c=r.card&&P[r.card];if(c&&c.parent&&P[c.parent]&&r.type!=='식당'&&!/식사|조식|중식|석식|점심|저녁|아침|식당|뷔페/.test(r.title||'')){put('trips/'+t.id+'/res/'+r.id+'/card',c.parent,true);r.card=c.parent;n++}});put('trips/'+t.id+'/resPar',1,true);if(n){statusSync(t);toast('예약 '+n+'건을 식당 카드에서 원래 장소 카드로 다시 연결했습니다')}}
 function resLinkMig(t){resParentFix(t);if(t.model!==2||t.resLink)return;let n=0;lst(t,'res').filter(r=>!r.card&&r.status!=='취소'&&!/주차|요금|보증금|수수료|보험/.test(r.title||'')&&/숙박|체험|식당|기타/.test(r.type||'')).forEach(r=>{const m=lnMatch(t,String(r.title||'').replace(/\[.*?\]|\(.*?\)|\d+인|\d+박/g,' '));if(m){put('trips/'+t.id+'/res/'+r.id+'/card',m.id,true);n++}});put('trips/'+t.id+'/resLink',1,true);if(n)toast('예약 '+n+'건을 같은 장소 카드에 연결했습니다')}
-function costMig(t){if(t.model!==2||t.costMig)return;let n=0;try{lnAuto(t);t=S.trips[t.id]||t}catch(e){}
+/* '하카타역'처럼 역·공항 일정이 그 이름이 들어간 호텔·식당 카드에 잘못 묶인 것을 푼다 */
+function stnFix(t){const R=/(역|공항|터미널)$/;lst(t,'plan').forEach(p=>{const f=String(p.from||''),c=f.startsWith('place:')&&(t.places||{})[f.slice(6)];if(!c||p.ovr)return;const a=_nk(lnCore(p.title)),n=_nk(c.name);if(a&&a!==n&&R.test(a)&&!R.test(n)&&n.indexOf(a)>=0)put('trips/'+t.id+'/plan/'+p.id+'/from',null,true)})}
+function costMig(t){stnFix(t);if(t.model!==2||t.costMig)return;let n=0;try{lnAuto(t);t=S.trips[t.id]||t}catch(e){}
   lst(t,'places').forEach(c=>{const cc=cardCat(c),pr=cardPrim(t,c),ls=pr&&num(pr.cost)>0&&!pr.costOwn?[pr]:[];lst(t,'plan').filter(p=>cardOf(t,p)===c&&p!==pr&&num(p.cost)>0).forEach(p=>put('trips/'+t.id+'/plan/'+p.id+'/costOwn',1,true));if(!ls.length)return;
     let v=cardCostKrw(t,c);if(!v){v=num(ls[0].cost);put('trips/'+t.id+'/places/'+c.id+'/cost',v,true);put('trips/'+t.id+'/places/'+c.id+'/cur','KRW',true);if(!c.cat)put('trips/'+t.id+'/places/'+c.id+'/cat',cc,true)}
     ls.forEach(p=>{if(num(p.cost)===v){put('trips/'+t.id+'/plan/'+p.id+'/cost0',p.cost,true);put('trips/'+t.id+'/plan/'+p.id+'/cost','',true);n++}else put('trips/'+t.id+'/plan/'+p.id+'/costOwn',1,true)})});
@@ -1148,14 +1150,21 @@ function viewRes(t){
 }
 /* 주소 → 지역 3단계: 시·도 / 시·군·구(1단계 필터) / 읍·면·동(2단계 필터). 해외 주소는 쉼표 앞뒤로 도시 단위만 */
 const SD_SHORT={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원도':'강원','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전라북도':'전북','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
-function rgOf(x){const a=String(x.addr||x.area||'').replace(/\(.*?\)/g,' ').trim();if(!a)return{sd:'',sgg:'',emd:''};const w=a.split(/\s+/);
+/* 일본 주소(일본어·한국어·도시 이름만 적힌 것)를 한국어 지역으로 묶는다. [찾을 말, 지역, 동네] — 표에 없는 시는 현 이름으로 묶는다 */
+const JP_PF={'北海道':'홋카이도','東京都':'도쿄도','京都府':'교토부','大阪府':'오사카부','青森県':'아오모리현','岩手県':'이와테현','宮城県':'미야기현','秋田県':'아키타현','山形県':'야마가타현','福島県':'후쿠시마현','茨城県':'이바라키현','栃木県':'도치기현','群馬県':'군마현','埼玉県':'사이타마현','千葉県':'지바현','神奈川県':'가나가와현','新潟県':'니가타현','富山県':'도야마현','石川県':'이시카와현','福井県':'후쿠이현','山梨県':'야마나시현','長野県':'나가노현','岐阜県':'기후현','静岡県':'시즈오카현','愛知県':'아이치현','三重県':'미에현','滋賀県':'시가현','兵庫県':'효고현','奈良県':'나라현','和歌山県':'와카야마현','鳥取県':'돗토리현','島根県':'시마네현','岡山県':'오카야마현','広島県':'히로시마현','山口県':'야마구치현','徳島県':'도쿠시마현','香川県':'가가와현','愛媛県':'에히메현','高知県':'고치현','福岡県':'후쿠오카현','佐賀県':'사가현','長崎県':'나가사키현','熊本県':'구마모토현','大分県':'오이타현','宮崎県':'미야자키현','鹿児島県':'가고시마현','沖縄県':'오키나와현'};
+const JP_CT=[[/福岡市博多区|하카타|나카스|中洲|후쿠오카공항/,'후쿠오카시 하카타구'],[/福岡市東区|후쿠오카시 히가시구|西戸崎|우미노나카미치/,'후쿠오카시 히가시구'],[/福岡市中央区|후쿠오카시 주오구|天神|텐진/,'후쿠오카시 주오구'],[/福岡市西区|후쿠오카시 니시구/,'후쿠오카시 니시구'],[/福岡市早良区|후쿠오카시 사와라구/,'후쿠오카시 사와라구'],[/福岡市南区|후쿠오카시 미나미구/,'후쿠오카시 미나미구'],[/福岡市城南区/,'후쿠오카시 조난구'],[/太宰府市|다자이후/,'다자이후시'],[/糸島市|이토시마/,'이토시마시'],[/北九州市|기타큐슈/,'기타큐슈시'],[/由布市|湯布院|由布院|유후시|유후인/,'유후시 유후인'],[/宇佐市|安心院|우사시/,'우사시'],[/別府市|벳푸/,'벳푸시'],[/大分市|오이타시/,'오이타시'],[/那覇市|나하/,'나하시'],[/名護市|나고시/,'나고시'],[/恩納村|온나/,'온나손'],[/本部町|모토부/,'모토부초'],[/北谷町|차탄/,'차탄초'],[/宜野湾市|기노완/,'기노완시'],[/浦添市|우라소에/,'우라소에시'],[/糸満市|이토만/,'이토만시'],[/豊見城市|도미구스쿠/,'도미구스쿠시'],[/読谷村|요미탄/,'요미탄손'],[/うるま市|우루마/,'우루마시'],[/沖縄市|오키나와시/,'오키나와시'],[/今帰仁村|나키진/,'나키진손'],[/南城市|난조시/,'난조시'],[/石垣市|이시가키/,'이시가키시'],[/宮古島市|미야코지마/,'미야코지마시'],[/^福岡市|福岡県福岡市|^후쿠오카(시)?$/,'후쿠오카시 (구 미확인)']];
+const JP_TW=[['博多駅前','하카타역 앞'],['博多駅','하카타역'],['祇園','기온'],['住吉','스미요시'],['中洲','나카스'],['上川端','가미카와바타'],['西戸崎','사이토자키'],['湯布院町川上','가와카미'],['湯布院町川北','가와키타'],['湯布院町川南','가와미나미'],['安心院町','아지무마치']];
+function jpRg(x){const raw=String(x.addr||''),a=(raw+' '+(x.area||'')).trim();if(!a)return null;const pk=Object.keys(JP_PF).find(k=>a.indexOf(k)>=0),pv=Object.values(JP_PF).find(k=>a.indexOf(k)>=0),t=T&&T(),jp=pk||pv||/[ぁ-んァ-ヶ]/.test(a)||(t&&t.cur==='JPY'&&!isDom(t));if(!jp)return null;
+  const ad=x.addr&&JP_CT.find(c=>c[0].test(raw))||JP_CT.find(c=>c[0].test(String(x.area||'').trim()))||JP_CT.find(c=>c[0].test(a)),tw=JP_TW.find(v=>raw.indexOf(v[0])>=0);if(ad)return{sd:'',sgg:ad[1],emd:tw?tw[1]:''};
+  if(pk||pv)return{sd:'',sgg:pk?JP_PF[pk]:pv,emd:''};return null}
+function rgOf(x){const jr=jpRg(x);if(jr)return jr;const a=String(x.addr||x.area||'').replace(/\(.*?\)/g,' ').trim();if(!a)return{sd:'',sgg:'',emd:''};const w=a.split(/\s+/);
   if(!/[가-힣]/.test(w[0])){const p=a.split(',').map(v=>v.trim()).filter(Boolean);return{sd:'',sgg:p.length>1?p[p.length-2].replace(/\d+/g,'').trim():p[0],emd:''}}
   let i=0,sd='';if(SD_SHORT[w[0]]||/(도|시)$/.test(w[0])&&w.length>2&&/(시|군|구)$/.test(w[1])){sd=SD_SHORT[w[0]]||w[0];i=1}else if(/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)$/.test(w[0])){sd=w[0];i=1}
   let sgg=w[i]||'';if(/시$/.test(sgg)&&/구$/.test(w[i+1]||'')){sgg+=' '+w[i+1];i++}
   const nx=w[i+1]||'',emd=/(읍|면|동|가|리)$/.test(nx)&&!/\d/.test(nx)?nx:'';
   if(sd==='세종'&&!/(시|군|구)$/.test(sgg))return{sd,sgg:'세종',emd:/(읍|면|동)$/.test(w[1]||'')?w[1]:''};
   return{sd,sgg:/(시|군|구)$/.test(sgg)?sgg:(sd||sgg),emd}}
-const rgKey=x=>{const r=rgOf(x);if(!r.sgg)return '';const k=(r.sd&&r.sd!==r.sgg?r.sd+' ':'')+r.sgg;
+const rgKey=x=>{const jr=jpRg(x);if(jr)return jr.sgg;const r=rgOf(x);if(!r.sgg)return '';const k=(r.sd&&r.sd!==r.sgg?r.sd+' ':'')+r.sgg;
   /* 「가평 설악면」처럼 시·군 글자가 빠진 지역 이름은 같은 여행의 「경기 가평군」에 맞춘다 */
   if(!r.sd&&!/(시|군|구)$/.test(r.sgg)&&/[가-힣]/.test(r.sgg)){const t=T&&T(),hit=t&&lst(t,'places').map(y=>rgOf(y)).find(y=>y.sd&&(y.sgg===r.sgg+'군'||y.sgg===r.sgg+'시'||y.sgg.startsWith(r.sgg+'시 ')));if(hit)return hit.sd+' '+hit.sgg}return k};
 function viewPlace(t){costMig(t);resLinkMig(t);statusSync(t);urlMig(t);
@@ -2201,7 +2210,7 @@ const tbSrc=x=>{if(!x)return'';if(x.photo)return x.photo;const o=Object.entries(
 const tbDir=(t,a,b,l)=>isDom(t)&&l.how!=='도보'?kakaoLeg({lat:a.c.lat,lng:a.c.lng,name:a.name},{lat:b.c.lat,lng:b.c.lng,name:b.name}):'https://www.google.com/maps/dir/?api=1&origin='+a.c.lat+','+a.c.lng+'&destination='+b.c.lat+','+b.c.lng+'&travelmode='+({'도보':'walking','대중교통':'transit'}[l.how]||'driving');
 const tbCur=t=>{const ps=tbPlans(t);return ps.find(p=>p.id===ui.tbAlt)||ps[0]};
 function tbDaySel(t){const ds=tripDays(t);return ui.tbDay==='all'||ds.indexOf(ui.tbDay)>=0?ui.tbDay:ds[0]}
-function viewTB(t){altCurInit(t);const ps=tbPlans(t),v=ui.tbV||'plan';
+function viewTB(t){stnFix(t);altCurInit(t);const ps=tbPlans(t),v=ui.tbV||'plan';
   let h='<div class="subtabs l2">'+[['plan','🗓️ 일정'],['map','🗺️ 지도·이동 시간'],['cand','💡 후보지']].map(x=>'<button class="'+(v===x[0]?'on':'')+'" data-act="tbV" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
   if(v==='cand')return h+tbCand(t,ps);
   if(!ps.length)return h+'<div class="empty">아직 일정이 없습니다.<br>② 일정 짜보기에서 일정 후보를 만들면 여기에서 한눈에 볼 수 있습니다.</div>';
