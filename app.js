@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.12', APP_BUILD='2026-12-16';
+const APP_VER='0.24.13', APP_BUILD='2026-12-17';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2459,7 +2459,9 @@ function tbLeg(t,a,b,car){const km=hav(a.c,b.c),fx=(t.legFix||{})[tbKey(a.c,b.c)
   /* 도로 경로를 받았으면 그 거리·시간으로(도보는 아이 걸음 시속 4km, 차는 정체·주차, 택시는 승하차 여유를 더함) */
   const v=rtOf(a.c,b.c,o.how);if(v){o.rd=1;o.km=v.m/1000;o.m=r(o.how==='도보'?o.km/4*60+1:v.s/60*1.15+(o.how==='택시'?8:6))}return o}
 const tbBedRx=/숙박|체크인|입실/,tbNoBed=/체크아웃|퇴실/;
-function tbDays(t,a){const its=tbItems(t,a),days=tripDays(t).length?tripDays(t):[...new Set(its.map(x=>x.date))];let car=false,bed=null;
+/* 여행 기간 밖(앞뒤 3일 이내) 날짜를 쓰는 안(예: 하루 일찍 출발하는 안)도 비교 화면에 그 날짜를 보여 준다 */
+const tbExtDays=(t,its)=>{const ds=tripDays(t);if(!ds.length)return[...new Set(its.map(x=>x.date))].sort();const lo=addDays(t.start,-3),hi=addDays(t.end,3),s=new Set(ds);its.forEach(x=>{if(x.date&&x.date>=lo&&x.date<=hi)s.add(x.date)});return[...s].sort()};
+function tbDays(t,a){const its=tbItems(t,a),days=tbExtDays(t,its);let car=false,bed=null;
   return days.map((d,i)=>{const L=its.filter(x=>x.date===d),st=[];if(bed)st.push({name:bed.name,c:bed.c,act:'숙소에서 출발',bed:1,car});
     L.forEach(x=>{const c=coordOf(t,x),nm=tbPlace(x),[act]=tbSplit(x),ti=String(x.title||''),s=toM(x.time),dm=parseDur(x.dur)||defDur(x),mv=/이동/.test(act),tr=/(열차|버스|전철|지하철|기차)\s*이동/.test(act),taxi=/택시/.test(ti+(x.memo||''));
       if(/렌터카|렌트카/.test(ti)&&/인수|수령|대여|픽업/.test(ti))car=true;const ret=/반납/.test(ti);let z=st[st.length-1];
@@ -2472,7 +2474,7 @@ const tbSum=legs=>{const o={};legs.forEach(l=>{if(l&&l.m)o[l.how]=(o[l.how]||0)+
 const tbSrc=x=>{if(!x)return'';if(x.photo)return x.photo;const o=Object.entries(x.photos||{}).filter(([,v])=>v).sort((a,b)=>num(a[1].t)-num(b[1].t))[0];if(o)return o[1].u||phSrc(o[0])||'';return x.img&&x.img.thumb||''};
 const tbDir=(t,a,b,l)=>isDom(t)&&l.how!=='도보'?kakaoLeg({lat:a.c.lat,lng:a.c.lng,name:a.name},{lat:b.c.lat,lng:b.c.lng,name:b.name}):'https://www.google.com/maps/dir/?api=1&origin='+a.c.lat+','+a.c.lng+'&destination='+b.c.lat+','+b.c.lng+'&travelmode='+({'도보':'walking','대중교통':'transit'}[l.how]||'driving');
 const tbCur=t=>{const ps=tbPlans(t);return ps.find(p=>p.id===ui.tbAlt)||ps[0]};
-function tbDaySel(t){const ds=tripDays(t);return ui.tbDay==='all'||ds.indexOf(ui.tbDay)>=0?ui.tbDay:ds[0]}
+function tbDaySel(t){const ta=tbAct(t),ds=tbExtDays(t,ta?tbItems(t,ta):[]);return ui.tbDay==='all'||ds.indexOf(ui.tbDay)>=0?ui.tbDay:ds[0]}
 const tbLive=t=>{const lv=altLive(t);return lv?t.alts[lv]:{id:'_cur',name:'확정 일정',why:''}};
 const tbAct=t=>sub()==='sch'?tbLive(t):tbCur(t);
 /* ② 일정 비교·선택: 비교 → 지도 → (필요하면) 후보 만들기·섞기. 확정한 안의 편집은 ③에서만 */
@@ -2502,7 +2504,7 @@ function tbMapHtml(t,D){const sel=tbDaySel(t);return '<div class="chips wrap tbd
 const TBA_CATS=['항공','숙박','교통','식비','입장·체험','쇼핑','기타'];
 function tbaCost(t,p){const o={};TBA_CATS.forEach(c=>o[c]=0);tbItems(t,p).forEach(x=>{const v=num(x.cost);if(!v)return;const c=TBA_CATS.indexOf(x.cat)>=0?x.cat:'기타';o[c]+=v});return o}
 function viewTBAll(t){
-  const all=tbPlans(t);if(!ui.tbaHide||ui.tbaHide._tid!==t.id){const ds=new Set(tripDays(t));ui.tbaHide={_tid:t.id};all.forEach(p=>{if(!tbItems(t,p).some(x=>ds.has(x.date)))ui.tbaHide[p.id]=true})}const hide=ui.tbaHide,ps=all.filter(p=>!hide[p.id]),lv=altLive(t),days=tripDays(t);
+  const all=tbPlans(t);if(!ui.tbaHide||ui.tbaHide._tid!==t.id){const ds=new Set(tripDays(t));ui.tbaHide={_tid:t.id};all.forEach(p=>{if(!tbItems(t,p).some(x=>ds.has(x.date)))ui.tbaHide[p.id]=true})}const hide=ui.tbaHide,ps=all.filter(p=>!hide[p.id]),lv=altLive(t),days=tbExtDays(t,ps.flatMap(p=>tbItems(t,p)));
   let h='<div class="card tba"><h3>👀 비교할 안 고르기 <span class="note">누르면 표에서 빼거나 넣습니다</span></h3><div class="chips wrap">'+all.map(p=>'<button class="fc '+(hide[p.id]?'':'on')+'" data-act="tbaTg" data-v="'+esc(p.id)+'">'+esc(p.name)+'</button>').join('')+'</div></div>';
   if(!ps.length)return h+'<div class="empty">비교할 안을 하나 이상 골라 주세요</div>';
   /* 공통 항공(예약 탭) — 일정에 항공 비용이 없으면 모든 안에 같은 금액으로 더함 */

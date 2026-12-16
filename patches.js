@@ -223,6 +223,52 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
   t.info=t.info||{};const tip='숙소·온천 비교 페이지: https://claude.ai/artifact/VdXkoFqYfYMawNiebf9JTf (자료함·개요 바로가기). 렌터카 고속도로 정액권(KEP)은 2027-03-31 판매 종료 공지.';if(String(t.info.tips||'').indexOf('KEP')<0)t.info.tips=[t.info.tips,tip].filter(Boolean).join('\n');
   return '· 일정안 '+n.alt+'개, 새 장소 '+(n.newP+n.candNew)+'곳, 보충 '+(n.fill+n.candDel)+'건, 후보 정리 '+(n.candDel+n.candNew)+'건, 준비물 '+n.pk+'·할 일 '+n.todo;
  }}]);
+
+/* ---------- ★E안(추가안, 2026-12-17): 금요일 출발 4박 5일 — 벳푸 2박 + 하카타 2박, 대중교통 ---------- */
+const D0='2027-10-15';
+const E=[
+ {date:D0,time:'08:00',title:'출국 — KE787 인천 → 후쿠오카',place:'인천국제공항 제2터미널',cat:'항공',dur:85,chk:'10/15 KE787 어른 마일리지 좌석 2석',memo:'가는 편을 10/16 → 10/15로 바꾸는 안. 변경 비용 4인 약 26만원(어른 재발급 3만원×2 + 아이 세이버 변경 10만원×2, 운임 차액 0원) + 세금 차액. 대한항공 앱 변경 화면에서 결제 직전 총액 확인'},
+ {date:D0,time:'09:25',title:'도착 — 후쿠오카공항 국제선 터미널',place:'후쿠오카공항 국제선 터미널',cat:'항공',dur:60,memo:'입국 심사·수하물 약 1시간'},
+ {date:D0,time:'10:40',title:'지하철 이동 — 후쿠오카공항 → 하카타역',place:'JR 하카타시티',cat:'교통',dur:30,cost:6600,memo:'약 5분 + 환승. 4인 ¥780 (약 0.7만원)'},
+ {date:D0,time:'11:30',title:'열차 이동 — 특급 소닉 하카타 → 벳푸',place:'',cat:'교통',dur:130,cost:89100,chk:'4인 지정석(넷 할인권은 좌석 한정)',memo:'약 2시간 10분. JR큐슈 넷 할인권 4인 ¥10,480 (약 8.9만원), 일반 지정석이면 ¥20,720 (약 17.6만원). 아이는 반값'},
+ {date:D0,time:'13:40',title:'점심 — 벳푸역 주변',place:'',cat:'식비',dur:60,cost:35000},
+ {date:D0,time:'15:00',title:'구경 — 우미지고쿠',place:'우미지고쿠',cat:'입장·체험',dur:100,cost:61200,pick:true,memo:'벳푸역에서 버스로 칸나와 이동. 지옥 공통 관람권 4인 ¥7,200 (약 6.1만원)'},
+ {date:D0,time:'17:00',title:'체크인 — 다이키치 료칸 하자마',place:'다이키치 료칸 하자마',cat:'숙박',dur:30,cost:506600,chk:'10/15~16 2박 연박 재고·아이 요금',memo:'칸나와 단독 주택(55㎡), 천연온천 대절 내탕, 숙박 전용. 2박 ¥59,600 (약 50.7만원, 10/16·17 판매가 기준). 숙소 확정은 숙소 비교에서'},
+ {date:D0,time:'18:30',title:'저녁 — 칸나와 온천 거리',place:'',cat:'식비',dur:80,cost:68000,memo:'숙박 전용이라 외식. 지옥찜 요리 등 (추정 ¥8,000)'},
+ {date:D1,time:'07:30',title:'아침 — 다이키치 료칸 하자마',place:'다이키치 료칸 하자마',cat:'식비',dur:40,cost:42500,memo:'편의점·빵집에서 사 와서 숙소에서 (추정 ¥5,000)'},
+ {date:D1,time:'08:30',title:'버스 이동 — 칸나와 → 아프리칸 사파리',place:'',cat:'교통',dur:45,cost:33700,memo:'가메노이버스 41번. 칸나와 승차 어른 ¥660·아이 ¥330, 4인 왕복 ¥3,960 (약 3.4만원)'},
+ {date:D1,time:'09:15',title:'사파리 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'입장·체험',dur:225,cost:120700,pick:true,chk:'정글버스 탑승 시각',memo:'입장 어른 2,600엔·4세~중학생 1,500엔 + 정글버스 1인 1,500엔 = 4인 14,200엔. 도착 즉시 정글버스 시각부터 확보'},
+ {date:D1,time:'13:00',title:'점심 — 규슈 자연동물공원 아프리칸 사파리',place:'규슈 자연동물공원 아프리칸 사파리',cat:'식비',dur:50,cost:35000},
+ {date:D1,time:'14:00',title:'버스 이동 — 아프리칸 사파리 → 칸나와',place:'',cat:'교통',dur:45,memo:'왕복 요금은 갈 때 줄에 포함'},
+ {date:D1,time:'15:00',title:'온천 — 다이키치 료칸 하자마',place:'다이키치 료칸 하자마',cat:'기타',dur:120,memo:'대절 내탕으로 4인 함께 입욕, 휴식'},
+ {date:D1,time:'18:00',title:'저녁 — 벳푸',place:'',cat:'식비',dur:80,cost:68000,memo:'(추정 ¥8,000)'},
+ {date:D2,time:'07:30',title:'아침 — 다이키치 료칸 하자마',place:'다이키치 료칸 하자마',cat:'식비',dur:40,cost:42500},
+ {date:D2,time:'09:30',title:'체크아웃 — 다이키치 료칸 하자마',place:'다이키치 료칸 하자마',cat:'숙박',dur:20,memo:'짐은 벳푸역 코인로커에'},
+ {date:D2,time:'10:00',title:'구경 — 다카사키야마 자연동물원',place:'다카사키야마 자연동물원',cat:'입장·체험',dur:90,pick:true,chk:'입장료',memo:'야생 원숭이 무리를 가까이 보는 곳. 벳푸역에서 버스 약 15분'},
+ {date:D2,time:'11:40',title:'수족관 — 우미타마고 수족관',place:'우미타마고 수족관',cat:'입장·체험',dur:80,chk:'입장료',memo:'다카사키야마 바로 건너편. 동물과 가까이 만나는 체험형 수족관'},
+ {date:D2,time:'13:00',title:'점심 — 우미타마고 수족관',place:'우미타마고 수족관',cat:'식비',dur:50,cost:35000},
+ {date:D2,time:'14:30',title:'열차 이동 — 특급 소닉 벳푸 → 하카타',place:'',cat:'교통',dur:130,cost:89100,memo:'버스로 벳푸역 이동 후 짐 찾아 승차. 넷 할인권 4인 ¥10,480 (약 8.9만원)'},
+ {date:D2,time:'16:50',title:'체크인 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:30,cost:600000,chk:'4인 객실 정원',memo:'2박(일·월). ★A안과 같은 호텔. 1박 약 3.5만엔(추정)'},
+ ...CANAL(D2,'17:40','19:00'),
+ ...MARINE(D3,'09:00'),
+ {date:D3,time:'19:15',title:'저녁 — 나카스 포장마차 거리',place:'나카스 포장마차 거리',cat:'식비',dur:70,cost:40000,memo:'강변 포장마차(야타이). 자리 좁음, 현금 준비. 아이 동반은 이른 시간 추천'},
+ {date:D4,time:'09:30',title:'체크아웃 — 미쓰이 가든 호텔 후쿠오카 기온',place:'미쓰이 가든 호텔 후쿠오카 기온',cat:'숙박',dur:20,memo:'짐을 들고 택시로 라라포트 이동(트렁크 큰 택시 요청)'},
+ ...LALA(D4,'10:00'),
+ {date:D4,time:'13:45',title:'이동 — 라라포트 후쿠오카 → 후쿠오카공항 국제선',place:'',cat:'교통',dur:30,cost:25000,memo:'택시 약 20~25분(추정)'},
+ ...DEP];
+const E_NAME='★E안 · 금요일 출발 4박 5일: 벳푸 2박 + 하카타 2박 (대중교통)';
+window.TC_PATCHES=window.TC_PATCHES.concat([{
+ id:'fk2027-alt-e',
+ title:'후쿠오카 추가안 — ★E안(10/15 금요일 출발, 4박 5일) 넣기',
+ items:['② 일정 비교에 ★E안을 추가합니다: 10/15(금) 출발, 벳푸 칸나와 2박 + 하카타 2박, 렌터카 없이 소닉·버스로 이동','첫날 지옥 순례, 둘째 날 아프리칸 사파리(버스 직행), 셋째 날 다카사키야마·우미타마고 후 하카타, 넷째·다섯째 날은 ★A안과 같습니다','확정 일정(★A안), 여행 날짜, 예약은 바꾸지 않습니다. E안을 고르면 그때 날짜·항공을 바꿉니다','★A안 대비 4인 약 31~72만원 더 듭니다(항공 변경 약 26만원 포함). 10/15 마일리지 좌석 확인이 먼저입니다'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&!Object.values(t.alts||{}).some(a=>/^★E안/.test(a.name||'')),
+ apply(t,H){const before=Object.keys(t.alts||{}).length;
+  H.foldAI(t,{why:'하루 일찍(금요일) 출발해 벳푸에서 2박. 사파리는 숙소 근처에서 버스로 바로 가고, 렌터카·국제운전면허 없이 다닙니다. 하카타 이틀은 ★A안과 같습니다. 성립 조건: 10/15 KE787 어른 마일리지 좌석 2석. 초3 금요일 하루 결석',schedule:E,options:[],places:[]},E_NAME);
+  if(t.model!==2)try{H.aiLinkCards(t,true)}catch(e){}
+  const a=Object.values(t.alts||{}).filter(x=>x.name===E_NAME).sort((x,y)=>num0(y.ord)-num0(x.ord))[0];if(a&&a.id===t.altCur)throw new Error('E안이 확정 일정으로 잡혔습니다');
+  return '· ★E안 추가 ('+(Object.keys(t.alts||{}).length-before)+'개, '+E.length+'줄)'}}]);
+const num0=v=>+v||0;
+
 })();
 /* v2: 기존 안 정리 — ★A~D 4안만 남기고 ★A안을 ③ 확정 일정으로 */
 (function(){
