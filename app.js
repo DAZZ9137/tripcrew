@@ -2046,7 +2046,8 @@ const PATCH_BAK='tripcrew.patchbak.';
 const patchList=()=>Array.isArray(window.TC_PATCHES)?window.TC_PATCHES:[];
 function patchTarget(pt){return trips().filter(t=>{try{return pt.match(t)}catch(e){return false}}).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null}
 function patchBanner(){let h='';patchList().forEach(pt=>{const t=patchTarget(pt);if(!t)return;const done=(t.patches||{})[pt.id];let bak=null;try{bak=JSON.parse(localStorage.getItem(PATCH_BAK+pt.id)||'null')}catch(e){}
-  if(!done)h+='<div class="card ptb"><h3>📦 '+esc(pt.title)+'</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b></div><ul class="ptl">'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="btns"><button class="btn" data-act="patchApply" data-v="'+esc(pt.id)+'">✅ 한 번에 적용하기</button><span class="note" style="align-self:center">적용 전 내용은 이 기기에 백업되어 되돌릴 수 있습니다'+(db&&cfg.room?' · 부부 공유로 함께 반영됩니다':'')+'</span></div></div>';
+  if(!done&&pt.review)h+='<div class="card ptb"><h3>📦 '+esc(pt.title)+'</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b></div><ul class="ptl">'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="btns"><button class="btn" data-act="patchReview" data-v="'+esc(pt.id)+'">🔍 바뀔 내용 보고 반영하기</button><span class="note" style="align-self:center">한 줄씩 보고 뺄 것은 체크를 풀 수 있습니다. 같은 예약·일정·장소는 앱이 자동으로 막고, 반영 뒤 AI 부탁하기 화면에서 되돌릴 수 있습니다</span></div></div>';
+  else if(!done)h+='<div class="card ptb"><h3>📦 '+esc(pt.title)+'</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b></div><ul class="ptl">'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="btns"><button class="btn" data-act="patchApply" data-v="'+esc(pt.id)+'">✅ 한 번에 적용하기</button><span class="note" style="align-self:center">적용 전 내용은 이 기기에 백업되어 되돌릴 수 있습니다'+(db&&cfg.room?' · 부부 공유로 함께 반영됩니다':'')+'</span></div></div>';
   else if(bak&&bak.tid===t.id&&Date.now()-bak.at<3*864e5&&!ui['ptHide_'+pt.id])h+='<div class="notebox ok ptd">✅ '+esc(pt.title)+' 적용 완료 ('+esc(new Date(done).toLocaleString('ko-KR'))+') <button class="btn ghost sm" data-act="patchUndo" data-v="'+esc(pt.id)+'">↩ 적용 전으로 되돌리기</button><button class="btn ghost sm" data-act="patchHide" data-v="'+esc(pt.id)+'">닫기</button></div>'});return h}
 function patchApply(id){const pt=patchList().find(x=>x.id===id),t=pt&&patchTarget(pt);if(!t)return toast('대상 여행을 찾지 못했습니다');
   try{localStorage.setItem(PATCH_BAK+id,JSON.stringify({tid:t.id,at:Date.now(),trip:clean(t)}))}catch(e){if(!confirm('백업 저장 공간이 부족합니다. 백업 없이 적용할까요?'))return}
@@ -2389,7 +2390,7 @@ const AKA={
   akMore(){const a=askSt();copyText('방금 제안대로 반영하면 아래 문제가 새로 생깁니다. 이 문제까지 해결해서 같은 JSON 형식으로 전체 changes를 다시 주세요.\n'+a.nw.map(x=>'- '+x).join('\n'));toast('복사했습니다 · 같은 Claude 대화에 붙여넣고 새 답을 받아 오세요')},
   akApply(){const t=T(),a=askSt();if(!a.ops)return;if((seOn(t)||(ui.ab&&ui.ab.tid===t.id&&ui.ab.dirty))&&a.ops.some(x=>x.on&&x.what==='plan'))return toast('편집 중인 일정이 있습니다. 먼저 저장하거나 닫아 주세요');
     const r=akBuild(t,a.ops,a.bud),B='trips/'+t.id+'/',get=p=>p.split('/').reduce((o,k)=>o==null?null:o[k],t),u={};r.W.forEach(x=>{if(!(x.p in u)){const v=get(x.p);u[x.p]={p:x.p,v:v==null?null:clean(v)}}u[x.p].n=x.v});
-    const L=Object.values(u);r.W.forEach(x=>put(B+x.p,x.v,true));put(B+'aiUndo',{at:Date.now(),n:r.n,d:JSON.stringify(L)},true);a.ops=null;a.req='';a.json='';a.ans='';askKeep();
+    const L=Object.values(u),pid=a.patch;r.W.forEach(x=>put(B+x.p,x.v,true));if(pid){put(B+'patches/'+pid,Date.now(),true);a.patch=null}put(B+'aiUndo',{at:Date.now(),n:r.n,d:JSON.stringify(L)},true);a.ops=null;a.req='';a.json='';a.ans='';askKeep();
     const pl=[...new Set(r.W.map(x=>(/^places\/([^/]+)/.exec(x.p)||[])[1]).filter(Boolean))];if(isJ())closeModal();render();toast(r.n+'개를 반영했습니다 · 부탁하기 화면에서 되돌릴 수 있습니다');
     (async()=>{let k=0;for(const id of pl){const c=(S.trips[t.id]||{}).places;if(c&&c[id]&&!hasLL(c[id])){try{await lnAlign(S.trips[t.id],id);k++}catch(e){}}}if(k)render()})()},
   akUndo(){const t=T(),u=t&&t.aiUndo;if(!u)return;let L=[];try{L=JSON.parse(u.d)}catch(e){return}const get=p=>p.split('/').reduce((o,k)=>o==null?null:o[k],t),ch=L.filter(x=>{if(x.v==null)return false;const c=get(x.p);return JSON.stringify(c==null?null:c)!==JSON.stringify(x.n==null?null:x.n)}).length;
@@ -2862,6 +2863,7 @@ const A={
   patchApply(d){if(confirm('업데이트를 지금 여행에 적용할까요?'))patchApply(d.v)},
   patchUndo(d){let b=null;try{b=JSON.parse(localStorage.getItem(PATCH_BAK+d.v)||'null')}catch(e){}if(!b||!S.trips[b.tid])return toast('백업이 없습니다');if(!confirm('적용 전 상태로 되돌릴까요? 적용 뒤에 고친 내용도 함께 사라집니다.'))return;put('trips/'+b.tid,b.trip,true);localStorage.removeItem(PATCH_BAK+d.v);render();toast('되돌렸습니다')},
   patchHide(d){ui['ptHide_'+d.v]=1;render()},
+  patchReview(d){const pt=patchList().find(x=>x.id===d.v),t=pt&&patchTarget(pt);if(!t||!pt.review)return toast('대상 여행을 찾지 못했습니다');if(cfg.cur!==t.id){cfg.cur=t.id;saveCfg()}askOpen('place','📦 '+pt.title);akCompare(JSON.stringify(pt.review));const a=askSt();a.patch=pt.id;a.req='📦 '+pt.title;askDraw()},
   docUp(){$('#docf').click()},
   docUrl(){openForm({title:'자료 링크 추가',fields:[{k:'name',label:'이름',req:1},{k:'url',label:'주소',type:'url',req:1}],onSave:r=>{const id=uid();ui.doc=id;put('docs/'+id,{id,name:r.name,url:r.url,ts:Date.now()})}})},
   docPick(d){ui.doc=d.v;render()},
