@@ -4,120 +4,162 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>후쿠오카·유후인 숙소 비교</title>
-<meta name="claude:search" content="유후인과 벳푸에서 식사 없이 숙박만 하고, 객실에서 간단히 조리할 수 있으며, 가족끼리 쓰는 온천탕이 있는 4인 숙소를 비교하는 페이지입니다. 지역과 노천탕 여부로 거르고 가격순으로 정렬하며, 마음에 드는 숙소에 별표를 달 수 있습니다. 나무색과 먹색 바탕의 여행 안내서 형식입니다.">
+<meta name="claude:search" content="유후인과 벳푸에서 식사 없이 숙박만 하는 4인 가족용 숙소를 비교하는 페이지입니다. 객실 노천탕, 객실 실내 온천, 대절탕, 공용 대욕장의 차이를 그림으로 설명하고, 주방형과 데워 먹기형으로 나눠 한 표와 카드로 비교합니다. 지역·식사·온천 방식으로 거르고 별표로 후보를 고를 수 있는 여행 안내서 형식입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f1e6,#15130f);--card:light-dark(#fffdf8,#1f1c17);--ink:light-dark(#1d1a16,#efe7da);--sub:light-dark(#6b6155,#b3a796);--line:light-dark(#e4d9c6,#3a342b);--sumi:light-dark(#22303f,#0e151d);--wood:light-dark(#c9a66b,#a9884f);--acc:light-dark(#c8371e,#ff7a5c);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#f7f1e6,#15130f);--card:light-dark(#fffdf8,#1f1c17);--ink:light-dark(#1d1a16,#efe7da);--sub:light-dark(#6b6155,#b3a796);--line:light-dark(#e4d9c6,#3a342b);--sumi:light-dark(#22303f,#0e151d);--wood:light-dark(#b98d45,#c9a66b);--acc:light-dark(#c8371e,#ff7a5c);--ok:light-dark(#1f7a4d,#5fd39a);
+--ro:light-dark(#c8371e,#ff7a5c);--ri:light-dark(#1d6f7a,#5ec4cf);--kf:light-dark(#8a5a12,#e0b25e);--kp:light-dark(#6b6155,#b3a796);--pb:light-dark(#4b5563,#9aa4b2);--ck:light-dark(#1f7a4d,#5fd39a);--ht:light-dark(#6d3fa0,#c39bf0);--uk:light-dark(#8a8378,#8f877b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
+html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Gowun Batang",serif;line-height:1.15;margin:0}
-h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,32px);margin-bottom:10px}
-h3{font-size:19px;margin:0}
-p{margin:0 0 10px;max-width:72ch}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(23px,3.2vw,32px);margin-bottom:10px}
+h3{font-size:18px;margin:0}
+p{margin:0 0 10px;max-width:74ch}
 a{color:var(--acc)}
-.band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
 .hero{background:var(--sumi);color:#f3ece0}
-.hero .in{display:grid;gap:24px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}
 .hero p{color:#d9cfbf}.hero b{color:#fff}
-.crit{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
-.crit li{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;font-size:14px}
-.ref{background:rgba(255,255,255,.07);border-left:4px solid var(--wood);padding:10px 14px;border-radius:6px;margin-top:14px;font-size:15px}
-svg.pic{width:100%;height:auto;display:block}
-.tools{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}
-.tools .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tools span{font-size:14px;color:var(--sub);font-weight:600;margin-right:2px}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ref{background:rgba(255,255,255,.07);border-left:4px solid #c9a66b;padding:10px 14px;border-radius:6px;margin-top:12px;font-size:15px;max-width:74ch}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jump a{color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 14px;text-decoration:none;font-size:14px;font-weight:600}
+.alt{background:light-dark(#efe4cf,#221d15)}
+/* bath types */
+.types{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.type{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.type svg{width:100%;height:96px;display:block}
+.type h3{color:var(--c)}
+.type .one{font-weight:700}
+.type ul{margin:0;padding-left:18px;font-size:14.5px}
+.fit{margin-top:auto;font-size:14px;font-weight:700;padding:6px 10px;border-radius:8px;background:var(--bg)}
+.fit.g{color:var(--ok)}.fit.m{color:var(--kf)}.fit.b{color:var(--acc)}
+.eat{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:14px}
+/* badges */
+.bd{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:3px 9px 3px 5px;border-radius:999px;border:1.5px solid var(--c);color:var(--c);background:var(--card);white-space:nowrap;line-height:1.3}
+.bd svg{width:18px;height:18px;flex:none}
+.bd.f{background:var(--c);color:#fff}
+:root[data-theme=dark] .bd.f,.bd.f{color:light-dark(#fff,#15130f)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+/* toolbar */
+.tools{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:6px max(5vw,16px)}
+.tools .in{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.tools .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools span{font-size:13.5px;color:var(--sub);font-weight:700;margin-right:2px}
+button{font:inherit;font-size:14.5px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--sumi);color:#fff;border-color:var(--sumi)}
 button:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
-.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
-.bars{display:grid;gap:8px;margin:6px 0 18px}
-.bar{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 250px;gap:10px;align-items:center;font-size:14px}
-.bar .t{height:22px;background:var(--card);border:1px solid var(--line);border-radius:5px;position:relative;overflow:hidden}
-.bar .t i{position:absolute;top:0;bottom:0;background:var(--wood);border-radius:4px}
-.bar .t i.c{background:var(--acc)}.bar .t i.r{background:var(--sub);opacity:.45}
+.sep{width:1px;height:28px;background:var(--line)}
+/* table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:middle}
+thead th{background:var(--sumi);color:#f3ece0;font-weight:600;white-space:nowrap;font-size:13.5px}
+tr.grp td{background:var(--bg);font-weight:800;font-size:15px;color:var(--c);border-bottom:2px solid var(--c)}
+td.mk{text-align:center;white-space:nowrap}
+.y{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff}
+.y svg{width:20px;height:20px}
+.n0{color:var(--line);font-size:20px}
+.q{font-size:12.5px;color:var(--uk);font-weight:700}
+td.pr{white-space:nowrap;font-weight:700}
+td.pr small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
+.nm{font-weight:700}.nm small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
+/* bars */
+.bars{display:grid;gap:7px;margin:6px 0 16px}
+.bar{display:grid;grid-template-columns:minmax(120px,230px) minmax(0,1fr) 250px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:20px;background:var(--card);border:1px solid var(--line);border-radius:5px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;top:0;bottom:0;background:var(--c);border-radius:4px}
 .bar em{font-style:normal;text-align:right;font-weight:700;white-space:nowrap}
-.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.card.top{border:2px solid var(--acc)}
+/* cards */
+.gh{display:flex;align-items:center;gap:10px;margin:22px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--c)}
+.gh h3{font-size:21px;color:var(--c);font-family:"Gowun Batang",serif}
+.gh p{margin:0;font-size:14px;color:var(--sub)}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.card.top{box-shadow:0 0 0 2px var(--acc)}
 .head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .jp{font-size:13px;color:var(--sub)}
 .star{flex:none;min-width:44px;padding:0;font-size:22px;line-height:1}
 .star[aria-pressed=true]{background:var(--wood);border-color:var(--wood);color:#1d1a16}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
-.tag.a{background:var(--acc);border-color:var(--acc);color:#fff}
-.price{font-family:"Gowun Batang",serif;font-size:24px;color:var(--acc);line-height:1.2}
-.price small{display:block;font-family:"Noto Sans KR";font-size:13px;color:var(--sub)}
-dl{margin:0;display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px 10px;font-size:14.5px}
+.price{font-family:"Gowun Batang",serif;font-size:22px;color:var(--acc);line-height:1.25}
+.price small{display:block;font-family:"Noto Sans KR";font-size:12.5px;color:var(--sub)}
+dl{margin:0;display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:5px 10px;font-size:14.5px}
 dt{color:var(--sub);font-weight:700}dd{margin:0}
-.ok{color:var(--ok);font-weight:700}.no{color:var(--acc);font-weight:700}
+.no{color:var(--acc);font-weight:700}
 .pro,.con{font-size:14.5px;margin:0;padding-left:18px}
 .con li::marker{color:var(--acc)}
 .links{font-size:14px;margin-top:auto}
-.empty{padding:24px;text-align:center;color:var(--sub)}
-.alt{background:light-dark(#efe4cf,#221d15)}
+.empty{padding:20px;text-align:center;color:var(--sub);background:var(--card);border-radius:12px}
+.tag{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.tag.a{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13.5px;color:var(--sub)}
 .steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));counter-reset:s;padding:0;list-style:none;margin:10px 0}
 .steps li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 12px 12px 48px;position:relative;font-size:15px}
 .steps li:before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--sumi);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
-.note{font-size:13.5px;color:var(--sub)}
-@media(max-width:820px){.hero .in{grid-template-columns:1fr}.hero svg{max-height:230px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .t{grid-column:1/-1;order:3}}
+@media(max-width:820px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar .t{grid-column:1/-1;order:3}.sep{display:none}}
+@media(max-width:700px){.tools{position:static}html{scroll-padding-top:12px}}
+@media(max-width:600px){.cm,.jn{display:none}td.nm{min-width:7em}td.pr{white-space:normal;min-width:7.5em}table{font-size:13px}th,td{padding:7px 6px}.y{width:26px;height:26px}.y svg{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-ro" viewBox="0 0 24 24"><path d="M3 13h18l-1.5 6.5H4.5Z" fill="currentColor"/><path d="M7 11c-1-1.5 1-2.5 0-4M12 11c-1-1.5 1-2.5 0-4M17 11c-1-1.5 1-2.5 0-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="20" cy="4" r="2.2" fill="currentColor"/></symbol>
+ <symbol id="i-ri" viewBox="0 0 24 24"><path d="M2 9 12 3l10 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M5 15h14l-1.2 5H6.2Z" fill="currentColor"/><path d="M9 13c-.8-1.2.8-2 0-3.2M15 13c-.8-1.2.8-2 0-3.2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="i-k" viewBox="0 0 24 24"><path d="M2 14h14l-1.2 5.5H3.2Z" fill="currentColor"/><rect x="16.5" y="8" width="6" height="5" rx="1" fill="currentColor"/><path d="M17.8 8V6.3a1.7 1.7 0 0 1 3.4 0V8" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M6 12c-.8-1.2.8-2 0-3.2M11 12c-.8-1.2.8-2 0-3.2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="i-pb" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.2" fill="currentColor"/><circle cx="17" cy="5" r="2.2" fill="currentColor"/><path d="M4 11h6v3H4zM14 11h6v3h-6z" fill="currentColor"/><path d="M2 15h20l-1.4 5H3.4Z" fill="currentColor"/></symbol>
+ <symbol id="i-ck" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="9" rx="1.5" fill="currentColor"/><path d="M6 10V8h5v2M13 10V7h5v3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 5c-.6-1 .6-1.6 0-2.6M15.5 4.5c-.6-1 .6-1.6 0-2.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="i-ht" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="8" width="10" height="8" rx="1" fill="currentColor"/><circle cx="18.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="18.5" cy="13.5" r="1.2" fill="currentColor"/></symbol>
+ <symbol id="i-uk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.8v.6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
+</svg>
+
 <header class="band hero"><div class="in">
- <div>
-  <h1>밥은 우리가, 온천은 우리끼리: 유후인·벳푸 8곳 중에서 고르기</h1>
-  <p style="margin-top:12px">2027년 10월 16일(토) 1박, 어른 2명과 초등생 2명(초3·초1) 기준입니다. 말씀하신 기준에 맞는 숙소만 남겼고, 직접 보신 신안은 기준 일부가 안 맞아도 넣었습니다(안 맞는 항목은 빨간색). 4인 금액은 예약 사이트의 '4명 이용 시 1인 요금(최근 30일 표시 범위)'×4이고, 아이 요금은 금액이 공개되지 않아 <b>어른 요금으로 잡은 상한</b>입니다. 토요일이라 범위의 위쪽에 가까울 가능성이 큽니다. 금액은 ¥(엔) 옆에 원화 어림값을 붙였고, 100엔=850원으로 환산했습니다.</p>
-  <ul class="crit"><li>식사 없는 숙박 전용</li><li>전자레인지·간이 주방</li><li>가족 전용 탕(객실 온천·무료 대절탕)</li><li>4인 1실</li><li>비싸지 않은 가격</li></ul>
-  <div class="ref"><b>비교 기준:</b> 현재 A안 숙소 보쿠조노이에(1박 2식, 객실별 무료 가족탕)는 4인 ¥86,000~95,000 (약 73만~81만원, 추정)입니다. 식사가 포함된 곳이라 아래 목록에서는 뺐습니다.</div>
- </div>
- <svg class="pic" viewBox="0 0 520 360" role="img" aria-label="별채 숙소의 작은 주방과 가족 노천탕 그림">
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4058"/><stop offset="1" stop-color="#7a92a8"/></linearGradient>
-  <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccbd0"/><stop offset="1" stop-color="#4f8f99"/></linearGradient></defs>
-  <rect width="520" height="360" rx="14" fill="url(#sky)"/>
-  <path d="M0 200 L110 120 L160 145 L240 70 L320 145 L380 120 L520 190 V360 H0Z" fill="#3d5568"/>
-  <path d="M240 70 L272 102 L254 98 L240 110 L228 96 L214 101Z" fill="#dfe8ee"/>
-  <path d="M0 238 C130 212 260 232 520 214 V360 H0Z" fill="#2f4536"/>
-  <rect x="290" y="150" width="200" height="128" fill="#8a6a43"/><path d="M276 152 L390 104 L504 152Z" fill="#4b3a2a"/>
-  <rect x="306" y="172" width="86" height="70" fill="#f2d9a0"/>
-  <rect x="314" y="214" width="70" height="8" fill="#6b5a46"/><rect x="320" y="190" width="22" height="16" rx="2" fill="#4b3a2a"/><rect x="348" y="194" width="14" height="12" rx="2" fill="#c8371e"/>
-  <g fill="none" stroke="#6b5a46" stroke-width="3" stroke-linecap="round"><path d="M366 188 C362 180 370 176 366 168"/></g>
-  <text x="349" y="262" fill="#3a2c1d" font-size="13" text-anchor="middle" font-family="Noto Sans KR" font-weight="600">작은 주방</text>
-  <rect x="404" y="172" width="70" height="70" fill="#f2d9a0" opacity=".85"/>
-  <ellipse cx="160" cy="292" rx="132" ry="40" fill="#6b5a46"/><ellipse cx="160" cy="286" rx="114" ry="30" fill="url(#wat)"/>
-  <g fill="#7b6a58"><circle cx="38" cy="292" r="15"/><circle cx="58" cy="314" r="12"/><circle cx="280" cy="298" r="14"/></g>
-  <g fill="none" stroke="#fff" stroke-linecap="round" opacity=".7" stroke-width="5"><path d="M115 262 C100 244 130 232 115 212"/><path d="M160 258 C145 238 176 226 160 202"/><path d="M205 262 C190 244 220 232 205 214"/></g>
-  <text x="160" y="346" fill="#efe3c8" font-size="13" text-anchor="middle" font-family="Noto Sans KR">우리 가족 전용 탕</text>
- </svg>
+ <h1>유후인·벳푸 숙박 전용 숙소 13곳: 온천 종류와 식사 방식으로 나눠 보기</h1>
+ <p style="margin-top:12px">2027년 10월 16일(토) 1박, 어른 2명과 초등생 2명(초3·초1) 기준입니다. 식사가 없는 숙박 전용 숙소만 모았고, 숙소마다 <b>온천을 어떤 방식으로 쓰는지</b>와 <b>음식을 해 먹을 수 있는지, 데워 먹기만 되는지</b>를 같은 색 표시로 구분했습니다. 4인 금액은 예약 사이트의 4명 이용 시 1인 요금(최근 30일 표시 범위)×4이고, 아이 요금이 공개되지 않아 어른 요금으로 잡은 상한입니다. 금액은 ¥(엔) 옆에 원화 어림값을 붙였고, 100엔=850원으로 환산했습니다.</p>
+ <div class="ref"><b>비교 기준:</b> 현재 A안 숙소 보쿠조노이에(1박 2식, 객실별 무료 대절탕)는 4인 ¥86,000~95,000 (약 73만~81만원, 추정)입니다. 식사가 포함된 곳이라 목록에서는 뺐습니다.</div>
+ <nav class="jump" aria-label="바로 가기"><a href="#types">① 온천 종류 이해하기</a><a href="#table">② 한 표로 비교</a><a href="#cards">③ 숙소별 자세히</a></nav>
 </div></header>
 
+<section class="band" id="types"><div class="in">
+ <h2>① 온천 종류는 네 가지: 우리 가족 넷이 함께 들어가려면 빨강·청록·갈색만</h2>
+ <p>일본 숙소의 온천은 <b>어디에 있고, 누구와 들어가는지</b>로 나뉩니다. 초등생 아이와 엄마·아빠가 함께 들어가려면 우리 가족만 쓰는 탕(아래 ①~③)이 필요합니다. 아래 색과 그림은 표와 숙소 카드에서도 똑같이 쓰입니다.</p>
+ <div class="types" id="typeCards"></div>
+ <h3 style="margin-top:24px">식사 방식은 두 가지 (주방 여부)</h3>
+ <div class="eat" id="eatCards"></div>
+ <p class="note" style="margin-top:12px">'원천 그대로(源泉かけ流し)'는 온천물을 데우거나 다시 걸러 쓰지 않고 계속 흘려보낸다는 뜻으로, 탕의 종류와는 별개로 물의 질을 나타내는 말입니다. 객실 실내탕 중에는 온천이 아닌 일반 수돗물 욕조도 있으니 카드의 설명을 확인하세요.</p>
+</div></section>
+
 <div class="tools" role="toolbar" aria-label="숙소 거르기"><div class="in">
- <span>지역</span>
- <button data-r="all" aria-pressed="true">전체</button><button data-r="유후인" aria-pressed="false">유후인</button><button data-r="벳푸" aria-pressed="false">벳푸</button>
+ <div class="g"><span>지역</span><button data-k="r" data-v="all" aria-pressed="true">전체</button><button data-k="r" data-v="유후인" aria-pressed="false">유후인</button><button data-k="r" data-v="벳푸" aria-pressed="false">벳푸</button></div>
  <i class="sep"></i>
- <button id="fOpen" aria-pressed="false">노천탕 있는 곳만</button>
- <button id="fStar" aria-pressed="false">★ 고른 곳만</button>
+ <div class="g"><span>식사</span><button data-k="c" data-v="all" aria-pressed="true">전체</button><button data-k="c" data-v="ck" aria-pressed="false">주방형</button><button data-k="c" data-v="ht" aria-pressed="false">데워 먹기형</button></div>
  <i class="sep"></i>
- <button id="sort" aria-pressed="false">가격 낮은 순</button>
+ <div class="g"><span>온천</span><button data-k="b" data-v="all" aria-pressed="true">전체</button><button data-k="b" data-v="ro" aria-pressed="false">객실 노천탕</button><button data-k="b" data-v="room" aria-pressed="false">방에 탕 있음</button></div>
+ <i class="sep"></i>
+ <div class="g"><button id="fStar" aria-pressed="false">★ 고른 곳만</button><button id="sort" aria-pressed="false">가격 낮은 순</button></div>
 </div></div>
 
-<section class="band"><div class="in">
- <h2>4인 1박 금액: 확인된 곳은 모두 보쿠조노이에보다 ¥25,000~68,000 (약 21만~58만원) 쌉니다</h2>
+<section class="band alt" id="table"><div class="in">
+ <h2>② 한 표로 비교: 색 동그라미가 있으면 그 탕이 있다는 뜻입니다</h2>
+ <div class="scroll"><table><thead><tr><th>숙소</th><th class="cm">식사 방식</th><th>객실<br>노천탕</th><th>객실<br>실내 온천</th><th>대절탕</th><th>4인 1박</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p class="note" style="margin-top:8px">대절탕 칸의 '무료'는 숙박객 무료가 확인된 곳, '요금?'은 대절탕은 있으나 요금이 확인되지 않은 곳입니다. 공용 대욕장은 가족이 함께 못 들어가므로 표에서 뺐습니다.</p>
+ <h3 style="margin-top:22px">4인 1박 금액 한눈에</h3>
  <div class="bars" id="bars"></div>
- <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" id="cards"><div class="in">
+ <h2>③ 숙소별 자세히</h2>
+ <div id="groups"></div>
  <p class="note" style="margin-top:14px">별표(★)는 이 브라우저에만 저장됩니다. 고른 숙소는 대화로 알려 주시면 일정에 반영하겠습니다.</p>
 </div></section>
 
 <section class="band alt"><div class="in">
  <h2>식사를 직접 해결할 때 알아둘 것</h2>
  <ol class="steps">
-  <li><b>장보기는 도착 전에</b><br>체크인 전에 마트나 편의점에 들러 저녁·아침거리를 삽니다. 렌터카가 있는 날이라 이동이 편합니다.</li>
-  <li><b>벳푸면 지옥찜</b><br>간나와에는 온천 증기로 재료를 쪄 먹는 문화가 있습니다. 요코소는 숙소 안에서 직접 할 수 있습니다.</li>
+  <li><b>장보기·포장은 체크인 전에</b><br>마트·편의점·도시락 가게에서 저녁과 아침거리를 삽니다. 렌터카가 있는 날이라 이동이 편합니다.</li>
+  <li><b>데워 먹기형이면 메뉴를 맞춰서</b><br>전자레인지만 있는 곳은 도시락·반찬·컵라면처럼 데우기만 하면 되는 음식이 맞습니다.</li>
   <li><b>아이 요금 확인</b><br>예약 화면 인원에 '초등학생 2'를 넣어 실제 금액을 봅니다. 여기 금액은 어른 요금 기준 상한입니다.</li>
   <li><b>무인·셀프 체크인</b><br>단독주택형은 웹 체크인이나 비밀번호 방식이 많습니다. 도착 시간과 연락 방법을 미리 확인합니다.</li>
   <li><b>별도 세금</b><br>입탕세 어른 1인 ¥250 (약 2천원)이 현지에서 붙고, 2027년 6월부터 오이타현 숙박세가 추가됩니다.</li>
@@ -130,6 +172,23 @@ dt{color:var(--sub);font-weight:700}dd{margin:0}
 const won=y=>{const w=y*8.5/10000;return (w>=10?Math.round(w):Math.round(w*10)/10)+'만원'};
 const jp=y=>'¥'+y.toLocaleString('en-US');
 const yw=(lo,hi)=>hi&&hi!==lo?jp(lo)+'~'+jp(hi).slice(1)+' (약 '+won(lo).replace('원','')+'~'+won(hi)+')':jp(lo)+' (약 '+won(lo)+')';
+const ic=(id)=>'<svg aria-hidden="true"><use href="#i-'+id+'"/></svg>';
+const T={
+ ro:{n:'객실 노천탕',jp:'露天風呂付客室',c:'var(--ro)',one:'방에 딸린 바깥 탕. 하늘을 보며 언제든',li:['방(또는 별채) 테라스에 있는 우리만의 야외 탕','24시간 아무 때나, 예약·대기 없음','탕이 작아 4명이 한꺼번에는 빠듯한 곳도 있음'],fit:['g','가장 좋음: 시간 제약 없이 가족이 함께']},
+ ri:{n:'객실 실내 온천',jp:'客室内湯(温泉)',c:'var(--ri)',one:'방 안 욕실 욕조에 온천물이 나옴',li:['집 욕실처럼 방 안에 있는 온천 욕조','24시간, 날씨와 상관없이 사용','경치는 없음. 일반 물 욕조인 곳도 있어 확인 필요'],fit:['g','좋음: 아이 씻기기 편하고 언제든']},
+ kf:{n:'대절탕(가족탕)',jp:'貸切風呂・家族風呂',c:'var(--kf)',one:'숙소의 탕을 문 잠그고 우리만 잠깐 빌려 씀',li:['비어 있으면 들어가 안에서 잠그는 방식, 또는 시간 예약(40~50분)','무료인 곳과 유료(1회 수백~수천 엔)인 곳이 있음','사람 많은 저녁에는 기다릴 수 있음'],fit:['m','괜찮음: 시간은 정해지지만 가족이 함께']},
+ pb:{n:'공용 대욕장',jp:'大浴場',c:'var(--pb)',one:'남녀가 나뉜 큰 공용 탕',li:['다른 손님과 함께, 남탕·여탕으로 나뉨','넓고 경치가 좋지만 수영복 없이 알몸 입욕','아빠-아들, 엄마-딸처럼 같은 성별끼리만'],fit:['b','가족 넷이 함께는 불가']}
+};
+const E={
+ ck:{n:'주방형',c:'var(--ck)',one:'조리대·조리기구(IH·가스)가 있어 간단히 요리 가능',li:['라면 끓이기, 고기 굽기, 밥 짓기 등','마트 재료를 사 와서 직접 저녁 준비']},
+ ht:{n:'데워 먹기형',c:'var(--ht)',one:'냉장고와 전자레인지(오븐레인지)만 있음',li:['포장해 온 도시락·반찬을 데워 먹는 정도','요리는 불가. 신안 같은 별채 료칸형이 많음']},
+ uk:{n:'설비 확인 필요',c:'var(--uk)',one:'전자레인지 유무가 공개되지 않음',li:['예약 전에 숙소에 문의 필요']}
+};
+const M={
+ 'kohan-log':{c:'ck',ro:0,ri:1,k:'f'},'hakobune':{c:'ck',ro:1,ri:1,k:'q'},'kohan-kinrin':{c:'ck',ro:0,ri:0,k:'f'},'rstay':{c:'ck',ro:0,ri:1,k:0},
+ 'safu':{c:'ht',ro:2,ri:0,k:'f'},'hazama':{c:'ck',ro:0,ri:1,k:0},'shinan':{c:'ht',ro:1,ri:1,k:0},'tsukanoma':{c:'ht',ro:1,ri:0,k:0},
+ 'yukazuki':{c:'ck',ro:1,ri:0,k:0},'yufumomiji':{c:'uk',ro:1,ri:0,k:0},'sanwaizumi':{c:'ck',ro:1,ri:1,k:0},'miyoshi':{c:'uk',ro:0,ri:0,k:'f'},'yokoso':{c:'ck',ro:0,ri:0,k:'q'}
+};
 const D=[
  {id:'kohan-log',n:'코티지 고한 로그하우스',j:'コテージ湖畔 やよい・はづき',r:'유후인',loc:'유후인 가와카미(긴린코 방면, 정확한 거리 검증 불가)',lo:24000,hi:34000,open:0,top:1,
   bath:'객실 안 원천 온천 욕조(24시간) + 별동 대절 내탕 2곳 무료, 예약 불필요(15~23시, 6~9:30)',cook:'주방·전자레인지',room:'핀란드식 로그하우스, 정원 1~4명(평층 또는 로프트)',
@@ -159,30 +218,62 @@ const D=[
   bath:'전 객실 별채에 전용 내탕 + 노천탕(또는 노천 통나무탕). 원천 100% 그대로 흘려보냄',cook:'<span class="no">오븐레인지·냉장고만(주방 없음)</span>. 데우기 정도 가능',room:'전 13실 별채, 모든 객실 4명 가능(와실은 1~5명, 이불)',
   pro:['직접 보신 곳. 우리 가족 전용 노천탕이 방에 있음','벳푸역·시내와 가까워 식당·마트 이용이 쉬움','숙박 전용 플랜이 많음(60일 전 예약 할인 등)'],con:['조리는 오븐레인지 수준이라 기준 중 "간이 주방"은 미충족','일반 객실(斐·武·信·文·礼) 기준 금액이며 상위 객실은 ¥69,300~108,900 (약 59만~93만원)','아이 요금 미공개'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/153304'],['자란','https://www.jalan.net/yad360288']]},
+ {id:'tsukanoma',n:'유후인 쓰카노마',j:'ゆふいん 束ノ間',r:'유후인',loc:'유후인 마을 안에 흩어진 별채(정확한 주소 미기재)',lo:56000,hi:62000,open:1,sim:1,
+  bath:'객실 전용 반노천탕(壱·弐·参·百番) 또는 내탕(六番) + 대노천탕(6~23시)',cook:'전 객실 전자레인지·식기 상비, 싱크대 있음. 냉장고는 일부 객실만 명시',room:'별채 와실·화양실, 4명 가능 객실 5곳(伍番은 6명)',
+  pro:['신안과 가장 비슷하면서 전자레인지·식기가 모든 방에 있음','식사 제공 없이 포장 음식 먹기에 맞춘 구성'],con:['금액은 2명 기준 1인 요금(¥14,000~15,500)×4로 잡은 상한 추정','화·수요일 휴관(10/16 토요일은 해당 없음), 조회 당시 플랜 매진 표시'],
+  src:[['공식 예약','https://reserve.489ban.net/client/shoya/0/detail/524674']]},
+ {id:'yukazuki',n:'유후인 하나레노야도 유카즈키',j:'由布院 離れの宿 優夏月',r:'유후인',loc:'유후인 가와미나미',lo:56000,hi:76000,open:1,sim:1,
+  bath:'객실마다 원천 노천탕(내탕은 온천 아닌 유닛배스)',cook:'IH 미니 주방·126L 냉장고·전기포트. 전자레인지 미기재',room:'별채, 虹·陽 객실 최대 4명(昊 최대 5명)',
+  pro:['방마다 노천 온천 + 미니 주방까지 있음','4명 이용 요금이 공개돼 있음'],con:['전자레인지는 기재 없음','신안보다 약간 비쌈'],
+  src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/184593']]},
+ {id:'yufumomiji',n:'유후인 료칸 유후모미지',j:'由布院 旅館ゆふもみじ',r:'유후인',loc:'유후인 가와키타',lo:68000,hi:76000,open:1,sim:1,
+  bath:'별채 객실마다 노천탕(澪·全·赤月 등)',cook:'<span class="no">냉장고만 기재, 전자레인지 미기재</span>',room:'별채 와실 1~4명(澪) 또는 1~6명(全·赤月)',
+  pro:['별채 노천탕 객실이 많아 고를 폭이 넓음'],con:['전자레인지가 없을 수 있어 포장 음식은 상온·냉장 위주','금액은 노천탕 별채 중 저렴한 객실 기준, 다른 별채는 ¥132,000~148,000'],
+  src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/199039']]},
+ {id:'sanwaizumi',n:'벳푸 산와이즈미 (雅·桜동)',j:'別府 三和泉 響・雅・桜',r:'벳푸',loc:'벳푸 간나와',lo:60800,hi:100600,open:1,sim:1,
+  bath:'동마다 간나와 온천 노천탕 + 내탕',cook:'조리도구·냉장고·세탁기. 전자레인지 미기재',room:'한 동 통째로, 최대 11~12명',
+  pro:['집 한 동을 우리 가족만 사용, 노천 온천 포함'],con:['10명 이상용이라 4인에게는 크고 비쌈','토요일이면 상한 쪽일 가능성'],
+  src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/197189']]},
+ {id:'miyoshi',n:'유모토 미요시',j:'別府旅館 湯元美吉',r:'벳푸',loc:'벳푸 간나와',lo:30800,hi:57200,open:1,sim:1,
+  bath:'노천·내탕 6곳 모두 무료 대절(객실 탕 없음)',cook:'<span class="no">전자레인지·냉장고 검증 불가</span>',room:'와실 10조 1~4명, 화양실 1~5명',
+  pro:['숙박 전용 4인 요금이 저렴하고 대절탕이 6곳','마실 수 있을 정도의 온천수로 알려진 곳'],con:['방에 딸린 탕은 없음','전자레인지 유무를 문의해야 함','3세 이하 숙박 불가(우리 가족은 해당 없음)'],
+  src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/109392']]},
  {id:'yokoso',n:'입탕 가시마 요코소',j:'入湯貸間 陽光荘',r:'벳푸',loc:'벳푸 이다(간나와 인근)',lo:17600,hi:17600,open:1,
   bath:'별관 암반탕·노천탕을 가족탕으로 이용(요금 미기재)',cook:'본관 일부 객실 지옥찜 자취, 별관 취사장(냉장고·가스레인지 무료). 전자레인지 미기재',room:'본관 화실 2~5명, 별관 화실 2~8명',
   pro:['1인 ¥4,400 (약 3.7만원)으로 가장 저렴','숙소 안에서 온천 증기로 지옥찜을 직접 해 먹는 체험'],con:['오래된 탕치 숙소라 시설이 간소함','가족탕 요금과 화장실 형태는 검증 불가'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/136978']]}
 ];
-let S={r:'all',open:false,star:false,sort:false},stars={};
+const pic={
+ ro:'<svg viewBox="0 0 200 96"><rect width="200" height="96" rx="8" fill="#7fa6bf"/><circle cx="170" cy="20" r="10" fill="#fff3c4"/><path d="M0 60 L50 30 L80 45 L120 20 L160 45 L200 35 V96 H0Z" fill="#4c6b58"/><rect x="128" y="44" width="62" height="44" fill="#8a6a43"/><path d="M122 46 L159 28 L196 46Z" fill="#4b3a2a"/><ellipse cx="70" cy="76" rx="56" ry="15" fill="#6b5a46"/><ellipse cx="70" cy="73" rx="48" ry="11" fill="#9ccbd0"/><g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"><path d="M55 62c-5-6 5-9 0-15M80 62c-5-6 5-9 0-15"/></g><text x="159" y="84" font-size="10" fill="#fff" text-anchor="middle" font-family="Noto Sans KR">우리 방</text></svg>',
+ ri:'<svg viewBox="0 0 200 96"><rect width="200" height="96" rx="8" fill="#e9e1d2"/><rect x="10" y="10" width="180" height="76" rx="4" fill="#f7f3ea" stroke="#b9ab94"/><rect x="24" y="22" width="36" height="28" fill="#cfe3ea" stroke="#8aa"/><rect x="40" y="56" width="120" height="26" rx="6" fill="#8a6a43"/><rect x="46" y="58" width="108" height="16" rx="4" fill="#5ea8b2"/><g stroke="#5ea8b2" stroke-width="3" fill="none" stroke-linecap="round"><path d="M85 50c-4-5 4-8 0-13M115 50c-4-5 4-8 0-13"/></g><text x="150" y="40" font-size="10" fill="#6b6155" text-anchor="middle" font-family="Noto Sans KR">방 안 욕실</text></svg>',
+ kf:'<svg viewBox="0 0 200 96"><rect width="200" height="96" rx="8" fill="#d9c7a6"/><rect x="18" y="14" width="96" height="70" fill="#8a6a43"/><rect x="58" y="40" width="22" height="44" fill="#4b3a2a"/><rect x="62" y="24" width="14" height="10" rx="2" fill="#fff3c4"/><text x="69" y="32" font-size="7" text-anchor="middle" fill="#4b3a2a" font-family="Noto Sans KR">사용중</text><circle cx="76" cy="62" r="2.5" fill="#e0b25e"/><ellipse cx="156" cy="70" rx="36" ry="12" fill="#6b5a46"/><ellipse cx="156" cy="67" rx="30" ry="8" fill="#9ccbd0"/><rect x="142" y="18" width="26" height="22" rx="4" fill="#8a5a12"/><path d="M147 18v-6a8 8 0 0 1 16 0v6" stroke="#8a5a12" stroke-width="4" fill="none"/></svg>',
+ pb:'<svg viewBox="0 0 200 96"><rect width="200" height="96" rx="8" fill="#c9ced6"/><rect x="10" y="50" width="180" height="36" rx="6" fill="#6b7280"/><rect x="16" y="54" width="168" height="24" rx="4" fill="#9ccbd0"/><line x1="100" y1="10" x2="100" y2="80" stroke="#4b5563" stroke-width="4"/><text x="55" y="34" font-size="13" text-anchor="middle" fill="#1d4ed8" font-family="Noto Sans KR" font-weight="700">남탕</text><text x="145" y="34" font-size="13" text-anchor="middle" fill="#be185d" font-family="Noto Sans KR" font-weight="700">여탕</text></svg>'
+};
+document.getElementById('typeCards').innerHTML=['ro','ri','kf','pb'].map((k,i)=>{const t=T[k];return '<article class="type" style="--c:'+t.c+'">'+pic[k]+'<h3>'+(i+1)+'. '+t.n+' <span class="note" style="font-weight:400">'+t.jp+'</span></h3><div class="one">'+t.one+'</div><ul>'+t.li.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="fit '+t.fit[0]+'">우리 가족: '+t.fit[1]+'</div></article>'}).join('');
+document.getElementById('eatCards').innerHTML=['ck','ht'].map(k=>{const t=E[k];return '<article class="type" style="--c:'+t.c+'"><h3><span class="bd f" style="--c:'+t.c+'">'+ic(k)+t.n+'</span></h3><div class="one">'+t.one+'</div><ul>'+t.li.map(x=>'<li>'+x+'</li>').join('')+'</ul></article>'}).join('');
+const bdg=(k,f,txt)=>{const t=T[k]||E[k];return '<span class="bd'+(f?' f':'')+'" style="--c:'+t.c+'">'+ic(k==='kf'?'k':k)+(txt||t.n)+'</span>'};
+let S={r:'all',c:'all',b:'all',star:false,sort:false},stars={};
 try{stars=JSON.parse(localStorage.getItem('selfcook-stars')||'{}')}catch(e){stars={}}
-const price=x=>x.lo&&x.hi?yw(x.lo,x.hi)+'<small>4인 1박 · 어른 요금 기준 상한</small>':(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~) ':'')+'<span class="no">검증 불가</span><small>'+(x.lo?'잇큐 표시가, 기준 불명확':'숙박 전용 요금 미표시')+'</small>';
-const list=()=>{let a=D.filter(x=>(S.r==='all'||x.r===S.r)&&(!S.open||x.open)&&(!S.star||stars[x.id]));if(S.sort)a=[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9));return a};
-const smax=100000;
+const ok=x=>{const m=M[x.id];return (S.r==='all'||x.r===S.r)&&(S.c==='all'||m.c===S.c)&&(S.b==='all'||(S.b==='ro'?m.ro:(m.ro||m.ri)))&&(!S.star||stars[x.id])};
+const ord=a=>S.sort?[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9)):a;
+const priceTxt=x=>x.lo&&x.hi?yw(x.lo,x.hi):(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~)':'');
+const mk=(v,k,lbl)=>v?'<span class="y" style="background:'+T[k].c+'" title="'+T[k].n+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<div class="q">'+lbl+'</div>':''):'<span class="n0" aria-label="없음">–</span>';
+const groups=['ck','ht','uk'];
 function draw(){
- const a=list();
- document.getElementById('bars').innerHTML=a.filter(x=>x.lo&&x.hi).map(x=>'<div class="bar"><span>'+x.n+'</span><div class="t"><i class="'+(x.top?'c':'')+'" style="left:'+(x.lo/smax*100)+'%;width:'+((x.hi-x.lo)/smax*100+1.5)+'%"></i></div><em>'+yw(x.lo,x.hi)+'</em></div>').join('')+'<div class="bar"><span>참고: 보쿠조노이에 1박 2식</span><div class="t"><i class="r" style="left:86%;width:10.5%"></i></div><em>'+yw(86000,95000)+'</em></div>';
- document.getElementById('cards').innerHTML=a.length?a.map(x=>'<article class="card'+(x.top?' top':'')+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.open?'<span class="tag">노천탕</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div></div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="price">'+price(x)+'</div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>가족탕</dt><dd>'+x.bath+'</dd><dt>조리</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>').join(''):'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
+ const a=D.filter(ok);
+ document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="6">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+x.n+(stars[x.id]?' ★':'')+'<small>'+x.r+'<span class="jn"> · '+x.j+'</span></small></td><td class="cm">'+bdg(m.c,1,null)+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':'')+'</td><td class="pr">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+(x.lo&&!x.hi?'<small class="no">기준 불명확</small>':'')+'</td></tr>'}).join('')}).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
+ const smax=110000;
+ document.getElementById('bars').innerHTML=ord(a.filter(x=>x.lo&&x.hi)).map(x=>'<div class="bar"><span>'+x.n+'</span><div class="t"><i style="--c:'+E[M[x.id].c].c+';left:'+(x.lo/smax*100)+'%;width:'+((x.hi-x.lo)/smax*100+1.5)+'%"></i></div><em>'+yw(x.lo,x.hi)+'</em></div>').join('')+'<div class="bar"><span>참고: 보쿠조노이에 1박 2식</span><div class="t"><i style="--c:var(--uk);opacity:.5;left:'+(86000/smax*100)+'%;width:'+(9000/smax*100+1.5)+'%"></i></div><em>'+yw(86000,95000)+'</em></div>';
+ document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div></div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="tags">'+bdg(m.c,1)+bs+'</div><div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>4인 1박'+(x.lo&&x.hi?' · 어른 요금 기준 상한':(x.lo?' · 잇큐 표시가, 기준 불명확':' · 숙박 전용 요금 미표시'))+'</small></div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
 }
 document.querySelector('.tools').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.r){S.r=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
- else if(b.id==='fOpen'){S.open=!S.open;b.setAttribute('aria-pressed',S.open)}
+ if(b.dataset.k){S[b.dataset.k]=b.dataset.v;document.querySelectorAll('[data-k="'+b.dataset.k+'"]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
  else if(b.id==='fStar'){S.star=!S.star;b.setAttribute('aria-pressed',S.star)}
  else if(b.id==='sort'){S.sort=!S.sort;b.setAttribute('aria-pressed',S.sort)}
  draw();
 });
-document.getElementById('cards').addEventListener('click',e=>{
+document.getElementById('groups').addEventListener('click',e=>{
  const b=e.target.closest('.star');if(!b)return;
  const id=b.dataset.id;if(stars[id])delete stars[id];else stars[id]=1;
  try{localStorage.setItem('selfcook-stars',JSON.stringify(stars))}catch(err){}
