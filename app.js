@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.5', APP_BUILD='2026-12-16';
+const APP_VER='0.24.6', APP_BUILD='2026-12-16';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2286,7 +2286,7 @@ function akOps(t,o){const ops=[],add=x=>{x.i=ops.length;if(x.on==null)x.on=!x.er
       if(what==='plan'){const L=alt?Object.values(alt.items||{}):planV(t),ex=akPlanDup(L,r);if(ex)return add({what,do:d,id:'',alt:alt&&alt.id,why,set:r,name:nm,err:'같은 날 같은 일정이 이미 있습니다: '+(ex.time||'')+' '+ex.title});const ex2=akPlanDup(seenP.filter(x=>x._a===(alt&&alt.id)),r);if(ex2)return add({what,do:d,id:'',alt:alt&&alt.id,why,set:r,name:nm,err:'같은 답 안에 같은 일정이 두 번 있습니다'});seenP.push(Object.assign({_a:alt&&alt.id,id:'_'+seenP.length},r))}
       return add({what,do:d,id:uid(),alt:alt&&alt.id,why,set:r,name:nm})}
     const lock=what==='res'&&cur.status==='예약완료'?'이미 확정한 예약입니다. 업체에서 바꾼 뒤에만 고르세요':'',nm=what==='plan'?itemTitle(t,cur):cur.title||cur.name||cur.ko||'';
-    if(d==='del'&&what==='place'&&(lst(t,'plan').some(x=>x.from==='place:'+c.id)||lst(t,'res').some(x=>x.status!=='취소'&&x.card===c.id)))return add({what,do:d,id:c.id,why,set:{},cur,name:nm,lock:'일정이나 예약에 연결된 카드라 기본으로 빼 두었습니다',on:false});
+    if(d==='del'&&what==='place'&&(lst(t,'plan').some(x=>x.from==='place:'+c.id)||lst(t,'res').some(x=>x.status!=='취소'&&x.card===c.id)||lst(t,'alts').some(a=>a.id!=='bk'&&lst(a,'items').some(x=>x.from==='place:'+c.id))))return add({what,do:d,id:c.id,why,set:{},cur,name:nm,lock:'일정이나 예약에 연결된 카드라 기본으로 빼 두었습니다',on:false});
     if(d==='del')return add({what,do:d,id:c.id,alt:alt&&alt.id,why,set:{},cur,name:nm,lock,on:!lock});
     const vis=what==='plan'?pv(t,cur,Object.values(src)):cur;Object.keys(r).forEach(k=>{if(k==='photos'||k==='links')return;if(akSame(vis[k],r[k])||(k==='dur'&&parseDur(vis.dur)===parseDur(r.dur))||(k==='cost'&&num(vis.cost)===num(r.cost)&&(what!=='place'||(vis.cur||'KRW')===(r.cur||'KRW'))))delete r[k]});if(what==='place'&&r.cost==null)delete r.cur;
     if(what==='place'&&r.links){const h=new Set((cur.links||[]).map(x=>x.u));r.links=r.links.filter(x=>!h.has(x.u));if(!r.links.length)delete r.links}
