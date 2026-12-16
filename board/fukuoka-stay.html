@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>후쿠오카·유후인 숙소 비교</title>
+<meta name="claude:search" content="일본 후쿠오카와 유후인 가족 여행을 위한 숙소·온천 비교 페이지입니다. 료칸 온천 이용 방식(객실 노천탕, 대절 가족탕, 공용 대욕장)별 사용법과 가격 차이, 유후인 료칸과 후쿠오카 호텔을 일정안별·날짜별로 비교합니다. 나무색과 먹색 바탕에 온천 그림이 있는 여행 안내서 형식입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f1e6,#15130f);--card:light-dark(#fffdf8,#1f1c17);--ink:light-dark(#1d1a16,#efe7da);--sub:light-dark(#6b6155,#b3a796);--line:light-dark(#e4d9c6,#3a342b);--sumi:light-dark(#22303f,#0e151d);--wood:light-dark(#c9a66b,#a9884f);--acc:light-dark(#c8371e,#ff7a5c);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Gowun Batang",serif;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,34px);margin-bottom:10px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:var(--acc)}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--sumi);color:#f3ece0}
+.hero .in{display:grid;gap:24px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+.hero p{color:#d9cfbf}.hero b{color:#fff}
+.verdict{background:rgba(255,255,255,.07);border-left:4px solid var(--wood);padding:12px 14px;border-radius:6px;margin-top:14px}
+.kf{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px}.kf div{min-width:120px}.kf strong{display:block;font-size:28px;font-family:"Gowun Batang",serif;color:#fff}.kf span{font-size:13px;color:#cbbfae}
+svg.pic{width:100%;height:auto;display:block}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav.scroll a{flex:none;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bg);outline:2px solid var(--wood)}
+.grid3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);margin-bottom:6px}
+.card ul{margin:6px 0 0;padding-left:18px}.card li{margin:2px 0}
+.price{font-family:"Gowun Batang",serif;font-size:22px;color:var(--acc);margin:4px 0}
+.bars{display:grid;gap:8px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--bg);border-radius:5px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;top:0;bottom:0;background:var(--wood);border-radius:5px}
+.bar .t i.c{background:var(--acc)}
+.bar em{font-style:normal;text-align:right;font-weight:700;white-space:nowrap}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));counter-reset:s;padding:0;list-style:none;margin:10px 0}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 12px 12px 48px;position:relative}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--sumi);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+thead th{background:var(--sumi);color:#f3ece0;font-weight:600;white-space:nowrap}
+td.n{white-space:nowrap;font-weight:700}
+.pick{color:var(--ok);font-weight:800}
+.warn{color:var(--acc);font-weight:700}
+.note{font-size:13.5px;color:var(--sub)}
+.plan{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.plan .card h3 span{font-size:13px;color:var(--sub);font-weight:600;margin-left:6px}
+.nite{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.nite b{font-size:14px}
+.src li{font-size:14px;margin:3px 0;overflow-wrap:anywhere}
+.alt{background:light-dark(#efe4cf,#221d15)}
+@media(max-width:820px){.hero .in{grid-template-columns:1fr}.bar{grid-template-columns:minmax(0,1fr) 92px}.bar .t{grid-column:1/-1;order:3}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--sub);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="in">
+ <div>
+  <h1>유후인 료칸은 '전용 가족탕 무료' 별채로, 하카타는 4인 1실로</h1>
+  <p style="margin-top:12px">2027년 10월 16일(토)~19일(화), 어른 2명과 초등생 2명(초3·초1) 기준으로 숙소와 온천 이용 방식을 비교했습니다. 금액은 100엔=850원으로 환산했고, 2027년 10월 실요금은 아직 조회되지 않아 대부분 <b>현재 표시가 기준 추정값</b>입니다.</p>
+  <div class="verdict"><b>A안 추천 료칸: 유후인 보쿠조노이에(旅荘 牧場の家)</b><br>전 객실 별채에 객실마다 지정 가족탕이 무료로 딸려 있어, 아이 둘과 4인이 시간 제약 없이 함께 온천을 즐길 수 있습니다. 4인 1박 2식 약 8.6만~10만 엔(약 73만~85만 원, 토요일 추정)으로 요청하신 중간 가격대에 가장 가깝습니다.</div>
+  <div class="kf"><div><strong>8.6~10만 엔</strong><span>A안 료칸 4인 1박 2식(추정)</span></div><div><strong>+2~3만 엔</strong><span>객실 노천탕 객실로 올릴 때 차이(추정)</span></div><div><strong>3만 엔대</strong><span>하카타 호텔 1박(추정)</span></div></div>
+ </div>
+ <svg class="pic" viewBox="0 0 520 380" role="img" aria-label="유후다케를 배경으로 한 노천 온천 그림">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4058"/><stop offset="1" stop-color="#6f8aa3"/></linearGradient>
+  <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3c9"/><stop offset="1" stop-color="#4f8f99"/></linearGradient></defs>
+  <rect width="520" height="380" rx="14" fill="url(#sky)"/>
+  <path d="M0 220 L120 120 L170 150 L250 70 L330 150 L380 125 L520 210 V380 H0Z" fill="#3d5568"/>
+  <path d="M250 70 L285 105 L265 100 L250 112 L238 98 L222 104Z" fill="#dfe8ee"/>
+  <path d="M0 250 C120 215 240 240 520 225 V380 H0Z" fill="#2f4536"/>
+  <text x="250" y="58" fill="#e8eef3" font-size="14" text-anchor="middle" font-family="Noto Sans KR">유후다케</text>
+  <rect x="300" y="170" width="170" height="110" fill="#8a6a43"/><path d="M285 172 L385 128 L485 172Z" fill="#4b3a2a"/><rect x="315" y="198" width="40" height="52" fill="#f2d9a0" opacity=".9"/><rect x="370" y="198" width="40" height="52" fill="#f2d9a0" opacity=".9"/><rect x="425" y="198" width="30" height="52" fill="#f2d9a0" opacity=".9"/>
+  <text x="385" y="296" fill="#efe3c8" font-size="13" text-anchor="middle" font-family="Noto Sans KR">별채 객실</text>
+  <ellipse cx="170" cy="300" rx="140" ry="44" fill="#6b5a46"/><ellipse cx="170" cy="294" rx="122" ry="34" fill="url(#wat)"/>
+  <g fill="#7b6a58"><circle cx="40" cy="300" r="16"/><circle cx="62" cy="322" r="13"/><circle cx="292" cy="306" r="15"/><circle cx="270" cy="328" r="12"/></g>
+  <g fill="none" stroke="#fff" stroke-linecap="round" opacity=".7" stroke-width="5"><path d="M120 270 C105 250 135 238 120 216"/><path d="M170 266 C155 244 186 232 170 206"/><path d="M220 270 C205 250 235 238 220 218"/></g>
+  <text x="170" y="358" fill="#efe3c8" font-size="13" text-anchor="middle" font-family="Noto Sans KR">가족탕(대절)</text>
+ </svg>
+</div></header>
+
+<nav class="scroll" aria-label="목차"><a href="#bath">온천 방식 3가지</a><a href="#how">유후인 온천 즐기는 법</a><a href="#ryokan">유후인 료칸 비교</a><a href="#yt6">영상 속 6곳</a><a href="#plans">일정안별 숙소</a><a href="#city">후쿠오카 호텔</a><a href="#todo">예약 체크</a><a href="#src">출처</a></nav>
+
+<section class="band" id="bath"><div class="in">
+ <h2>온천은 세 가지 방식, 아이 동반이면 가족탕이 핵심입니다</h2>
+ <p>료칸 온천은 누구와 어디서 들어가느냐에 따라 나뉩니다. 일본은 일정 나이(지자체 기준, 대체로 만 6~10세 안팎) 이상 아이가 이성 부모와 같은 공용탕에 들어가는 것을 제한하는 곳이 많아, 4인 가족이 함께 들어가려면 가족탕이나 객실 노천탕이 필요합니다. 오이타현의 정확한 나이 기준은 확인하지 못했으므로 숙소에 문의하세요.</p>
+ <div class="grid3">
+  <div class="card"><span class="tag">공용 대욕장·노천탕(大浴場)</span><h3>남녀가 나뉜 큰 탕</h3><div class="price">추가 비용 없음</div><ul><li>숙박하면 무료. 시간대별 남녀 교대인 곳이 많음</li><li>수영복 금지, 알몸 입욕</li><li>아빠-아들, 엄마-딸처럼 같은 성별끼리 이용</li><li>넓고 경치가 좋지만 4인이 함께는 불가</li></ul></div>
+  <div class="card"><span class="tag">대절 가족탕(貸切風呂·家族風呂)</span><h3>가족끼리 문 잠그고 쓰는 탕</h3><div class="price">무료~1회 수천 엔</div><ul><li><b>무료·자유형:</b> 비어 있으면 팻말을 걸거나 열쇠를 받아 사용 (보쿠조노이에, 이요토미)</li><li><b>예약형:</b> 체크인 때 시간(보통 40~50분)을 예약. 유료인 곳도 있음</li><li>4인이 함께 들어가는 가장 현실적인 방법</li></ul></div>
+  <div class="card"><span class="tag">객실 노천탕(露天風呂付客室)</span><h3>방에 딸린 개인 탕</h3><div class="price">1인 +1.5~2만 엔 안팎</div><ul><li>시간 제약 없이 아무 때나 입욕</li><li>객실 등급이 올라가 숙박비가 크게 오름 (사이가쿠칸: 일반실 1인 26,400엔 → 노천탕 스위트 44,000엔부터)</li><li>4인이 들어가기엔 탕이 작은 경우가 많음</li></ul></div>
+ </div>
+ <h3 style="margin-top:22px">방식별 4인 1박 2식 금액 (유후인, 추정)</h3>
+ <div class="bars" id="bathBars"></div>
+ <p class="note">막대는 아래 료칸 비교표의 추정값 범위입니다. 초등생 요금은 숙소마다 다르며 확인된 곳(슈호칸 70%, 사이가쿠칸 16,940엔) 외에는 어른 요금의 70%로 가정했습니다.</p>
+</div></section>
+
+<section class="band alt" id="how"><div class="in">
+ <h2>유후인 온천은 이 순서로 즐기면 됩니다</h2>
+ <ol class="steps">
+  <li><b>체크인하며 가족탕 방식 확인</b><br>무료 자유형인지, 예약형인지, 이용 시간(예: 15:00~24:00, 06:00~09:30)을 물어봅니다.</li>
+  <li><b>방에서 유카타로 갈아입기</b><br>수건(큰 것·작은 것)은 방에 있습니다. 아이 사이즈 유카타는 프런트에 요청.</li>
+  <li><b>탕에 들어가기 전 몸 씻기</b><br>씻는 자리에 앉아 몸을 헹군 뒤 입욕. 작은 수건은 탕에 담그지 않고 머리에 올려 둡니다. 긴 머리는 묶기.</li>
+  <li><b>짧게 여러 번</b><br>아이는 5~10분씩 나눠서. 물을 자주 마시고, 식사 직후·음주 후 입욕은 피합니다.</li>
+  <li><b>저녁 식사 전후, 다음 날 아침</b><br>저녁 전 가족탕, 밤에 대욕장, 아침 안개 낀 노천탕이 유후인의 정석입니다.</li>
+  <li><b>여유 시간엔 당일 온천</b><br>숙박 외에도 유후인에는 당일 가족탕(1시간 단위)이 많습니다. 요금은 시설별로 다르니 현장 확인.</li>
+ </ol>
+ <p class="note">문신이 있으면 공용탕 이용이 제한될 수 있습니다(가족탕은 대체로 가능). 입탕세 어른 1인 250엔이 별도로 붙고, 2027년 6월부터 오이타현 숙박세(1인 1박 100~2,000엔)가 추가됩니다.</p>
+</div></section>
+
+<section class="band" id="ryokan"><div class="in">
+ <h2>유후인 료칸 6곳 비교: 보쿠조노이에가 가격과 가족탕의 균형점</h2>
+ <div class="bars" id="ryoBars"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>료칸</th><th>온천 방식</th><th>4인 1박 2식(추정)</th><th>확인된 가격</th><th>특징·아이</th><th>판단</th></tr></thead><tbody id="ryoRows"></tbody></table></div>
+ <p class="note">모든 금액은 2026년 12월 조회 시점 표시가(대부분 평일 최저가)로, 토요일인 10/16은 더 오를 수 있습니다. 4인 1실 가능 여부와 아이 요금은 예약 화면에서 다시 확인하세요.</p>
+</div></section>
+
+<section class="band alt" id="yt6"><div class="in">
+ <h2>영상에서 본 유후인 숙소 6곳: 가족탕이 있는 곳은 누루카와 온천</h2>
+ <p class="note">유튜브 영상(HOBBY RUBI)에 나온 6곳을 우리 가족(어른 2, 초등 2, 2027-10-16 토 1박) 기준으로 다시 정리했습니다. 영상 가격은 2026-12-17(목) 성인 2명 1실 검색가입니다. '자란 최저가'는 자란에 표시된 2명 기준 최저가이고, '4인 추정'은 그 값에 아이 2명을 어른의 70%로 더한 값(×1.7)입니다. 4인 추정은 계산값이고, 토요일에는 더 오를 수 있습니다.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>숙소</th><th>영상 가격<br>(성인 2·평일)</th><th>자란 최저가<br>(2명)</th><th>4인 추정</th><th>기본 정보</th><th>온천</th><th>4인·아이</th><th>위치</th><th>우리 가족 판단</th></tr></thead><tbody><tr><td><b>유후인 클럽</b><br><span class='note'>由布院倶楽部</span></td><td class='n'>16만 원~ (조식)</td><td class='n'>21,000엔~</td><td class='n'>약 3.6만 엔<br><span class='note'>약 30만 원</span></td><td>체크인 15:00 / 체크아웃 11:00. 89실 대형 호텔(양실 트윈 40㎡, 화실 10조)</td><td>대욕장·노천탕(남녀 교대). 전세 탕·객실 탕 없음</td><td>4인 1실 명시 없음 → 화실 10조 4인 가능 여부 문의</td><td>유후인역 북동쪽(영상 지도)</td><td>예산형 대안. 가족이 함께 들어갈 탕이 없어 온천 목적에는 약함</td></tr><tr><td><b>누루카와 온천</b><br><span class='note'>御宿 ぬるかわ温泉</span></td><td class='n'>26만 원~ (조식)</td><td class='n'>20,500엔~</td><td class='n'>약 3.5만 엔<br><span class='note'>약 30만 원</span></td><td>체크인 15:00 / 체크아웃 10:00. 전 8실 화실(노천 딸린 방 2, 8조 5, 11~12조 3)</td><td>100% 원천 그대로. 가족탕 2곳(사쿠라·아케비), 남녀 노천(교대)</td><td>노천 딸린 방은 3명까지. 11~12조 방의 4인 가능 여부 문의. 아이용 이불·유카타 없음</td><td>긴린코 바로 옆(영상 지도)</td><td>저가에 가족탕까지 있어 보쿠조노이에의 가장 현실적인 대안</td></tr><tr><td><b>유후인테이</b><br><span class='note'>御宿 ゆふいん亭</span></td><td class='n'>41만 원~ (2식)</td><td class='n'>44,000엔~</td><td class='n'>약 7.5만 엔<br><span class='note'>약 64만 원</span></td><td>체크인 15:00 / 체크아웃 12:00. 15실 전부 별채(화실 7, 화양실 8)</td><td>전 객실 원천 온천(반노천 예시). 남녀 노천(교대)</td><td>4인 정원 명시 없음 → 화양실 문의</td><td>유후인역과 긴린코 사이(영상 지도)</td><td>방에서 가족이 함께 온천. 보쿠조노이에와 비슷한 성격에 값이 조금 높음</td></tr><tr><td><b>유후노 오야도 호타루</b><br><span class='note'>由布のお宿 ほたる</span></td><td class='n'>42만 원~ (2식)</td><td class='n'>41,800엔~</td><td class='n'>약 7.1만 엔<br><span class='note'>약 60만 원</span></td><td>체크인 15:00 / 체크아웃 10:00. 12실, 식사는 식당에서(저녁 18:00/18:30)</td><td>전세 탕 있음, 24시간 입욕. 일부 객실에 노천탕·노송나무탕</td><td>4인 정원 명시 없음</td><td>유후인 남서쪽 외곽 가와키타(영상 지도)</td><td>조용하지만 거리가 멀어 렌터카가 있는 A안에서만 맞음</td></tr><tr><td><b>칸푸테이</b><br><span class='note'>癒しの里 観布亭</span></td><td class='n'>68만 원 (2식)</td><td class='n'>55,200엔~</td><td class='n'>약 9.4만 엔<br><span class='note'>약 80만 원</span></td><td>체크인 15:00 / 체크아웃 12:00. 전 6실 화양실(침대 2 + 이불)</td><td>전 객실 반노천탕, 전세 탕 있음</td><td>침대 2개에 인원이 많으면 이불 추가. 4인 정원 명시 없음</td><td>유후인테이 근처(영상 지도)</td><td>조용하고 식사 평이 좋지만 4인이면 예산을 크게 넘음</td></tr><tr><td><b>카이 유후인</b><br><span class='note'>星野リゾート 界 由布院</span></td><td class='n'>68만 원~ (2식)</td><td class='n'>59,070엔~</td><td class='n'>약 10만 엔<br><span class='note'>약 85만 원</span><br><span class='warn'>4인이면 2실일 수 있음</span></td><td>체크인 14:30 / 체크아웃 11:00. 45실 전부 화실, 다랑논 별채 2동</td><td>대욕장 내탕·노천(남녀). 전세 탕·객실 탕 표기 없음</td><td>화실 정원 3명 표기 → 4인은 2실 가능성</td><td>유후인 북쪽 끝(영상 지도)</td><td>경험은 최고급이지만 가장 비싸고 4인 1실이 불확실</td></tr></tbody></table></div>
+ <div class="verdict" style="background:var(--card);border-left-color:var(--acc)"><b>정리:</b> A안 료칸(보쿠조노이에, 4인 약 8.6만~9.5만 엔, 전 객실 별채에 지정 가족탕 무료)을 바꿀 이유는 아직 없습니다. 예산을 줄이려면 <b>누루카와 온천</b>(가족탕 2곳, 2명 2만 엔대)을, 방에서 온천을 원하면 <b>유후인테이</b>를 비교 후보로 둘 만합니다. 두 곳 모두 4인 1실이 되는지 먼저 문의해야 합니다.</div>
+ <p class="note">출처: 각 숙소의 자란 페이지(2026-12-16 확인)와 영상 캡처. 자란에 4인 정원이 적혀 있지 않은 곳은 '명시 없음'으로 두었습니다.</p>
+</div></section>
+<section class="band alt" id="plans"><div class="in">
+ <h2>일정안별·날짜별 숙소: A·D안은 하룻밤만 온천지에서</h2>
+ <div class="plan" id="planCards"></div>
+</div></section>
+
+<section class="band" id="city"><div class="in">
+ <h2>후쿠오카 호텔: 가족이면 하카타, 쇼핑이면 텐진</h2>
+ <p>캡처하신 TOP 10 호텔과 가족형 호텔을 함께 정리했습니다. 호텔 가격은 날짜별 변동이 커서 검증된 금액이 있는 곳만 숫자로 적고, 나머지는 가격대만 표시했습니다. 가장 중요한 조건은 <b>4인이 한 방에 묵을 수 있는지</b>입니다.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>호텔</th><th>지역</th><th>4인 1실</th><th>가격대</th><th>특징</th></tr></thead><tbody id="cityRows"></tbody></table></div>
+ <p class="note">가격대 표시: ₩ 1박 2만 엔 이하 · ₩₩ 2만~4만 엔 · ₩₩₩ 4만 엔 이상 (객실 1개, 일반 시세 기준 추정). 일본 호텔은 '어른 1명당 12세 이하 1명 같은 침대 무료(添い寝)' 규정이 흔해 2인실 요금으로 4인이 묵을 수 있는 곳도 있지만, 초3·초1 두 아이가 어른과 한 침대를 쓰는 조건이라 실제로는 침대 3~4개 객실을 권합니다.</p>
+</div></section>
+
+<section class="band alt" id="todo"><div class="in">
+ <h2>예약 전에 확인할 다섯 가지</h2>
+ <ol class="steps">
+  <li><b>일정안 결정</b><br>A~D안에 따라 숙소 조합이 달라집니다. 여행크루 ② 일정 비교에서 고르세요.</li>
+  <li><b>료칸 4인 객실·아이 요금</b><br>예약 인원에 '초등학생 2'를 넣고 아이 식사 종류(어른식·아이식)를 고릅니다.</li>
+  <li><b>가족탕 방식</b><br>무료 자유형인지, 예약 필요인지, 몇 곳인지.</li>
+  <li><b>무료 취소 기한</b><br>토요일 료칸은 일찍 차므로 무료 취소 조건으로 먼저 잡아 두기.</li>
+  <li><b>하카타 호텔 침대 수</b><br>트리플·패밀리룸(침대 3~4개) 여부와 대욕장 유무.</li>
+ </ol>
+</div></section>
+
+<section class="band" id="src"><div class="in">
+ <h2>출처</h2>
+ <ul class="src">
+  <li>보쿠조노이에: <a href="https://www.jalan.net/yad320901/">자란</a>(2명 50,600엔부터, 가족탕 8곳 무료·예약 불필요), <a href="https://www.ikyu.com/00030148/">잇큐</a>(전 11실 별채, 숙박세 안내)</li>
+  <li>야마다야: <a href="https://www.jalan.net/yad303690/">자란</a>(2명 59,400엔부터, 평점 4.5)</li>
+  <li>하나요시: <a href="https://www.jalan.net/yad321273/">자란</a>(2명 68,970엔부터, 평점 4.7)</li>
+  <li>사이가쿠칸: <a href="https://reserve.489ban.net/client/saigakukan/0/detail/1026518">공식 예약</a>(객실별 1인 요금), <a href="https://reserve.489ban.net/client/saigakukan/0/detail/1034845">공식 예약</a>(초등생 16,940엔)</li>
+  <li>슈호칸: <a href="https://reserve.489ban.net/client/shuhokan/0/detail/969613">공식 예약</a>(1인 14,850~19,800엔, 초등생 70%)</li>
+  <li>스기노이 호텔: <a href="https://hotel.travel.rakuten.co.jp/hotelinfo/plan/5547">라쿠텐 트래블</a>(2027년 4~11월 요금표)</li>
+  <li>가족 호텔: <a href="https://kids.rurubu.jp/article/247153/">루루부 키즈</a>, <a href="https://www.trvlogue.com/ja/stay-hakata-fukuoka-family-hotel">스테이 하카타 숙박기</a></li>
+  <li>가족 료칸 소개: <a href="https://www.tabirai.net/hotel/oita/yadokurabe-yufuin-family/">타비라이 오이타</a></li>
+ <li><a href="https://youtu.be/asC1tqjloqw" target="_blank" rel="noopener">유후인 숙소 6곳 비교 영상(HOBBY RUBI)</a></li><li><a href="https://www.jalan.net/yad308342/" target="_blank" rel="noopener">자란 · 由布院倶楽部</a></li><li><a href="https://www.jalan.net/yad380991/" target="_blank" rel="noopener">자란 · 御宿 ぬるかわ温泉</a></li><li><a href="https://www.jalan.net/yad343728/" target="_blank" rel="noopener">자란 · 御宿 ゆふいん亭</a></li><li><a href="https://www.jalan.net/yad300275/" target="_blank" rel="noopener">자란 · 由布のお宿 ほたる</a></li><li><a href="https://www.jalan.net/yad321091/" target="_blank" rel="noopener">자란 · 癒しの里 観布亭</a></li><li><a href="https://www.jalan.net/yad360321/" target="_blank" rel="noopener">자란 · 界 由布院</a></li></ul>
+ <p class="note">2026년 12월 15일 조사. 요금·조건은 예약 시점에 다시 확인해야 합니다.</p>
+</div></section>
+
+<script>
+{
+const R=850/100,man=y=>Math.round(y*R/10000)+'만 원';
+const ryo=[
+ {n:'유후인 보쿠조노이에 (旅荘 牧場の家)',b:'객실별 지정 가족탕 무료 + 노천 대욕장',lo:86000,hi:100000,p:'2명 50,600엔부터',f:'전 객실 별채(11실), 2칸 다다미방. 아이 숙박 가능. 유후인역 도보 8분',v:'A안 추천',pk:1},
+ {n:'유후인 호텔 슈호칸 (ゆふいんホテル秀峰館)',b:'전망 대욕장(노천·사우나)',lo:60000,hi:80000,p:'다다미 12조 1인 17,600~18,600엔, 초등생 70%',f:'4인 다다미방 있음. 라멘 저녁 플랜은 저렴, 가이세키는 더 비쌈. 가족탕 정보 미확인',v:'가성비 대안'},
+ {n:'유후인 야마다야 (旅想ゆふいん やまだ屋)',b:'가족탕(예약제) + 대욕장, 일부 노천탕 객실',lo:100000,hi:115000,p:'2명 59,400엔부터',f:'평점 4.5(512건). 4인 객실 여부 확인 필요',v:'예산 약간 초과'},
+ {n:'유후인 이요토미',b:'온천 5곳 모두 전세(빈 곳 사용)',lo:0,hi:0,p:'2인 29,000엔부터(식사 포함 여부 미확인)',f:'아이 저녁 식사 제공. 일부 객실 아이 숙박 불가',v:'금액 검증 불가'},
+ {n:'유후인 하나요시 (ゆふいん花由)',b:'객실 노천탕·자쿠지 + 대욕장(전세 불가)',lo:117000,hi:135000,p:'2명 68,970엔부터',f:'평점 4.7(2,584건). 유후다케 전망. 4인 객실 확인 필요',v:'객실 노천탕 원할 때'},
+ {n:'유후노사토 사이가쿠칸 (柚富の郷 彩岳館)',b:'대절탕 5곳 + 대욕장, 노천탕 스위트',lo:106000,hi:122000,p:'4인 가능 객실은 스위트 1인 36,300~44,000엔, 초등생 16,940엔',f:'일반실은 2~3인용이라 4인은 스위트만 가능',v:'예산 초과'}
+];
+const max=140000;
+document.getElementById('ryoBars').innerHTML=ryo.filter(x=>x.lo).map(x=>'<div class="bar"><span>'+x.n.split(' (')[0]+'</span><div class="t"><i class="'+(x.pk?'c':'')+'" style="left:'+(x.lo/max*100)+'%;width:'+((x.hi-x.lo)/max*100+2)+'%"></i></div><em>'+(x.lo/10000)+'~'+(x.hi/10000)+'만 엔</em></div>').join('');
+document.getElementById('ryoRows').innerHTML=ryo.map(x=>'<tr><td><b>'+x.n+'</b></td><td>'+x.b+'</td><td class="n">'+(x.lo?(x.lo/10000)+'~'+(x.hi/10000)+'만 엔<br><span class="note">약 '+man(x.lo)+'~'+man(x.hi)+'</span>':'<span class="warn">검증 불가</span>')+'</td><td>'+x.p+'</td><td>'+x.f+'</td><td class="'+(x.pk?'pick':x.v.indexOf('초과')>=0||x.v.indexOf('불가')>=0?'warn':'')+'">'+x.v+'</td></tr>').join('');
+const bath=[['공용 대욕장 중심 (슈호칸)',60000,80000],['무료 전용 가족탕 (보쿠조노이에)',86000,100000,1],['객실 노천탕 (하나요시·사이가쿠칸 노천 스위트)',117000,135000]];
+document.getElementById('bathBars').innerHTML=bath.map(x=>'<div class="bar"><span>'+x[0]+'</span><div class="t"><i class="'+(x[3]?'c':'')+'" style="left:'+(x[1]/max*100)+'%;width:'+((x[2]-x[1])/max*100+2)+'%"></i></div><em>'+(x[1]/10000)+'~'+(x[2]/10000)+'만 엔</em></div>').join('');
+const plans=[
+ {t:'A안',s:'유후인 료칸 + 하카타 2박',n:[['10/16 토','유후인','유후인 보쿠조노이에 (대안: 슈호칸)','8.6~10만 엔'],['10/17 일','하카타','미쓰이 가든 호텔 후쿠오카 기온','약 3.5만 엔'],['10/18 월','하카타','같은 호텔 연박','약 3.5만 엔']],tot:'약 15.6만~17만 엔 (133만~145만 원)'},
+ {t:'B안',s:'후쿠오카 3박',n:[['10/16 토','하카타','미쓰이 가든 호텔 후쿠오카 기온 (대안: 스테이 하카타)','약 3.5만 엔'],['10/17 일','하카타','연박','약 3.5만 엔'],['10/18 월','하카타','연박','약 3.5만 엔']],tot:'약 10.5만 엔 (89만 원). 스테이 하카타면 약 3.5만 엔'},
+ {t:'C안',s:'일반 코스, 하카타 3박',n:[['10/16 토','하카타역','호텔 포르차 하카타에키 치쿠시구치 II','약 3만 엔'],['10/17 일','하카타역','연박 (버스투어 출발지 근처)','약 3만 엔'],['10/18 월','하카타역','연박','약 3만 엔']],tot:'약 9만 엔 (75만 원, 추정)'},
+ {t:'D안',s:'벳푸 리조트 + 하카타 2박',n:[['10/16 토','벳푸','스기노이 호텔 (뷔페 2식, 아쿠아가든)','9~11만 엔'],['10/17 일','하카타','미쓰이 가든 호텔 후쿠오카 기온','약 3.5만 엔'],['10/18 월','하카타','같은 호텔 연박','약 3.5만 엔']],tot:'약 16만~18만 엔 (136만~153만 원)'}
+];
+document.getElementById('planCards').innerHTML=plans.map(p=>'<div class="card"><h3>'+p.t+'<span>'+p.s+'</span></h3>'+p.n.map(x=>'<div class="nite"><b>'+x[0]+'</b><div>'+x[2]+'<div class="note">'+x[1]+' · '+x[3]+'</div></div></div>').join('')+'<div class="nite"><b>합계</b><div class="price" style="font-size:18px">'+p.tot+'</div></div></div>').join('');
+const city=[
+ ['미쓰이 가든 호텔 후쿠오카 기온','하카타','정원 4명 객실 있음(이전 조사)','₩₩ (1박 약 3.5만 엔, 추정)','대욕장. 캐널시티·하카타역 도보권. A·B·D안 기본'],
+ ['호텔 포르차 하카타에키 치쿠시구치 II','하카타','4인 객실 재고 확인','₩~₩₩','하카타역 치쿠시 출구. 가성비, 짐 보관. C안 기본'],
+ ['스테이 하카타','하카타(캐널시티 도보 5분)','가능: 패밀리 스위트(싱글 3·더블 1·다다미)','₩ (4인 1박 약 1.05만~1.14만 엔)','주방·세탁기, 셀프 체크인. 가장 저렴'],
+ ['그랜드 하얏트 후쿠오카','하카타(캐널시티 내)','확인 필요','₩₩₩','실내 수영장(120cm 이상 무료, 예약제), 12세 이하 添い寝 무료'],
+ ['더 블라섬 하카타 프리미어','하카타','확인 필요','₩₩₩','캡처 1위. 가족·커플 추천'],
+ ['호텔 닛코 후쿠오카','하카타역 도보 3분','확인 필요','₩₩₩','12세까지 添い寝 무료(어른 1명당 1명), 아이 메뉴'],
+ ['THE BASICS FUKUOKA','하카타역 도보 7분','가능(성인 4명도 넉넉한 객실)','₩₩','12세 이하 添い寝 무료, 그림책 대여'],
+ ['솔라리아 니시테쓰 호텔 후쿠오카','텐진','확인 필요','₩₩~₩₩₩','텐진 인기 1위, 쇼핑 중심'],
+ ['램프 라이트 북스 호텔 후쿠오카','텐진','확인 필요','₩~₩₩','책 테마 감성 호텔'],
+ ['크로스 라이프 하카타 텐진','텐진','확인 필요','₩₩','신축 느낌 인테리어'],
+ ['미쓰이 가든 호텔 후쿠오카 나카스','나카스','확인 필요','₩₩','대욕장, 신축'],
+ ['더 로열 파크 캔버스 후쿠오카 나카스','나카스','확인 필요','₩₩','라운지·디자인 호텔'],
+ ['더 라이블리 후쿠오카 하카타','나카스·하카타','확인 필요','₩~₩₩','젊은 감성 호텔'],
+ ['힐튼 후쿠오카 시호크','모모치(바닷가)','가능: 침대 4개 패밀리 프리미어 디럭스','₩₩₩','6세 미만 添い寝 무료, 주말 무료 셔틀. 모모치·타워 일정과 가까움']
+];
+document.getElementById('cityRows').innerHTML=city.map(r=>'<tr>'+r.map((c,i)=>i?'<td'+(i===2&&c.indexOf('가능')===0?' class="pick"':'')+'>'+c+'</td>':'<td><b>'+c+'</b></td>').join('')+'</tr>').join('');
+}
+</script>
+</body>
+</html>
