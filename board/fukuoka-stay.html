@@ -88,6 +88,8 @@ td.pr small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
 dl{margin:0;display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:5px 10px;font-size:14.5px}
 dt{color:var(--sub);font-weight:700}dd{margin:0}
 .no{color:var(--acc);font-weight:700}
+.kid{display:inline-block;font-size:12.5px;font-weight:700;color:var(--kf);border:1.5px dashed var(--kf);border-radius:6px;padding:1px 8px}
+td.pr small.kq{color:var(--kf);font-weight:700}
 .pro,.con{font-size:14.5px;margin:0;padding-left:18px}
 .con li::marker{color:var(--acc)}
 .links{font-size:14px;margin-top:auto}
@@ -117,7 +119,7 @@ dt{color:var(--sub);font-weight:700}dd{margin:0}
 
 <header class="band hero"><div class="in">
  <h1>유후인·벳푸 숙박 전용 숙소 13곳: 온천 종류와 식사 방식으로 나눠 보기</h1>
- <p style="margin-top:12px">2027년 10월 16일(토) 1박, 어른 2명과 초등생 2명(초3·초1) 기준입니다. 식사가 없는 숙박 전용 숙소만 모았고, 숙소마다 <b>온천을 어떤 방식으로 쓰는지</b>와 <b>음식을 해 먹을 수 있는지, 데워 먹기만 되는지</b>를 같은 색 표시로 구분했습니다. 4인 금액은 예약 사이트의 4명 이용 시 1인 요금(최근 30일 표시 범위)×4이고, 아이 요금이 공개되지 않아 어른 요금으로 잡은 상한입니다. 금액은 ¥(엔) 옆에 원화 어림값을 붙였고, 100엔=850원으로 환산했습니다.</p>
+ <p style="margin-top:12px">2027년 10월 16일(토) 1박, 어른 2명과 초등생 2명(초3·초1) 기준입니다. 식사가 없는 숙박 전용 숙소만 모았고, 숙소마다 <b>온천을 어떤 방식으로 쓰는지</b>와 <b>음식을 해 먹을 수 있는지, 데워 먹기만 되는지</b>를 같은 색 표시로 구분했습니다. 4인 금액은 예약 사이트에 표시된 <b>4명 이용 시 1인 요금(최근 30일 범위)×4</b>입니다. 아이 요금은 모든 숙소가 '설정 있음'만 표시하고 금액을 공개하지 않아 <b>성인 요금으로 계산했고, 숙소마다 '아이 요금 확인 필요'를 붙였습니다.</b> 4명 요금이 표시되지 않은 곳은 '추정' 또는 '검증 불가'로 따로 표시했습니다. 금액은 ¥(엔) 옆에 원화 어림값을 붙였고, 100엔=850원으로 환산했습니다.</p>
  <div class="ref"><b>비교 기준:</b> 현재 A안 숙소 보쿠조노이에(1박 2식, 객실별 무료 대절탕)는 4인 ¥86,000~95,000 (약 73만~81만원, 추정)입니다. 식사가 포함된 곳이라 목록에서는 뺐습니다.</div>
  <nav class="jump" aria-label="바로 가기"><a href="#types">① 온천 종류 이해하기</a><a href="#table">② 한 표로 비교</a><a href="#cards">③ 숙소별 자세히</a></nav>
 </div></header>
@@ -160,7 +162,7 @@ dt{color:var(--sub);font-weight:700}dd{margin:0}
  <ol class="steps">
   <li><b>장보기·포장은 체크인 전에</b><br>마트·편의점·도시락 가게에서 저녁과 아침거리를 삽니다. 렌터카가 있는 날이라 이동이 편합니다.</li>
   <li><b>데워 먹기형이면 메뉴를 맞춰서</b><br>전자레인지만 있는 곳은 도시락·반찬·컵라면처럼 데우기만 하면 되는 음식이 맞습니다.</li>
-  <li><b>아이 요금 확인</b><br>예약 화면 인원에 '초등학생 2'를 넣어 실제 금액을 봅니다. 여기 금액은 어른 요금 기준 상한입니다.</li>
+  <li><b>아이 요금 확인</b><br>예약 화면 인원에 '초등학생 2'를 넣어 실제 금액을 봅니다. 여기 금액은 성인 요금 기준이라 실제로는 같거나 더 낮습니다.</li>
   <li><b>무인·셀프 체크인</b><br>단독주택형은 웹 체크인이나 비밀번호 방식이 많습니다. 도착 시간과 연락 방법을 미리 확인합니다.</li>
   <li><b>별도 세금</b><br>입탕세 어른 1인 ¥250 (약 2천원)이 현지에서 붙고, 2027년 6월부터 오이타현 숙박세가 추가됩니다.</li>
  </ol>
@@ -218,7 +220,7 @@ const D=[
   bath:'전 객실 별채에 전용 내탕 + 노천탕(또는 노천 통나무탕). 원천 100% 그대로 흘려보냄',cook:'<span class="no">오븐레인지·냉장고만(주방 없음)</span>. 데우기 정도 가능',room:'전 13실 별채, 모든 객실 4명 가능(와실은 1~5명, 이불)',
   pro:['직접 보신 곳. 우리 가족 전용 노천탕이 방에 있음','벳푸역·시내와 가까워 식당·마트 이용이 쉬움','숙박 전용 플랜이 많음(60일 전 예약 할인 등)'],con:['조리는 오븐레인지 수준이라 기준 중 "간이 주방"은 미충족','일반 객실(斐·武·信·文·礼) 기준 금액이며 상위 객실은 ¥69,300~108,900 (약 59만~93만원)','아이 요금 미공개'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/153304'],['자란','https://www.jalan.net/yad360288']]},
- {id:'tsukanoma',n:'유후인 쓰카노마',j:'ゆふいん 束ノ間',r:'유후인',loc:'유후인 마을 안에 흩어진 별채(정확한 주소 미기재)',lo:56000,hi:62000,open:1,sim:1,
+ {id:'tsukanoma',n:'유후인 쓰카노마',j:'ゆふいん 束ノ間',r:'유후인',loc:'유후인 마을 안에 흩어진 별채(정확한 주소 미기재)',lo:56000,hi:62000,pe:'4명 요금 미표시, 2명 이용 1인 요금×4',open:1,sim:1,
   bath:'객실 전용 반노천탕(壱·弐·参·百番) 또는 내탕(六番) + 대노천탕(6~23시)',cook:'전 객실 전자레인지·식기 상비, 싱크대 있음. 냉장고는 일부 객실만 명시',room:'별채 와실·화양실, 4명 가능 객실 5곳(伍番은 6명)',
   pro:['신안과 가장 비슷하면서 전자레인지·식기가 모든 방에 있음','식사 제공 없이 포장 음식 먹기에 맞춘 구성'],con:['금액은 2명 기준 1인 요금(¥14,000~15,500)×4로 잡은 상한 추정','화·수요일 휴관(10/16 토요일은 해당 없음), 조회 당시 플랜 매진 표시'],
   src:[['공식 예약','https://reserve.489ban.net/client/shoya/0/detail/524674']]},
@@ -256,15 +258,16 @@ let S={r:'all',c:'all',b:'all',star:false,sort:false},stars={};
 try{stars=JSON.parse(localStorage.getItem('selfcook-stars')||'{}')}catch(e){stars={}}
 const ok=x=>{const m=M[x.id];return (S.r==='all'||x.r===S.r)&&(S.c==='all'||m.c===S.c)&&(S.b==='all'||(S.b==='ro'?m.ro:(m.ro||m.ri)))&&(!S.star||stars[x.id])};
 const ord=a=>S.sort?[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9)):a;
+const pb=x=>x.lo&&x.hi?(x.pe?'<span class="no">추정: '+x.pe+'</span>':'성인 4명 요금(사이트 표시)'):(x.lo?'<span class="no">잇큐 표시가, 객실·인원 기준 불명확</span>':'<span class="no">숙박 전용 요금 미표시</span>');
 const priceTxt=x=>x.lo&&x.hi?yw(x.lo,x.hi):(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~)':'');
 const mk=(v,k,lbl)=>v?'<span class="y" style="background:'+T[k].c+'" title="'+T[k].n+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<div class="q">'+lbl+'</div>':''):'<span class="n0" aria-label="없음">–</span>';
 const groups=['ck','ht','uk'];
 function draw(){
  const a=D.filter(ok);
- document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="6">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+x.n+(stars[x.id]?' ★':'')+'<small>'+x.r+'<span class="jn"> · '+x.j+'</span></small></td><td class="cm">'+bdg(m.c,1,null)+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':'')+'</td><td class="pr">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+(x.lo&&!x.hi?'<small class="no">기준 불명확</small>':'')+'</td></tr>'}).join('')}).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
+ document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="6">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+x.n+(stars[x.id]?' ★':'')+'<small>'+x.r+'<span class="jn"> · '+x.j+'</span></small></td><td class="cm">'+bdg(m.c,1,null)+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':'')+'</td><td class="pr">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>'+pb(x)+'</small><small class="kq">아이 요금 확인 필요</small></td></tr>'}).join('')}).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
  const smax=110000;
  document.getElementById('bars').innerHTML=ord(a.filter(x=>x.lo&&x.hi)).map(x=>'<div class="bar"><span>'+x.n+'</span><div class="t"><i style="--c:'+E[M[x.id].c].c+';left:'+(x.lo/smax*100)+'%;width:'+((x.hi-x.lo)/smax*100+1.5)+'%"></i></div><em>'+yw(x.lo,x.hi)+'</em></div>').join('')+'<div class="bar"><span>참고: 보쿠조노이에 1박 2식</span><div class="t"><i style="--c:var(--uk);opacity:.5;left:'+(86000/smax*100)+'%;width:'+(9000/smax*100+1.5)+'%"></i></div><em>'+yw(86000,95000)+'</em></div>';
- document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div></div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="tags">'+bdg(m.c,1)+bs+'</div><div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>4인 1박'+(x.lo&&x.hi?' · 어른 요금 기준 상한':(x.lo?' · 잇큐 표시가, 기준 불명확':' · 숙박 전용 요금 미표시'))+'</small></div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
+ document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div></div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="tags">'+bdg(m.c,1)+bs+'</div><div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>4인 1박 · '+pb(x)+'</small></div><div><span class="kid">아이 요금 확인 필요</span></div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
 }
 document.querySelector('.tools').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
