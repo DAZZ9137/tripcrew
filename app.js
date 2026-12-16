@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.10', APP_BUILD='2026-12-16';
+const APP_VER='0.24.11', APP_BUILD='2026-12-16';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2864,7 +2864,7 @@ const A={
   patchApply(d){if(confirm('업데이트를 지금 여행에 적용할까요?'))patchApply(d.v)},
   patchUndo(d){let b=null;try{b=JSON.parse(localStorage.getItem(PATCH_BAK+d.v)||'null')}catch(e){}if(!b||!S.trips[b.tid])return toast('백업이 없습니다');if(!confirm('적용 전 상태로 되돌릴까요? 적용 뒤에 고친 내용도 함께 사라집니다.'))return;put('trips/'+b.tid,b.trip,true);localStorage.removeItem(PATCH_BAK+d.v);render();toast('되돌렸습니다')},
   patchHide(d){ui['ptHide_'+d.v]=1;render()},
-  patchReview(d){const pt=patchList().find(x=>x.id===d.v),t=pt&&patchTarget(pt);if(!t||!pt.review)return toast('대상 여행을 찾지 못했습니다');if(cfg.cur!==t.id){cfg.cur=t.id;saveCfg()}askOpen('place','📦 '+pt.title);akCompare(JSON.stringify(pt.review));const a=askSt();a.patch=pt.id;a.req='📦 '+pt.title;askDraw()},
+  patchReview(d){const pt=patchList().find(x=>x.id===d.v),t=pt&&patchTarget(pt);if(!t||!pt.review)return toast('대상 여행을 찾지 못했습니다');const rv=JSON.parse(JSON.stringify(pt.review)),pn=lst(t,'places').filter(x=>!x.del);rv.changes=(rv.changes||[]).filter(c=>{if(!c.findName)return true;const p=pn.find(x=>x.name===c.findName);delete c.findName;if(!p)return false;c.id=p.id;return true});if(cfg.cur!==t.id){cfg.cur=t.id;saveCfg()}askOpen('place','📦 '+pt.title);akCompare(JSON.stringify(rv));const a=askSt();a.patch=pt.id;a.req='📦 '+pt.title;askDraw()},
   docUp(){$('#docf').click()},
   docUrl(){openForm({title:'자료 링크 추가',fields:[{k:'name',label:'이름',req:1},{k:'url',label:'주소',type:'url',req:1}],onSave:r=>{const id=uid();ui.doc=id;put('docs/'+id,{id,name:r.name,url:r.url,ts:Date.now()})}})},
   docPick(d){ui.doc=d.v;render()},
