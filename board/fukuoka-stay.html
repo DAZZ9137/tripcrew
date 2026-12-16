@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>후쿠오카·유후인 숙소 비교</title>
-<meta name="claude:search" content="유후인과 벳푸에서 식사 없이 숙박만 하는 4인 가족용 숙소를 비교하는 페이지입니다. 객실 노천탕, 객실 실내 온천, 대절탕, 공용 대욕장의 차이를 그림으로 설명하고, 주방형과 데워 먹기형으로 나눠 한 표와 카드로 비교합니다. 지역·식사·온천 방식으로 거르고 별표로 후보를 고를 수 있는 여행 안내서 형식입니다.">
+<meta name="claude:search" content="유후인과 벳푸에서 식사 없이 숙박만 하는 4인 가족용 숙소를 비교하는 페이지입니다. 객실 노천탕, 객실 실내 온천, 대절탕, 공용 대욕장의 차이를 그림으로 설명하고, 주방형과 데워 먹기형으로 나눠 한 표와 카드로 비교합니다. 숙소마다 주소와 지도 링크가 있고, 지역·식사·온천 방식으로 거르고 별표로 후보를 고를 수 있는 여행 안내서 형식입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,9 @@ td.mk{text-align:center;white-space:nowrap}
 .q{font-size:12.5px;color:var(--uk);font-weight:700}
 td.pr{white-space:nowrap;font-weight:700}
 td.pr small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
-.nm{font-weight:700}.nm small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
+.nm{font-weight:700}
+a.ad{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--ri);text-decoration:underline;text-underline-offset:2px;margin-top:2px;padding:4px 0;overflow-wrap:anywhere}
+a.ad svg{width:14px;height:14px;flex:none}.nm small{display:block;font-weight:400;color:var(--sub);font-size:12.5px}
 /* bars */
 .bars{display:grid;gap:7px;margin:6px 0 16px}
 .bar{display:grid;grid-template-columns:minmax(120px,230px) minmax(0,1fr) 250px;gap:10px;align-items:center;font-size:14px}
@@ -102,7 +104,7 @@ td.pr small.kq{color:var(--kf);font-weight:700}
 .steps li:before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--sumi);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
 @media(max-width:820px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar .t{grid-column:1/-1;order:3}.sep{display:none}}
 @media(max-width:700px){.tools{position:static}html{scroll-padding-top:12px}}
-@media(max-width:600px){.cm,.jn{display:none}td.nm{min-width:7em}td.pr{white-space:normal;min-width:7.5em}table{font-size:13px}th,td{padding:7px 6px}.y{width:26px;height:26px}.y svg{width:17px;height:17px}}
+@media(max-width:600px){.cm{display:none}td.nm{min-width:11.5em}td.pr{white-space:normal;min-width:7.5em}table{font-size:13px}th,td{padding:7px 6px}.y{width:26px;height:26px}.y svg{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -114,6 +116,7 @@ td.pr small.kq{color:var(--kf);font-weight:700}
  <symbol id="i-pb" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.2" fill="currentColor"/><circle cx="17" cy="5" r="2.2" fill="currentColor"/><path d="M4 11h6v3H4zM14 11h6v3h-6z" fill="currentColor"/><path d="M2 15h20l-1.4 5H3.4Z" fill="currentColor"/></symbol>
  <symbol id="i-ck" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="9" rx="1.5" fill="currentColor"/><path d="M6 10V8h5v2M13 10V7h5v3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 5c-.6-1 .6-1.6 0-2.6M15.5 4.5c-.6-1 .6-1.6 0-2.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
  <symbol id="i-ht" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="8" width="10" height="8" rx="1" fill="currentColor"/><circle cx="18.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="18.5" cy="13.5" r="1.2" fill="currentColor"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" fill="currentColor"/></symbol>
  <symbol id="i-uk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.8v.6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
 </svg>
 
@@ -192,55 +195,55 @@ const M={
  'yukazuki':{c:'ck',ro:1,ri:0,k:0},'yufumomiji':{c:'uk',ro:1,ri:0,k:0},'sanwaizumi':{c:'ck',ro:1,ri:1,k:0},'miyoshi':{c:'uk',ro:0,ri:0,k:'f'},'yokoso':{c:'ck',ro:0,ri:0,k:'q'}
 };
 const D=[
- {id:'kohan-log',n:'코티지 고한 로그하우스',j:'コテージ湖畔 やよい・はづき',r:'유후인',loc:'유후인 가와카미(긴린코 방면, 정확한 거리 검증 불가)',lo:24000,hi:34000,open:0,top:1,
+ {id:'kohan-log',ad:'大分県由布市湯布院町川上1761-5',n:'코티지 고한 로그하우스',j:'コテージ湖畔 やよい・はづき',r:'유후인',loc:'유후인 가와카미(긴린코 방면, 정확한 거리 검증 불가)',lo:24000,hi:34000,open:0,top:1,
   bath:'객실 안 원천 온천 욕조(24시간) + 별동 대절 내탕 2곳 무료, 예약 불필요(15~23시, 6~9:30)',cook:'주방·전자레인지',room:'핀란드식 로그하우스, 정원 1~4명(평층 또는 로프트)',
   pro:['조건을 모두 갖춘 곳 중 가장 저렴','방 안 온천 + 대절탕 2곳으로 탕 선택지가 많음'],con:['노천탕 없음','시설 페이지 일부에 주방·전자레인지 "일부·요예약" 표기가 있어 예약 때 확인 필요'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/147929'],['자란','https://www.jalan.net/yad379804/']]},
- {id:'hakobune',n:'하코부네',j:'由布院温泉 貸別荘 はこぶね',r:'유후인',loc:'유후인역 도보 15분',lo:36000,hi:52000,open:1,top:1,
+ {id:'hakobune',ad:'大分県由布市湯布院町川上2701',n:'하코부네',j:'由布院温泉 貸別荘 はこぶね',r:'유후인',loc:'유후인역 도보 15분',lo:36000,hi:52000,open:1,top:1,
   bath:'객실 전용 노천탕 + 내탕(별동), 시설 가족탕도 있음. 원천 그대로 흘려보내는 알칼리성 단순천',cook:'IH 조리기·오븐레인지·밥솥·냉장고·포트',room:'40㎡, 2층 침대 2개, 정원 1~4명(2층 객실은 1~6명)',
   pro:['조건에 맞는 곳 중 유일하게 우리 가족 전용 노천탕','2층 침대라 아이들이 좋아할 구조','조리 설비가 가장 충실'],con:['2층 침대라 어른 둘은 아래층 침대를 써야 함','유후인 숙소 중에서는 비싼 편'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/196378'],['야후 트래블','https://travel.yahoo.co.jp/00920262/']]},
- {id:'kohan-kinrin',n:'코티지 고한 단독주택',j:'コテージ湖畔 きんりん',r:'유후인',loc:'유후인 가와카미(로그하우스와 같은 부지)',lo:25400,hi:48000,open:0,
+ {id:'kohan-kinrin',ad:'大分県由布市湯布院町川上1761-5',n:'코티지 고한 단독주택',j:'コテージ湖畔 きんりん',r:'유후인',loc:'유후인 가와카미(로그하우스와 같은 부지)',lo:25400,hi:48000,open:0,
   bath:'객실 욕조 없음. 별동 대절 내탕 2곳 무료(예약 불필요)',cook:'주방·전자레인지',room:'단독주택, 화양실 + 로프트, 정원 4~10명',
   pro:['넓은 단독주택','소학생 5% 할인 플랜이 있음'],con:['방에 탕이 없어 매번 별동 탕까지 이동','4인에게는 공간이 남음'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/147929']]},
- {id:'rstay',n:'Rakuten STAY VILLA 유후인 D타입',j:'Rakuten STAY VILLA 由布院温泉',r:'유후인',loc:'유후인 가와키타',lo:51030,hi:0,open:0,
+ {id:'rstay',ad:'大分県由布市湯布院町川北899-35',n:'Rakuten STAY VILLA 유후인 D타입',j:'Rakuten STAY VILLA 由布院温泉',r:'유후인',loc:'유후인 가와키타',lo:51030,hi:0,open:0,
   bath:'객실 안 천연 온천 욕조 + 사우나(실내)',cook:'IH 주방·오븐레인지·냉장고(시설 공통)',room:'73㎡ 단층, 퀸 침대 2개, 정원 1~4명. 체크인 15~22시, 체크아웃 10시',
   pro:['가장 넓고 새 시설','사우나 포함'],con:['숙박 전용 요금은 잇큐 표시 ¥51,030 (약 43만원)부터인데 객실·인원 기준이 불명확해 검증 불가','라쿠텐 표시로는 4인 ¥90,000 (약 77만원) 이상일 수도 있어 예산을 넘을 가능성'],
   src:[['잇큐','https://www.ikyu.com/zh-cn/00052519/'],['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/195540']]},
- {id:'safu',n:'유후인 버스 사토야마 사후',j:'ゆふいんバース 里山茶風',r:'유후인',loc:'유후인 가와미나미',lo:0,hi:0,open:1,
+ {id:'safu',ad:'大分県由布市湯布院町川南828-1',n:'유후인 버스 사토야마 사후',j:'ゆふいんバース 里山茶風',r:'유후인',loc:'유후인 가와미나미',lo:0,hi:0,open:1,
   bath:'객실 노천탕 객실 + 무료 대절 노천탕 2곳(대·소) + 대욕장',cook:'전자레인지(63㎡ 스위트만 기재). 주방 없음',room:'스위트 정원 2~6명, 노천탕 객실 2~4명',
   pro:['료칸형 시설에 숙박 전용 플랜이 있음','저녁만 1인 ¥3,850 (약 3.3만원) 옵션으로 추가 가능'],con:['숙박 전용 요금이 표시되지 않아 금액 검증 불가','조리는 전자레인지 수준이고 스위트에서만 확인됨'],
   src:[['공식 예약','https://reserve.489ban.net/client/satoyamasafu/0/detail/1076568']]},
- {id:'hazama',n:'다이키치 료칸 하자마',j:'大吉旅館 峡',r:'벳푸',loc:'벳푸 간나와 온천',lo:24800,hi:36800,open:0,top:1,
+ {id:'hazama',ad:'大分県別府市鉄輪796-12',n:'다이키치 료칸 하자마',j:'大吉旅館 峡',r:'벳푸',loc:'벳푸 간나와 온천',lo:24800,hi:36800,open:0,top:1,
   bath:'원천 그대로의 실내 온천 욕조(유닛배스, 24시간). 나트륨 염화물천',cook:'IH 풀주방·전자레인지·350L 냉장고·6인분 식기',room:'2층 단독주택 통째로, 55㎡, 정원 1~6명',
   pro:['집 한 채를 우리 가족만 사용','벳푸에서 조건을 모두 갖춘 곳 중 가장 저렴','간나와 지옥찜 거리와 가까움'],con:['노천탕 없음, 욕조가 유닛배스형','웹 체크인·카드 선결제 방식'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/197747'],['시설 정보','https://hotel.travel.rakuten.co.jp/hinfo/197747/']]},
- {id:'shinan',n:'쇼세이노 야도 신안',j:'別府温泉 匠晴の宿 心庵',r:'벳푸',loc:'벳푸 유미가하마(벳푸역 도보 약 12~18분, 벳푸 타워 근처)',lo:52800,hi:60608,open:1,mine:1,
+ {id:'shinan',ad:'大分県別府市弓ケ浜町3-10',n:'쇼세이노 야도 신안',j:'別府温泉 匠晴の宿 心庵',r:'벳푸',loc:'벳푸 유미가하마(벳푸역 도보 약 12~18분, 벳푸 타워 근처)',lo:52800,hi:60608,open:1,mine:1,
   bath:'전 객실 별채에 전용 내탕 + 노천탕(또는 노천 통나무탕). 원천 100% 그대로 흘려보냄',cook:'<span class="no">오븐레인지·냉장고만(주방 없음)</span>. 데우기 정도 가능',room:'전 13실 별채, 모든 객실 4명 가능(와실은 1~5명, 이불)',
   pro:['직접 보신 곳. 우리 가족 전용 노천탕이 방에 있음','벳푸역·시내와 가까워 식당·마트 이용이 쉬움','숙박 전용 플랜이 많음(60일 전 예약 할인 등)'],con:['조리는 오븐레인지 수준이라 기준 중 "간이 주방"은 미충족','일반 객실(斐·武·信·文·礼) 기준 금액이며 상위 객실은 ¥69,300~108,900 (약 59만~93만원)','아이 요금 미공개'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/153304'],['자란','https://www.jalan.net/yad360288']]},
- {id:'tsukanoma',n:'유후인 쓰카노마',j:'ゆふいん 束ノ間',r:'유후인',loc:'유후인 마을 안에 흩어진 별채(정확한 주소 미기재)',lo:56000,hi:62000,pe:'4명 요금 미표시, 2명 이용 1인 요금×4',open:1,sim:1,
+ {id:'tsukanoma',ad:'',n:'유후인 쓰카노마',j:'ゆふいん 束ノ間',r:'유후인',loc:'유후인 마을 안에 흩어진 별채(정확한 주소 미기재)',lo:56000,hi:62000,pe:'4명 요금 미표시, 2명 이용 1인 요금×4',open:1,sim:1,
   bath:'객실 전용 반노천탕(壱·弐·参·百番) 또는 내탕(六番) + 대노천탕(6~23시)',cook:'전 객실 전자레인지·식기 상비, 싱크대 있음. 냉장고는 일부 객실만 명시',room:'별채 와실·화양실, 4명 가능 객실 5곳(伍番은 6명)',
   pro:['신안과 가장 비슷하면서 전자레인지·식기가 모든 방에 있음','식사 제공 없이 포장 음식 먹기에 맞춘 구성'],con:['금액은 2명 기준 1인 요금(¥14,000~15,500)×4로 잡은 상한 추정','화·수요일 휴관(10/16 토요일은 해당 없음), 조회 당시 플랜 매진 표시'],
   src:[['공식 예약','https://reserve.489ban.net/client/shoya/0/detail/524674']]},
- {id:'yukazuki',n:'유후인 하나레노야도 유카즈키',j:'由布院 離れの宿 優夏月',r:'유후인',loc:'유후인 가와미나미',lo:56000,hi:76000,open:1,sim:1,
+ {id:'yukazuki',ad:'大分県由布市湯布院町川南1606-1',n:'유후인 하나레노야도 유카즈키',j:'由布院 離れの宿 優夏月',r:'유후인',loc:'유후인 가와미나미',lo:56000,hi:76000,open:1,sim:1,
   bath:'객실마다 원천 노천탕(내탕은 온천 아닌 유닛배스)',cook:'IH 미니 주방·126L 냉장고·전기포트. 전자레인지 미기재',room:'별채, 虹·陽 객실 최대 4명(昊 최대 5명)',
   pro:['방마다 노천 온천 + 미니 주방까지 있음','4명 이용 요금이 공개돼 있음'],con:['전자레인지는 기재 없음','신안보다 약간 비쌈'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/184593']]},
- {id:'yufumomiji',n:'유후인 료칸 유후모미지',j:'由布院 旅館ゆふもみじ',r:'유후인',loc:'유후인 가와키타',lo:68000,hi:76000,open:1,sim:1,
+ {id:'yufumomiji',ad:'大分県由布市湯布院町川北662',n:'유후인 료칸 유후모미지',j:'由布院 旅館ゆふもみじ',r:'유후인',loc:'유후인 가와키타',lo:68000,hi:76000,open:1,sim:1,
   bath:'별채 객실마다 노천탕(澪·全·赤月 등)',cook:'<span class="no">냉장고만 기재, 전자레인지 미기재</span>',room:'별채 와실 1~4명(澪) 또는 1~6명(全·赤月)',
   pro:['별채 노천탕 객실이 많아 고를 폭이 넓음'],con:['전자레인지가 없을 수 있어 포장 음식은 상온·냉장 위주','금액은 노천탕 별채 중 저렴한 객실 기준, 다른 별채는 ¥132,000~148,000'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/199039']]},
- {id:'sanwaizumi',n:'벳푸 산와이즈미 (雅·桜동)',j:'別府 三和泉 響・雅・桜',r:'벳푸',loc:'벳푸 간나와',lo:60800,hi:100600,open:1,sim:1,
+ {id:'sanwaizumi',ad:'大分県別府市大字鉄輪字鹿ノ首26-69',n:'벳푸 산와이즈미 (雅·桜동)',j:'別府 三和泉 響・雅・桜',r:'벳푸',loc:'벳푸 간나와',lo:60800,hi:100600,open:1,sim:1,
   bath:'동마다 간나와 온천 노천탕 + 내탕',cook:'조리도구·냉장고·세탁기. 전자레인지 미기재',room:'한 동 통째로, 최대 11~12명',
   pro:['집 한 동을 우리 가족만 사용, 노천 온천 포함'],con:['10명 이상용이라 4인에게는 크고 비쌈','토요일이면 상한 쪽일 가능성'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/197189']]},
- {id:'miyoshi',n:'유모토 미요시',j:'別府旅館 湯元美吉',r:'벳푸',loc:'벳푸 간나와',lo:30800,hi:57200,open:1,sim:1,
+ {id:'miyoshi',ad:'大分県別府市鉄輪上6組',n:'유모토 미요시',j:'別府旅館 湯元美吉',r:'벳푸',loc:'벳푸 간나와',lo:30800,hi:57200,open:1,sim:1,
   bath:'노천·내탕 6곳 모두 무료 대절(객실 탕 없음)',cook:'<span class="no">전자레인지·냉장고 검증 불가</span>',room:'와실 10조 1~4명, 화양실 1~5명',
   pro:['숙박 전용 4인 요금이 저렴하고 대절탕이 6곳','마실 수 있을 정도의 온천수로 알려진 곳'],con:['방에 딸린 탕은 없음','전자레인지 유무를 문의해야 함','3세 이하 숙박 불가(우리 가족은 해당 없음)'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/109392']]},
- {id:'yokoso',n:'입탕 가시마 요코소',j:'入湯貸間 陽光荘',r:'벳푸',loc:'벳푸 이다(간나와 인근)',lo:17600,hi:17600,open:1,
+ {id:'yokoso',ad:'大分県別府市井田3組',n:'입탕 가시마 요코소',j:'入湯貸間 陽光荘',r:'벳푸',loc:'벳푸 이다(간나와 인근)',lo:17600,hi:17600,open:1,
   bath:'별관 암반탕·노천탕을 가족탕으로 이용(요금 미기재)',cook:'본관 일부 객실 지옥찜 자취, 별관 취사장(냉장고·가스레인지 무료). 전자레인지 미기재',room:'본관 화실 2~5명, 별관 화실 2~8명',
   pro:['1인 ¥4,400 (약 3.7만원)으로 가장 저렴','숙소 안에서 온천 증기로 지옥찜을 직접 해 먹는 체험'],con:['오래된 탕치 숙소라 시설이 간소함','가족탕 요금과 화장실 형태는 검증 불가'],
   src:[['라쿠텐 플랜','https://hotel.travel.rakuten.co.jp/hotelinfo/plan/136978']]}
@@ -259,15 +262,17 @@ try{stars=JSON.parse(localStorage.getItem('selfcook-stars')||'{}')}catch(e){star
 const ok=x=>{const m=M[x.id];return (S.r==='all'||x.r===S.r)&&(S.c==='all'||m.c===S.c)&&(S.b==='all'||(S.b==='ro'?m.ro:(m.ro||m.ri)))&&(!S.star||stars[x.id])};
 const ord=a=>S.sort?[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9)):a;
 const pb=x=>x.lo&&x.hi?(x.pe?'<span class="no">추정: '+x.pe+'</span>':'성인 4명 요금(사이트 표시)'):(x.lo?'<span class="no">잇큐 표시가, 객실·인원 기준 불명확</span>':'<span class="no">숙박 전용 요금 미표시</span>');
+const gm=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.ad?x.ad+' '+x.j:x.j+' 由布院');
+const adr=x=>'<a class="ad" href="'+gm(x)+'" target="_blank" rel="noopener">'+ic('pin')+(x.ad||'주소 확인 필요 · 이름으로 지도 검색')+'</a>';
 const priceTxt=x=>x.lo&&x.hi?yw(x.lo,x.hi):(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~)':'');
 const mk=(v,k,lbl)=>v?'<span class="y" style="background:'+T[k].c+'" title="'+T[k].n+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<div class="q">'+lbl+'</div>':''):'<span class="n0" aria-label="없음">–</span>';
 const groups=['ck','ht','uk'];
 function draw(){
  const a=D.filter(ok);
- document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="6">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+x.n+(stars[x.id]?' ★':'')+'<small>'+x.r+'<span class="jn"> · '+x.j+'</span></small></td><td class="cm">'+bdg(m.c,1,null)+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':'')+'</td><td class="pr">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>'+pb(x)+'</small><small class="kq">아이 요금 확인 필요</small></td></tr>'}).join('')}).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
+ document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="6">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+x.n+(stars[x.id]?' ★':'')+'<small>'+x.r+' · '+x.j+'</small>'+adr(x)+'</td><td class="cm">'+bdg(m.c,1,null)+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':'')+'</td><td class="pr">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>'+pb(x)+'</small><small class="kq">아이 요금 확인 필요</small></td></tr>'}).join('')}).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
  const smax=110000;
  document.getElementById('bars').innerHTML=ord(a.filter(x=>x.lo&&x.hi)).map(x=>'<div class="bar"><span>'+x.n+'</span><div class="t"><i style="--c:'+E[M[x.id].c].c+';left:'+(x.lo/smax*100)+'%;width:'+((x.hi-x.lo)/smax*100+1.5)+'%"></i></div><em>'+yw(x.lo,x.hi)+'</em></div>').join('')+'<div class="bar"><span>참고: 보쿠조노이에 1박 2식</span><div class="t"><i style="--c:var(--uk);opacity:.5;left:'+(86000/smax*100)+'%;width:'+(9000/smax*100+1.5)+'%"></i></div><em>'+yw(86000,95000)+'</em></div>';
- document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div></div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="tags">'+bdg(m.c,1)+bs+'</div><div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>4인 1박 · '+pb(x)+'</small></div><div><span class="kid">아이 요금 확인 필요</span></div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
+ document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>M[x.id].c===g));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+'</div><h3>'+x.n+'</h3><div class="jp">'+x.j+'</div>'+adr(x)+'</div><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+x.n+' 고르기">★</button></div><div class="tags">'+bdg(m.c,1)+bs+'</div><div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>4인 1박 · '+pb(x)+'</small></div><div><span class="kid">아이 요금 확인 필요</span></div><dl><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
 }
 document.querySelector('.tools').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
