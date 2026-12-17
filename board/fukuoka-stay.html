@@ -132,6 +132,8 @@ td.mk{text-align:center;white-space:nowrap}
 .y svg{width:18px;height:18px}
 .n0{color:var(--line);font-size:18px}
 .q{font-size:12px;color:var(--uk);font-weight:700}
+.mkw{position:relative;display:inline-block;line-height:0}
+.q2{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:9.5px;line-height:1.35;font-weight:800;white-space:nowrap;padding:0 4px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 td.pr{min-width:15em;max-width:21em}.pv{white-space:nowrap;display:block}
 td.pr b{font-size:14.5px}
 td.pr small,td.st small{display:block;color:var(--sub);font-size:12px;white-space:normal}
@@ -358,7 +360,7 @@ const BKT={rk:['예약 화면','라쿠텐: 10/16, 어른 2·초등 저학년 2, 
 const ph=x=>'<a class="ph" href="'+gq(x.j+' '+x.rq)+'" target="_blank" rel="noopener" title="검색어: '+esc(x.j+' '+x.rq)+'">'+ic('cam')+'객실</a><a class="ph" href="'+gq(x.j+' '+bkw(x))+'" target="_blank" rel="noopener" title="검색어: '+esc(x.j+' '+bkw(x))+'">'+ic('cam')+'온천</a><a class="ph bk" href="'+x.bk+'" target="_blank" rel="noopener" title="'+BKT[x.bkt][1]+'">'+BKT[x.bkt][0]+(x.bkt==='rk'?'<small>4인 조건</small>':'')+'</a>';
 const nmb=x=>'<button class="nmb" data-cp="'+x.id+'" title="한글명·일본어명·주소 복사">'+x.n+(stars[x.id]?' ★':'')+'<span class="cp">복사</span></button>';
 const priceTxt=x=>x.p2?'성인 2명 '+(x.p2[1]?yw(x.p2[0],x.p2[1]):jp(x.p2[0])+'~ (약 '+won(x.p2[0])+'~)'):x.lo&&x.hi?yw(x.lo,x.hi):(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~)':'');
-const mk=(v,k,lbl)=>v?'<span class="y" style="background:'+T[k].c+'" title="'+T[k].n+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<div class="q">'+lbl+'</div>':''):'<span class="n0" aria-label="없음">–</span>';
+const mk=(v,k,lbl)=>v?'<span class="mkw"><span class="y" style="background:'+T[k].c+'" title="'+T[k].n+(lbl?' · '+lbl:'')+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<span class="q2">'+lbl.replace(' 객실','')+'</span>':'')+'</span>':'<span class="n0" aria-label="없음">–</span>';
 const lvB=x=>{const n=lvN(x);if(!n)return '<span class="lv l0" title="4인 요금 미확인"><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>등급 미정</span>';return '<span class="lv l'+n+'" title="가격 등급 5단계 중 '+n+'단계(4인 1박 최저가 기준)"><span class="sig">'+[1,2,3,4,5].map(k=>'<i'+(k<=n?' class="on"':'')+'></i>').join('')+'</span>'+n+'단계 '+LV[n-1][1]+'</span>'};
 const tile=(s,e,l,sub)=>'<div class="it s-'+s+'"><span class="ie" aria-hidden="true">'+e+'</span><b>'+l+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>';
 const icT=x=>{const m=M[x.id];const o=[];
