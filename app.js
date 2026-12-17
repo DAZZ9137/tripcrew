@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.24', APP_BUILD='2026-12-17';
+const APP_VER='0.24.25', APP_BUILD='2026-12-17';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2045,10 +2045,20 @@ function mountFx(){
 const PATCH_BAK='tripcrew.patchbak.';
 const patchList=()=>Array.isArray(window.TC_PATCHES)?window.TC_PATCHES:[];
 function patchTarget(pt){return trips().filter(t=>{try{return pt.match(t)}catch(e){return false}}).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null}
-function patchBanner(){let h='';patchList().forEach(pt=>{const t=patchTarget(pt);if(!t)return;const done=(t.patches||{})[pt.id];let bak=null;try{bak=JSON.parse(localStorage.getItem(PATCH_BAK+pt.id)||'null')}catch(e){}
+function patchPending(){const g={};patchList().forEach(pt=>{if(pt.review)return;const t=patchTarget(pt);if(!t||(t.patches||{})[pt.id])return;(g[t.id]=g[t.id]||{t,L:[]}).L.push(pt)});return g}
+function patchBanner(){let h='';const PG=patchPending(),bund=new Set();Object.values(PG).forEach(({t,L})=>{if(L.length<2)return;L.forEach(p=>bund.add(p.id));
+  h+='<div class="card ptb"><h3>📦 업데이트 '+L.length+'건 한 번에 적용</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b> · 아직 적용하지 않은 업데이트를 순서대로 모두 반영합니다(앞의 것이 뒤의 것에 덮이면 마지막 내용이 남습니다)</div>'+L.map(pt=>'<details class="ptl"><summary><b>'+esc(pt.title)+'</b></summary><ul>'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>').join('')+'<div class="btns"><button class="btn" data-act="patchApplyAll" data-v="'+esc(t.id)+'">✅ '+L.length+'건 한 번에 적용하기</button><span class="note" style="align-self:center">적용 전 내용은 이 기기에 백업되어 한 번에 되돌릴 수 있습니다'+(db&&cfg.room?' · 부부 공유로 함께 반영됩니다':'')+'</span></div></div>'});
+  patchList().forEach(pt=>{const t=patchTarget(pt);if(!t)return;const done=(t.patches||{})[pt.id];if(!done&&bund.has(pt.id))return;let bak=null;try{bak=JSON.parse(localStorage.getItem(PATCH_BAK+pt.id)||'null')}catch(e){}
   if(!done&&pt.review)h+='<div class="card ptb"><h3>📦 '+esc(pt.title)+'</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b></div><ul class="ptl">'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="btns"><button class="btn" data-act="patchReview" data-v="'+esc(pt.id)+'">🔍 바뀔 내용 보고 반영하기</button><span class="note" style="align-self:center">한 줄씩 보고 뺄 것은 체크를 풀 수 있습니다. 같은 예약·일정·장소는 앱이 자동으로 막고, 반영 뒤 AI 부탁하기 화면에서 되돌릴 수 있습니다</span></div></div>';
   else if(!done)h+='<div class="card ptb"><h3>📦 '+esc(pt.title)+'</h3><div class="note">대상 여행: <b>'+esc(t.name)+'</b></div><ul class="ptl">'+pt.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="btns"><button class="btn" data-act="patchApply" data-v="'+esc(pt.id)+'">✅ 한 번에 적용하기</button><span class="note" style="align-self:center">적용 전 내용은 이 기기에 백업되어 되돌릴 수 있습니다'+(db&&cfg.room?' · 부부 공유로 함께 반영됩니다':'')+'</span></div></div>';
-  else if(bak&&bak.tid===t.id&&Date.now()-bak.at<3*864e5&&!ui['ptHide_'+pt.id])h+='<div class="notebox ok ptd">✅ '+esc(pt.title)+' 적용 완료 ('+esc(new Date(done).toLocaleString('ko-KR'))+') <button class="btn ghost sm" data-act="patchUndo" data-v="'+esc(pt.id)+'">↩ 적용 전으로 되돌리기</button><button class="btn ghost sm" data-act="patchHide" data-v="'+esc(pt.id)+'">닫기</button></div>'});return h}
+  else if(bak&&bak.tid===t.id&&Date.now()-bak.at<3*864e5&&!ui['ptHide_'+pt.id])h+='<div class="notebox ok ptd">✅ '+esc(pt.title)+(bak.all&&bak.all.length>1?' 외 '+(bak.all.length-1)+'건':'')+' 적용 완료 ('+esc(new Date(done).toLocaleString('ko-KR'))+') <button class="btn ghost sm" data-act="patchUndo" data-v="'+esc(pt.id)+'">↩ 적용 전으로 되돌리기</button><button class="btn ghost sm" data-act="patchHide" data-v="'+esc(pt.id)+'">닫기</button></div>'});return h}
+function patchApplyAll(tid){const t0=trips().find(x=>x.id===tid);if(!t0)return toast('대상 여행을 찾지 못했습니다');const pre=clean(t0);let t2=clean(t0),done=[],last='',msgs=[];
+  const H={lnMatch,foldAI,aiLinkCards,clean,uid,lst,_nk,lnCore,num,durShow,parseDur,today};
+  for(let pass=0;pass<5;pass++){let any=false;for(const pt of patchList()){if(pt.review)continue;t2.patches=t2.patches||{};if(t2.patches[pt.id])continue;let ok=false;try{ok=pt.match(t2)}catch(e){}if(!ok)continue;
+    try{const m=pt.apply(t2,H);if(m)msgs.push(m)}catch(e){console.error(e);return toast('적용 중 오류('+pt.title+'): '+e.message+' — 아무것도 바뀌지 않았습니다')}t2.patches=Object.assign({},t2.patches,{[pt.id]:Date.now()});done.push(pt.id);last=pt.id;any=true}if(!any)break}
+  if(!done.length)return toast('적용할 업데이트가 없습니다');
+  try{localStorage.setItem(PATCH_BAK+last,JSON.stringify({tid,at:Date.now(),trip:pre,all:done}))}catch(e){if(!confirm('백업 저장 공간이 부족합니다. 백업 없이 적용할까요?'))return}
+  put('trips/'+tid,t2,true);cfg.cur=tid;saveCfg();render();toast('업데이트 '+done.length+'건 적용했습니다')}
 function patchApply(id){const pt=patchList().find(x=>x.id===id),t=pt&&patchTarget(pt);if(!t)return toast('대상 여행을 찾지 못했습니다');
   try{localStorage.setItem(PATCH_BAK+id,JSON.stringify({tid:t.id,at:Date.now(),trip:clean(t)}))}catch(e){if(!confirm('백업 저장 공간이 부족합니다. 백업 없이 적용할까요?'))return}
   const t2=clean(t);let msg='';try{msg=pt.apply(t2,{lnMatch,foldAI,aiLinkCards,clean,uid,lst,_nk,lnCore,num,durShow,parseDur,today})||''}catch(e){console.error(e);return toast('적용 중 오류: '+e.message)}
@@ -2864,6 +2874,7 @@ const A={
   fxPick(d){ui.fxCur=d.v;render()},fxDays(d){ui.fxDays=+d.v;render()},
   fxRefresh(){fxLatest(true).then(()=>{render();toast('환율을 새로 불러왔습니다')}).catch(()=>toast('환율을 불러오지 못했습니다'))},
   patchApply(d){if(confirm('업데이트를 지금 여행에 적용할까요?'))patchApply(d.v)},
+  patchApplyAll(d){if(confirm('쌓인 업데이트를 지금 여행에 한 번에 적용할까요?'))patchApplyAll(d.v)},
   patchUndo(d){let b=null;try{b=JSON.parse(localStorage.getItem(PATCH_BAK+d.v)||'null')}catch(e){}if(!b||!S.trips[b.tid])return toast('백업이 없습니다');if(!confirm('적용 전 상태로 되돌릴까요? 적용 뒤에 고친 내용도 함께 사라집니다.'))return;put('trips/'+b.tid,b.trip,true);localStorage.removeItem(PATCH_BAK+d.v);render();toast('되돌렸습니다')},
   patchHide(d){ui['ptHide_'+d.v]=1;render()},
   patchReview(d){const pt=patchList().find(x=>x.id===d.v),t=pt&&patchTarget(pt);if(!t||!pt.review)return toast('대상 여행을 찾지 못했습니다');const rv=JSON.parse(JSON.stringify(pt.review)),pn=lst(t,'places').filter(x=>!x.del);rv.changes=(rv.changes||[]).filter(c=>{if(!c.findName)return true;const p=pn.find(x=>x.name===c.findName);delete c.findName;if(!p)return false;c.id=p.id;return true});if(cfg.cur!==t.id){cfg.cur=t.id;saveCfg()}askOpen('place','📦 '+pt.title);akCompare(JSON.stringify(rv));const a=askSt();a.patch=pt.id;a.req='📦 '+pt.title;askDraw()},
