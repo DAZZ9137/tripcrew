@@ -556,3 +556,20 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
   let r=0;Object.values(t.res||{}).forEach(x=>{if(x.type==='렌터카'&&x.status!=='취소'&&x.status!=='예약완료'&&/토요타렌터카 3일/.test(x.title||'')){x.cost=299200;x.memo="◆A안 확정. 토 10:40 ~ 월 15:40. 미니밴 시엔타급(W1) 3일 약 ¥35,200(면책보상·주니어시트 2개 포함, 토요타 규슈 제휴 할인가 기준이라 일반 요금은 더 높을 수 있음). 차종 지정 불가(등급 예약). 같은 후쿠오카현 편도 반납(영업소별 확인). 통행료·기름값 별도";r++}});
   return '· 일정 '+n+'줄, 예약 '+r+'건 금액 수정'}});
 })();
+
+/* 항공 실결제액 반영(2026-12-17 e-티켓 4장): 4인 1,086,000원 + 6만 마일, 항공권 번호 */
+(function(){
+ const NOTE='e-티켓(2026-12-17 발행) 기준 4인 실결제 1,086,000원 + 60,000마일. PARK MIN SU 1802253742307(5KFYTB, 3만 마일 + 171,500원) · HEO JIN 1802253742320(5KGXDW, 3만 마일 + 171,500원) · PARK SIYUL 1802253744130 · PARK SIHWAN 1802253744129(E6AY2Q, 세이버 각 371,500원). 왕복 합계를 가는 편·오는 편에 절반씩 배분';
+ window.TC_PATCHES=window.TC_PATCHES||[];
+ window.TC_PATCHES.push({
+ id:'fk2027-fare',
+ title:'후쿠오카 항공 — 실제 결제 금액과 항공권 번호 반영',
+ items:['항공 예약 2건(KE787 10/16, KE780 10/20) 금액을 e-티켓 실결제액으로 바꿉니다: 4인 왕복 1,086,000원(편도 543,000원씩) + 6만 마일','어른 2명: 마일리지 각 3만 마일 + 세금·유류할증료 171,500원 / 아이 2명: 일반석 세이버 각 371,500원','4인 항공권 번호와 좌석을 예약 메모에 적습니다'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&!(t.patches||{})['fk2027-fare'],
+ apply(t,H){let n=0;
+  if(t.start!=='2027-10-16'||t.end!=='2027-10-20'){t.start='2027-10-16';t.end='2027-10-20'}
+  Object.values(t.res||{}).forEach(r=>{if(r.type!=='항공'||r.status==='취소')return;
+   if(/KE787/.test(r.title||'')){r.date='2027-10-16';r.cost=543000;r.cur='KRW';r.status='예약완료';r.memo=NOTE+'. 가는 편 좌석 35A·35B·36A·36B';n++}
+   else if(/KE780/.test(r.title||'')){r.date='2027-10-20';r.cost=543000;r.cur='KRW';r.status='예약완료';r.memo=NOTE+'. 오는 편 좌석 35G·35H·36G·36H';n++}});
+  return '· 항공 예약 '+n+'건 금액 반영 (4인 1,086,000원)'}});
+})();
