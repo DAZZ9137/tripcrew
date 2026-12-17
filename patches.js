@@ -426,3 +426,39 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
   return '· 이전 비교안 '+del+'개 삭제, 4박 5일(사파리 기준) 새 안 '+(Object.keys(t.alts).length-before)+'개 추가';
  }}]);
 })();
+
+/* ◆A안 확정(사용자 결정 2026-12-17): 벳푸 2박 + 하카타 2박, 렌터카 일·월 → ③ 확정 일정, 예약 할 일 정리 */
+(function(){
+window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
+ id:'fk2027-5dA',
+ title:'후쿠오카 일정 확정 — ◆A안(벳푸 2박 + 하카타 2박, 렌터카 일·월)',
+ items:['③ 확정 일정을 ◆A안으로 바꿉니다. 같은 장소 줄의 체크·메모·지출 연결은 이어받습니다','지금 확정 일정(이전 3박 4일 ★A안)은 ② 일정 비교에 그대로 보관합니다. ◆B·◆C·◆D안도 비교용으로 남습니다','새 4박 5일 안이 아직 없으면 먼저 넣고 확정합니다','예약 3건을 예약필요로 정리합니다: 다이키치 료칸 하자마 10/16~18 2박, 렌터카 10/17~18(벳푸역 주변), 미쓰이 가든 호텔 후쿠오카 기온 10/18~20 2박','예전 안에서 온 미완료 예약(보쿠조노이에 등, 항공·예약완료 제외)은 취소 상태로 바꿔 개요·예산에서 빠지게 합니다'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&!(t.patches||{})['fk2027-5dA'],
+ apply(t,H){
+  let msg='';t.alts=t.alts||{};t.patches=t.patches||{};
+  const isNA=a=>/^◆A안 · 4박5일 벳푸 2박/.test((a&&a.name)||'');
+  if(!t.patches['fk2027-5d2']||!Object.values(t.alts).some(a=>isNA(a)&&a.items)){
+   const p5=(window.TC_PATCHES||[]).find(p=>p.id==='fk2027-5d2');if(!p5)throw new Error('새 4박 5일 안 패키지를 찾지 못했습니다');
+   msg+=(p5.apply(t,H)||'')+' ';t.patches['fk2027-5d2']=Date.now();
+  }
+  const A=Object.values(t.alts).filter(a=>isNA(a)&&a.items).sort((x,y)=>(y.ord||0)-(x.ord||0))[0];if(!A)throw new Error('◆A안 일정을 찾지 못했습니다');
+  const strip=x=>{const y=JSON.parse(JSON.stringify(x));delete y.id;delete y.ts;delete y.done;return y};
+  const old=Object.values(t.plan||{}),prev=t.alts[t.altCur];
+  if(prev&&prev.id!==A.id&&old.length&&!prev.items){const bi={};old.forEach((p,i)=>{const id='b'+i+H.uid();bi[id]=Object.assign(strip(p),{id})});prev.items=bi;if(!/^\(이전 3박 4일\)/.test(prev.name||''))prev.name='(이전 확정안) '+prev.name}
+  else if(old.length&&!prev){const bi={};old.forEach((p,i)=>{const id='b'+i+H.uid();bi[id]=Object.assign(strip(p),{id})});t.alts.bk={id:'bk',name:'적용 전 일정 (기존 확정안)',why:'',ord:-1,items:bi}}
+  const items=carryOver(t,Object.values(A.items).map(strip),old),np={};items.forEach((x,i)=>{const id=x.id||('s'+i+H.uid());np[id]=Object.assign({},x,{id,ts:Date.now()+i})});
+  t.plan=np;delete A.items;A.name=A.name.replace(/^◆A안/,'★◆A안(확정)');t.altCur=A.id;t.planDraft=null;
+  msg+='· ◆A안 확정('+items.length+'줄) ';
+  t.res=t.res||{};const R=Object.values(t.res),card=n=>{const c=H.lnMatch(t,n,n);return c?c.id:''};
+  const WANT=[
+   {rx:/하자마|はざま|大吉/,v:{type:'숙박',title:'다이키치 료칸 하자마 (2박, 숙박 전용)',date:'2027-10-16',end:'2027-10-18',cost:506600,card:card('다이키치 료칸 하자마'),memo:'◆A안 확정. 칸나와 단독 주택, 대절 온천 내탕, 주방형(박식분리). 2박 ¥59,600 (약 50.7만원), 초등도 성인과 같은 요금. 10월 예약 가능(12/16 조회)'}},
+   {rx:/렌터카|렌트|レンタ/,v:{type:'렌터카',title:'렌터카 2일 (벳푸역 주변 인수·반납)',date:'2027-10-17',time:'08:30',end:'2027-10-18',endTime:'13:40',cost:250000,memo:'◆A안 확정. 일 08:30 ~ 월 13:40, 사파리·유후인·원숭이 공원. 주니어시트 2개·면책보상 포함 추정 금액. 영업소 위치 확인 필요'}},
+   {rx:/미쓰이|三井/,v:{type:'숙박',title:'미쓰이 가든 호텔 후쿠오카 기온 (2박)',date:'2027-10-18',end:'2027-10-20',cost:600000,card:card('미쓰이 가든 호텔 후쿠오카 기온'),memo:'◆A안 확정. 월·화 2박, 4인 1실 정원 확인 필요(추정 금액)'}}];
+  const used=new Set();let upd=0,add=0,cxl=0,keep=0;
+  WANT.forEach(w=>{const ex=R.find(r=>!used.has(r.id)&&r.type!=='항공'&&r.status!=='취소'&&w.rx.test(r.title||''));
+   if(ex){used.add(ex.id);if(ex.status==='예약완료'){keep++;return}Object.keys(w.v).forEach(k=>{if(k==='card'&&!w.v.card)return;ex[k]=w.v[k]});ex.status='예약필요';upd++}
+   else{const id='r'+H.uid();t.res[id]=Object.assign({id,ts:Date.now(),cur:'KRW',status:'예약필요'},w.v);if(!t.res[id].card)delete t.res[id].card;used.add(id);add++}});
+  R.forEach(r=>{if(used.has(r.id)||r.type==='항공'||r.status==='취소')return;if(r.status==='예약완료'){keep++;return}r.status='취소';r.memo=[r.memo,'확정 ◆A안과 맞지 않아 취소 처리(업데이트 패키지)'].filter(Boolean).join(' / ');cxl++});
+  return msg+'· 예약 수정 '+upd+'·추가 '+add+'·취소 처리 '+cxl+'건'+(keep?' · 예약완료 '+keep+'건은 그대로(직접 확인)':'');
+ }}]);
+})();
