@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>후쿠오카·유후인 숙소 비교</title>
-<meta name="claude:search" content="유후인·벳푸의 식사 없는 숙박 전용 가족 숙소 40곳을 온천 방식(객실 노천탕·객실 실내 온천·대절탕)과 식사 방식(주방형·데워 먹기형)으로 나눠 비교하는 페이지입니다. 숙소마다 4인 1박 가격을 안테나 막대 5단계 등급으로 표시했고, 추천받은 숙소는 따로 묶어 기준 충족 여부와 식사 플랜을 적었습니다. 10월 예약 가능 여부와 판매 개시 추정 시점, 주소 지도 링크, 사진 검색 링크가 있으며 숙소 이름을 누르면 이름과 주소가 복사됩니다.">
+<meta name="claude:search" content="유후인·벳푸의 식사 없는 숙박 전용 가족 숙소 40곳을 우리 기준 추천도 순으로 정렬해 비교하는 페이지입니다. 온천 방식(객실 노천탕·객실 실내 온천·대절탕)과 식사 방식(주방형·데워 먹기형), 4인 1박 가격 5단계 안테나 등급, 10월 예약 가능 여부와 판매 개시 추정 시점, 주소 지도 링크, 사진 검색 링크가 있고 숙소 이름을 누르면 이름과 주소가 복사됩니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +26,9 @@ a{color:var(--acc)}
 .hero p{color:#d9cfbf;max-width:80ch}.hero b{color:#fff}
 .cm{white-space:nowrap}
 .mlx{white-space:normal;font-size:12px;color:var(--sub);margin-top:3px;max-width:10.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gone{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:2px;white-space:normal}
+.sc{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:var(--wood);border:1px solid var(--wood);border-radius:999px;padding:0 7px;vertical-align:2px;white-space:nowrap}
+.card .sc{margin-left:0;margin-top:3px}
 .rtag{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:0 7px;vertical-align:2px}
 .recv{font-size:12px;font-weight:700;color:var(--acc);margin-top:3px;white-space:normal}
 .hero h1{font-size:clamp(28px,2.6vw,44px);word-break:keep-all}
@@ -199,12 +202,12 @@ details.exc li{font-size:13px;margin:0 0 5px;break-inside:avoid}
  <i class="sep"></i>
  <div class="g"><span>온천</span><button data-k="b" data-v="all" aria-pressed="true">전체</button><button data-k="b" data-v="ro" aria-pressed="false">객실 노천탕</button><button data-k="b" data-v="room" aria-pressed="false">방에 탕 있음</button></div>
  <i class="sep"></i>
- <div class="g"><button id="fOpen" aria-pressed="false">10월 예약 가능만</button><button id="fRec" aria-pressed="false">추천받은 곳만</button><button id="fStar" aria-pressed="false">★ 고른 곳만</button><button id="sort" aria-pressed="false">가격 낮은 순</button></div>
+ <div class="g"><button id="fOpen" aria-pressed="false">10월 예약 가능만</button><button id="fRec" aria-pressed="false">추천받은 곳만</button><button id="fStar" aria-pressed="false">★ 고른 곳만</button><button id="sort" aria-pressed="false">가격 낮은 순</button><button id="fGrp" aria-pressed="false">식사 방식으로 묶기</button></div>
 </div></div>
 
 <section class="band alt" id="table"><div class="in">
  <h2>② 한 표로 비교</h2>
- <p class="note">색 동그라미가 있으면 그 탕이 있다는 뜻입니다. 대절탕 '무료'는 숙박객 무료 확인, '유료'는 별도 요금, '요금?'은 요금 미확인입니다. 판매 개시(추정)는 지금 판매 중인 마지막 날짜와 같은 간격으로 10월분이 열린다고 보고 계산한 값이라 실제와 다를 수 있습니다.</p>
+ <p class="note">색 동그라미가 있으면 그 탕이 있다는 뜻입니다. 대절탕 '무료'는 숙박객 무료 확인, '유료'는 별도 요금, '요금?'은 요금 미확인입니다. 기본 순서는 추천도 순(우리 기준 점수가 높은 순)이고, 점수 매기는 법은 표 첫 줄에 적었습니다. '식사 방식으로 묶기'를 누르면 주방형·데워 먹기형 묶음으로 돌아갑니다. 판매 개시(추정)는 지금 판매 중인 마지막 날짜와 같은 간격으로 10월분이 열린다고 보고 계산한 값이라 실제와 다를 수 있습니다.</p>
  <div class="lvleg"><b>가격 등급 범례: 4인 1박 최저가를 5단계로 나눔 (표·카드의 안테나 막대 수 = 등급)</b><span><span class="lv l1"><span class="sig"><i class="on"></i><i></i><i></i><i></i><i></i></span>1단계 매우 저렴</span><small>¥30,000 미만 (약 26만원 미만)</small></span><span><span class="lv l2"><span class="sig"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>2단계 저렴</span><small>¥30,000~45,000 (약 26만~38만원)</small></span><span><span class="lv l3"><span class="sig"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>3단계 보통</span><small>¥45,000~60,000 (약 38만~51만원)</small></span><span><span class="lv l4"><span class="sig"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>4단계 비싼 편</span><small>¥60,000~80,000 (약 51만~68만원)</small></span><span><span class="lv l5"><span class="sig"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>5단계 비쌈</span><small>¥80,000 이상 (약 68만원 이상)</small></span><span><span class="lv l0"><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>등급 미정</span><small>성인 2명 요금만 확인된 곳</small></span></div>
  <div class="scroll"><table><thead><tr><th>숙소 <span style="font-weight:400">(이름 누르면 복사)</span></th><th class="cm">지역</th><th class="cm">식사 방식</th><th>객실<br>노천탕</th><th>객실<br>실내 온천</th><th>대절탕</th><th>10월 예약</th><th>4인 1박</th><th>사진</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div></section>
@@ -262,10 +265,23 @@ const pic={
 document.getElementById('typeCards').innerHTML=['ro','ri','kf','pb'].map((k,i)=>{const t=T[k];return '<article class="type" style="--c:'+t.c+'">'+pic[k]+'<h3>'+(i+1)+'. '+t.n+'</h3><div class="one">'+t.one+'</div><ul>'+t.li.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="fit '+t.fit[0]+'">우리 가족: '+t.fit[1]+'</div></article>'}).join('');
 document.getElementById('eatCards').innerHTML=['ck','ht','uk'].map(k=>{const t=E[k];return '<article class="type" style="--c:'+t.c+'"><h3><span class="bd f" style="--c:'+t.c+'">'+ic(k)+t.n+'</span> <span class="note" style="font-weight:400">'+D.filter(x=>x.c===k).length+'곳</span></h3><div class="one">'+t.one+'</div><ul>'+t.li.map(x=>'<li>'+x+'</li>').join('')+'</ul></article>'}).join('');
 const bdg=(k,f,txt)=>{const t=T[k]||E[k];return '<span class="bd'+(f?' f':'')+'" style="--c:'+t.c+'">'+ic(k==='kf'?'k':k)+(txt||t.n)+'</span>'};
-let S={r:'all',c:'all',b:'all',star:false,sort:false,open:false,rec:false},stars={};
+let S={r:'all',c:'all',b:'all',star:false,sort:false,open:false,rec:false,grp:false},stars={};
 try{stars=JSON.parse(localStorage.getItem('selfcook-stars')||'{}')}catch(e){stars={}}
 const ok=x=>{const m=M[x.id];return (S.r==='all'||x.r===S.r)&&(S.c==='all'||m.c===S.c)&&(S.b==='all'||(S.b==='ro'?m.ro:(m.ro||m.ri)))&&(!S.star||stars[x.id])&&(!S.open||x.st==='open')&&(!S.rec||x.rec)};
-const ord=a=>S.sort?[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9)):a;
+const LV=[[30000,'매우 저렴'],[45000,'저렴'],[60000,'보통'],[80000,'비싼 편'],[9e9,'비쌈']];
+const lvN=x=>x.lo?LV.findIndex(l=>x.lo<l[0])+1:0;
+const SCK=x=>{const m=M[x.id];let s=0;
+ s+=x.st==='meal'?0:20;
+ s+=({ck:20,ht:15,uk:5})[m.c]||0;
+ s+=Math.max(m.ro===1?25:m.ro===2?15:0,m.ri?20:0,m.k==='f'?12:m.k?8:0);
+ s+=[8,20,16,12,6,2][lvN(x)];
+ s+=x.st==='open'?10:0;
+ s-=(x.p2&&!x.lo?5:0)+(x.grp==='extra'?5:0);
+ return Math.max(0,Math.min(100,s));};
+const SC=Object.fromEntries(D.map(x=>[x.id,SCK(x)]));
+const RK=Object.fromEntries([...D].sort((p,q)=>SC[q.id]-SC[p.id]||(p.lo||9e9)-(q.lo||9e9)).map((x,i)=>[x.id,i+1]));
+const scB=x=>'<span class="sc" title="추천도 '+SC[x.id]+'점(100점 만점)">추천 '+RK[x.id]+'위 · '+SC[x.id]+'점</span>';
+const ord=a=>S.sort?[...a].sort((p,q)=>(p.lo||9e9)-(q.lo||9e9)):[...a].sort((p,q)=>RK[p.id]-RK[q.id]);
 const pb=x=>({oct:'<span class="okt">10/16 실제 조회가(4인 합계)</span>','oct-meal':'<span class="no">10/16 조식 포함 플랜 가격(숙박 전용 판매 없음)</span>',site4:'성인 4명 요금(사이트 표시)',calc:x.ptx,est:'<span class="no">추정: '+x.ptx+'</span>',unclear:'<span class="no">잇큐 표시가, 객실·인원 기준 불명확</span>',none:'<span class="no">숙박 전용 요금 미표시</span>',p2:'<span class="no">성인 2명 기준만 확인, 4인 요금 미확인</span>'})[x.pt]||'';
 const kidL=x=>x.kid?'<span class="kok">아이 요금: '+x.kid+'</span>':'<span class="kid">아이 요금 확인 필요</span>';
 const ST={open:['예약 가능','var(--ok)'],meal:['숙박 전용 없음','var(--acc)'],notyet:['오픈 전','var(--uk)']};
@@ -278,24 +294,25 @@ const ph=x=>'<a class="ph" href="'+gi(x)+'" target="_blank" rel="noopener" aria-
 const nmb=x=>'<button class="nmb" data-cp="'+x.id+'" title="한글명·일본어명·주소 복사">'+x.n+(stars[x.id]?' ★':'')+'<span class="cp">복사</span></button>';
 const priceTxt=x=>x.p2?'성인 2명 '+(x.p2[1]?yw(x.p2[0],x.p2[1]):jp(x.p2[0])+'~ (약 '+won(x.p2[0])+'~)'):x.lo&&x.hi?yw(x.lo,x.hi):(x.lo?jp(x.lo)+'~ (약 '+won(x.lo)+'~)':'');
 const mk=(v,k,lbl)=>v?'<span class="y" style="background:'+T[k].c+'" title="'+T[k].n+'">'+ic(k==='kf'?'k':k)+'</span>'+(lbl?'<div class="q">'+lbl+'</div>':''):'<span class="n0" aria-label="없음">–</span>';
-const LV=[[30000,'매우 저렴'],[45000,'저렴'],[60000,'보통'],[80000,'비싼 편'],[9e9,'비쌈']];
-const lvN=x=>x.lo?LV.findIndex(l=>x.lo<l[0])+1:0;
 const lvB=x=>{const n=lvN(x);if(!n)return '<span class="lv l0" title="4인 요금 미확인"><span class="sig"><i></i><i></i><i></i><i></i><i></i></span>등급 미정</span>';return '<span class="lv l'+n+'" title="가격 등급 5단계 중 '+n+'단계(4인 1박 최저가 기준)"><span class="sig">'+[1,2,3,4,5].map(k=>'<i'+(k<=n?' class="on"':'')+'></i>').join('')+'</span>'+n+'단계 '+LV[n-1][1]+'</span>'};
 const SH={ck:'주방형',ht:'데워 먹기',uk:'냉장고만'};
 const recL=x=>x.rec?'<span class="rtag">★추천</span>':'';
 const groups=['rec','ck','ht','uk'];
 E.rec={n:'★ 추천받은 곳',c:'var(--acc)',one:'추천받은 숙박·식사 분리 후보입니다. 이번 기준(숙박 전용·4인 1실·가족끼리 쓰는 탕) 충족 여부를 이름 아래에 적었습니다.'};
-const inG=(x,g)=>g==='rec'?!!x.rec:(!x.rec&&M[x.id].c===g);
+E.all={n:'추천도 순 전체',c:'var(--wood)',one:'우리 기준에 잘 맞는 순서입니다. 숙박 전용 20 + 식사 방식(주방 20·데워 먹기 15·냉장고만 5) + 가족끼리 쓰는 탕(객실 노천 25·일부 객실 노천 15·객실 실내 20·무료 대절탕 12·유료 대절탕 8) + 가격 등급(1단계 20 ~ 5단계 2, 미정 8) + 지금 10월 예약 가능 10, 4인 요금 미확인·자료 적음은 감점.'};
+const inG=(x,g)=>g==='all'?true:g==='rec'?!!x.rec:(!x.rec&&M[x.id].c===g);
 const NC=9;
 function draw(){
  const a=D.filter(ok);
- document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>inG(x,g)));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="'+NC+'">'+E[g].n+' · '+r.length+'곳</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+nmb(x)+recL(x)+'<div class="jpn">'+x.j+'</div>'+adr(x)+'</td><td class="cm">'+x.r+'</td><td class="cm">'+bdg(m.c,1,x.cbs||SH[m.c])+(x.ml?'<div class="mlx">'+x.ml+'</div>':(m.c==='uk'?'<div class="mlx">전자레인지 미확인</div>':''))+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':m.k==='p'?'유료':'')+'</td><td class="st">'+stB(x)+'<small>'+opL(x)+'</small>'+(x.rec?'<div class="recv">판정: '+x.v+'</div>':'')+'</td><td class="pr">'+lvB(x)+'<span class="pv">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'</span><small>'+pb(x)+'</small><small>'+kidL(x)+'</small></td><td class="phc">'+ph(x)+'</td></tr>'}).join('')}).join('')||'<tr><td colspan="'+NC+'" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
- document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>inG(x,g)));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':m.k==='p'?'유료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+(x.rec?'<span class="tag a">★ 추천받음</span>':'')+(x.grp==='add'?'<span class="tag">새로 추가</span>':x.grp==='extra'?'<span class="tag">추가 후보·자료 적음</span>':'')+'</div><h3>'+nmb(x)+'</h3><div class="jpn">'+x.j+'</div>'+adr(x)+'</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+esc(x.n)+' 고르기">★</button>'+ph(x)+'</div></div>'+(x.rec?'<div class="recv">'+x.v+'</div>':'')+'<div class="tags">'+bdg(m.c,1,x.cb||null)+bs+'</div>'+lvB(x)+'<div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>'+(x.p2?'':'4인 1박 · ')+pb(x)+'</small></div><div>'+kidL(x)+'</div><dl><dt>10월</dt><dd>'+stB(x)+' '+x.stx+(x.st!=='open'&&x.op?' · 판매 개시 '+x.op:'')+'</dd><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><div class="pc"><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul></div><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
+ const groups=S.grp?['rec','ck','ht','uk']:['all'];
+ document.getElementById('rows').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>inG(x,g)));if(!r.length)return '';return '<tr class="grp" style="--c:'+E[g].c+'"><td colspan="'+NC+'">'+E[g].n+' · '+r.length+'곳'+(g==='all'?'<small class="gone">'+E.all.one+'</small>':'')+'</td></tr>'+r.map(x=>{const m=M[x.id];return '<tr><td class="nm">'+nmb(x)+recL(x)+scB(x)+'<div class="jpn">'+x.j+'</div>'+adr(x)+'</td><td class="cm">'+x.r+'</td><td class="cm">'+bdg(m.c,1,x.cbs||SH[m.c])+(x.ml?'<div class="mlx">'+x.ml+'</div>':(m.c==='uk'?'<div class="mlx">전자레인지 미확인</div>':''))+'</td><td class="mk">'+mk(m.ro,'ro',m.ro===2?'일부 객실':'')+'</td><td class="mk">'+mk(m.ri,'ri','')+'</td><td class="mk">'+mk(m.k,'kf',m.k==='f'?'무료':m.k==='q'?'요금?':m.k==='p'?'유료':'')+'</td><td class="st">'+stB(x)+'<small>'+opL(x)+'</small>'+(x.rec?'<div class="recv">판정: '+x.v+'</div>':'')+'</td><td class="pr">'+lvB(x)+'<span class="pv">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'</span><small>'+pb(x)+'</small><small>'+kidL(x)+'</small></td><td class="phc">'+ph(x)+'</td></tr>'}).join('')}).join('')||'<tr><td colspan="'+NC+'" class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</td></tr>';
+ document.getElementById('groups').innerHTML=groups.map(g=>{const r=ord(a.filter(x=>inG(x,g)));if(!r.length)return '';const e=E[g];return '<div class="gh" style="--c:'+e.c+'"><span class="bd f" style="--c:'+e.c+'">'+ic(g)+e.n+'</span><p>'+e.one+'</p></div><div class="cards">'+r.map(x=>{const m=M[x.id];const bs=[m.ro?bdg('ro',0,m.ro===2?'객실 노천탕(일부)':null):'',m.ri?bdg('ri',0):'',m.k?bdg('kf',0,m.k==='f'?'무료 대절탕':m.k==='p'?'유료 대절탕':'대절탕(요금?)'):''].join('');return '<article class="card'+(x.top?' top':'')+'" style="--c:'+e.c+'"><div class="head"><div><div class="tags" style="margin-bottom:6px"><span class="tag">'+x.r+'</span>'+(x.top?'<span class="tag a">추천</span>':'')+(x.mine?'<span class="tag">직접 보신 곳</span>':'')+(x.sim?'<span class="tag">신안과 비슷</span>':'')+(x.rec?'<span class="tag a">★ 추천받음</span>':'')+(x.grp==='add'?'<span class="tag">새로 추가</span>':x.grp==='extra'?'<span class="tag">추가 후보·자료 적음</span>':'')+'</div><h3>'+nmb(x)+'</h3>'+scB(x)+'<div class="jpn">'+x.j+'</div>'+adr(x)+'</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="star" data-id="'+x.id+'" aria-pressed="'+(!!stars[x.id])+'" aria-label="'+esc(x.n)+' 고르기">★</button>'+ph(x)+'</div></div>'+(x.rec?'<div class="recv">'+x.v+'</div>':'')+'<div class="tags">'+bdg(m.c,1,x.cb||null)+bs+'</div>'+lvB(x)+'<div class="price">'+(priceTxt(x)||'<span class="no">검증 불가</span>')+'<small>'+(x.p2?'':'4인 1박 · ')+pb(x)+'</small></div><div>'+kidL(x)+'</div><dl><dt>10월</dt><dd>'+stB(x)+' '+x.stx+(x.st!=='open'&&x.op?' · 판매 개시 '+x.op:'')+'</dd><dt>위치</dt><dd>'+x.loc+'</dd><dt>온천</dt><dd>'+x.bath+'</dd><dt>식사</dt><dd>'+x.cook+'</dd><dt>객실</dt><dd>'+x.room+'</dd></dl><div class="pc"><ul class="pro">'+x.pro.map(t=>'<li>'+t+'</li>').join('')+'</ul><ul class="con">'+x.con.map(t=>'<li>'+t+'</li>').join('')+'</ul></div><div class="links">출처: '+x.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(' · ')+'</div></article>'}).join('')+'</div>'}).join('')||'<div class="empty">조건에 맞는 숙소가 없습니다. 거르기를 풀어 보세요.</div>';
 }
 document.querySelector('.tools').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;document.querySelectorAll('[data-k="'+b.dataset.k+'"]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
  else if(b.id==='fOpen'){S.open=!S.open;b.setAttribute('aria-pressed',S.open)}
+ else if(b.id==='fGrp'){S.grp=!S.grp;b.setAttribute('aria-pressed',S.grp)}
  else if(b.id==='fRec'){S.rec=!S.rec;b.setAttribute('aria-pressed',S.rec)}
  else if(b.id==='fStar'){S.star=!S.star;b.setAttribute('aria-pressed',S.star)}
  else if(b.id==='sort'){S.sort=!S.sort;b.setAttribute('aria-pressed',S.sort)}
