@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.19', APP_BUILD='2026-12-17';
+const APP_VER='0.24.20', APP_BUILD='2026-12-17';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2510,7 +2510,7 @@ function viewTBAll(t){
   /* 공통 항공(예약 탭) — 일정에 항공 비용이 없으면 모든 안에 같은 금액으로 더함 */
   const air=sum(lst(t,'res').filter(r=>r.type==='항공'&&r.status!=='취소'&&(r.cur||'KRW')==='KRW').map(r=>num(r.cost)));
   const C=ps.map(p=>{const o=tbaCost(t,p);if(!o['항공']&&air)o['항공']=air;o._tot=sum(TBA_CATS.map(c=>o[c]));return o});
-  const th='<tr><th class="tbh0"></th>'+ps.map(p=>'<th>'+esc(p.name)+(p.id===lv||p.id==='_cur'?'<div><span class="chip ok">확정</span></div>':'')+'</th>').join('')+'</tr>';
+  const th='<tr><th class="tbh0"></th>'+ps.map(p=>'<th>'+esc(p.name)+(p.id===lv||p.id==='_cur'?'<div><span class="chip ok">확정</span></div>':(t.alts||{})[p.id]?'<div><button class="btn ghost sm" data-act="altDel" data-v="'+esc(p.id)+'" title="이 안을 비교에서 지웁니다">🗑️ 안 삭제</button></div>':'')+'</th>').join('')+'</tr>';
   /* 1) 일정 나란히 */
   const items=ps.map(p=>tbItems(t,p));
   const brief=x=>{const [a,pl]=tbSplit(x);return '<div class="tbai'+(x.pick?' pk':'')+'"><time>'+esc(x.time||'')+'</time><span><b>'+esc(a)+'</b>'+(pl?' '+esc(pl):'')+'</span></div>'};
