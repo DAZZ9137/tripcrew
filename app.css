@@ -810,3 +810,6 @@ html[data-theme=dark] .ptb{background:#2a2110}
 .tbabt{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bg)}.tbabt i{display:block;height:100%}.tbabr b{text-align:right}
 .tbabl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub)}.tbabl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .tba .fc{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v0.24.27 회화 발음 듣기 */
+.phr{display:flex;gap:6px;align-items:center}.phr .pt{flex:1;min-width:0}.phs{display:flex;gap:4px;flex:none}.phb{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:16px;line-height:1;cursor:pointer;padding:0}.phb.sl{width:30px;height:30px;font-size:13px}.phb:active{transform:scale(.92)}.phr.say{background:var(--ac2);border-radius:6px}

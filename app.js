@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.26', APP_BUILD='2026-12-17';
+const APP_VER='0.24.27', APP_BUILD='2026-12-17';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2666,6 +2666,7 @@ const A={
   infoDef(){const t=T(),d=INFO_DEF[t.cur];if(d)put('trips/'+t.id+'/info',Object.assign({},d,t.info||{}))},
   phPack(d){const t=T(),have=lst(t,'phrases').map(p=>p.ko);let n=0;PHRASE_PACK[d.v].forEach(p=>{if(have.indexOf(p[1])>=0)return;const id=uid();put('trips/'+t.id+'/phrases/'+id,{id,sit:p[0],ko:p[1],local:p[2],pron:p[3],ts:Date.now()+n++},true)});render();toast(d.v+' 회화 '+n+'개를 넣었습니다')},
   phAdd(){phraseForm(T())},noteAdd(){noteForm(T())},
+  phSay(d,e){if(e)e.stopPropagation();const t=T(),p=t&&(t.phrases||{})[d.id];if(p&&p.local)phSay(t,p.local,d.s==='1',e&&e.target)},
   editT(d){const t=S.trips[d.t],x=t&&t[d.k]&&t[d.k][d.id];if(x)FORMS[d.k](t,x)},
   tripEdit(){ui.teTab='list';tripEditSheet()},
   teTab(d){ui.teTab=d.v;tripEditSheet()},
@@ -3112,18 +3113,28 @@ const PHRASE_PACK={
  '일본어':[['숙소','예약한 ○○입니다','予約した○○です','요야쿠시타 ○○데스'],['숙소','체크인 부탁합니다','チェックインお願いします','첵쿠인 오네가이시마스'],['숙소','짐 좀 맡겨 주세요','荷物を預かってください','니모츠오 아즈캇테 쿠다사이'],['식당','두 명입니다','二人です','후타리데스'],['식당','이거 주세요','これください','코레 쿠다사이'],['식당','한국어 메뉴 있나요?','韓国語のメニューはありますか','캉코쿠고노 메뉴-와 아리마스카'],['식당','잘 먹겠습니다','いただきます','이타다키마스'],['식당','잘 먹었습니다','ごちそうさまでした','고치소-사마데시타'],['식당','계산해 주세요','お会計お願いします','오카이케- 오네가이시마스'],['쇼핑','이거 얼마예요?','これはいくらですか','코레와 이쿠라데스카'],['쇼핑','카드 되나요?','カードで払えますか','카-도데 하라에마스카'],['쇼핑','면세 되나요?','免税できますか','멘제- 데키마스카'],['쇼핑','봉투 주세요','袋をください','후쿠로오 쿠다사이'],['교통','○○역은 어디예요?','○○駅はどこですか','○○에키와 도코데스카'],['교통','여기로 가 주세요','ここまでお願いします','코코마데 오네가이시마스'],['교통','얼마나 걸려요?','どのくらいかかりますか','도노쿠라이 카카리마스카']],
  '영어':[['숙소','예약한 ○○입니다','I have a reservation under ○○.','아이 해브 어 레저베이션 언더 ○○'],['숙소','짐 좀 맡겨 주세요','Can you keep my luggage?','캔 유 킵 마이 러기지?'],['식당','두 명입니다','A table for two, please.','어 테이블 포 투, 플리즈'],['식당','이거 주세요','I’ll have this, please.','아일 해브 디스, 플리즈'],['식당','계산서 주세요','Check, please.','첵, 플리즈'],['쇼핑','이거 얼마예요?','How much is this?','하우 머치 이즈 디스?'],['쇼핑','카드 되나요?','Can I pay by card?','캔 아이 페이 바이 카드?'],['교통','○○는 어디예요?','Where is ○○?','웨어 이즈 ○○?'],['교통','얼마나 걸려요?','How long does it take?','하우 롱 더즈 잇 테이크?'],['긴급','도와주세요','Please help me.','플리즈 헬프 미']]
 };
+/* 회화 발음 듣기(v0.24.27): 브라우저 음성 합성(speechSynthesis), 인터넷·앱 설치 불필요(기기 음성 데이터 사용) */
+const PH_ORD=['기본','공항','렌터카','숙소','온천','식당','관광','쇼핑','교통','아이','아이가 말해요','긴급','기타'];
+const phOrd=g=>{const i=PH_ORD.indexOf(g);return i<0?PH_ORD.length:i};
+function phLang(t,s){if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(s))return'ja-JP';if(/[\u0e00-\u0e7f]/.test(s))return'th-TH';if(/[\uac00-\ud7a3]/.test(s))return'ko-KR';return({JPY:'ja-JP',VND:'vi-VN',THB:'th-TH',EUR:'en-GB',GBP:'en-GB',TWD:'zh-TW',CNY:'zh-CN',HKD:'zh-HK'})[t&&t.cur]||'en-US'}
+function phVoice(lang){const ss=window.speechSynthesis;if(!ss)return null;const vs=ss.getVoices()||[],n=x=>String(x.lang||'').replace('_','-').toLowerCase(),L=lang.toLowerCase();return vs.find(v=>n(v)===L&&/google|samsung|kyoko|o-ren|siri|natural|online/i.test(v.name))||vs.find(v=>n(v)===L)||vs.find(v=>n(v).slice(0,2)===L.slice(0,2))||null}
+function phSay(t,txt,slow,btn){const ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return toast('이 브라우저는 음성 읽기를 지원하지 않습니다(크롬·삼성 인터넷·사파리 최신판 권장)');
+  const lang=phLang(t,txt),u=new SpeechSynthesisUtterance(String(txt).replace(/[○◯]+/g,'、').replace(/[()（）]/g,' ').trim());u.lang=lang;u.rate=slow?0.6:0.9;u.pitch=1;const v=phVoice(lang);if(v)u.voice=v;else if((ss.getVoices()||[]).length)toast('기기에 '+(lang==='ja-JP'?'일본어':lang)+' 음성이 없어 기본 음성으로 읽습니다. 설정 › 텍스트 음성 변환에서 일본어 음성 데이터를 설치하면 정확해집니다');
+  document.querySelectorAll('.phr.say').forEach(x=>x.classList.remove('say'));const row=btn&&btn.closest('.phr');if(row)row.classList.add('say');u.onend=u.onerror=()=>row&&row.classList.remove('say');
+  ss.cancel();setTimeout(()=>ss.speak(u),ss.speaking?120:0)}
+try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices())}}catch(e){}
 function viewGuide(t){
   const inf=t.info||{},filled=INFO_F.filter(f=>inf[f[0]]),ph=lst(t,'phrases'),nt=lst(t,'notes').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.ts||0)-(b.ts||0));
   const def=INFO_DEF[t.cur];
   let h='<div class="note" style="margin-bottom:8px">여행 중 펼쳐 볼 정보를 모아 둡니다. 비어 있는 항목은 나중에 가이드북으로 내보낼 때 자동으로 빠집니다.</div>';
   h+='<div class="card"><h3>🧭 기본 정보 <button class="btn ghost sm" data-act="infoEdit" style="margin-left:auto">수정</button></h3>'+(filled.length?'<div class="ginfo">'+filled.map(f=>'<div><b>'+f[1]+'</b><span>'+esc(inf[f[0]])+'</span></div>').join('')+'</div>':'<div class="note">비자, 전압, 비행시간, 시차, 기후, 긴급 연락처 등을 적어 두세요.'+(def?' <button class="btn ghost sm" data-act="infoDef">일본 기본값 채우기</button>':'')+'</div>')+(inf.cover?'<div class="note" style="margin-top:6px">표지 사진: <a href="'+esc(inf.cover)+'" target="_blank" rel="noopener">링크</a></div>':'')+'</div>';
-  const groups={};ph.forEach(p=>{(groups[p.sit||'기타']=groups[p.sit||'기타']||[]).push(p)});
-  h+='<div class="card"><h3>🗣️ 간단 회화 <span class="note">'+ph.length+'개</span><span class="btns" style="margin:0 0 0 auto">'+Object.keys(PHRASE_PACK).map(k=>'<button class="btn ghost sm" data-act="phPack" data-v="'+k+'">'+k+' 기본 넣기</button>').join('')+'<button class="btn sm" data-act="phAdd">＋</button></span></h3>'+(ph.length?'<div class="phg">'+Object.keys(groups).map(g=>'<div class="phc"><b>'+esc(g)+'</b>'+groups[g].map(p=>'<div class="phr" data-act="edit" data-k="phrases" data-id="'+p.id+'"><div>'+esc(p.ko)+'</div>'+(p.local?'<div class="lc">'+esc(p.local)+'</div>':'')+(p.pron?'<div class="pr">'+esc(p.pron)+'</div>':'')+'</div>').join('')+'</div>').join('')+'</div>':'<div class="note">위의 "기본 넣기"로 자주 쓰는 문장을 한 번에 넣거나, ＋로 직접 추가하세요.</div>')+'</div>';
+  const groups={};ph.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(p=>{(groups[p.sit||'기타']=groups[p.sit||'기타']||[]).push(p)});const gk=Object.keys(groups).sort((a,b)=>phOrd(a)-phOrd(b));
+  h+='<div class="card"><h3>🗣️ 간단 회화 <span class="note">'+ph.length+'개</span><span class="btns" style="margin:0 0 0 auto">'+Object.keys(PHRASE_PACK).map(k=>'<button class="btn ghost sm" data-act="phPack" data-v="'+k+'">'+k+' 기본 넣기</button>').join('')+'<button class="btn sm" data-act="phAdd">＋</button></span></h3>'+(ph.length?'<div class="note" style="margin:-2px 0 6px">🔊 누르면 현지어 발음을 들려 드려요 · 🐢 천천히 · 문장을 누르면 수정</div><div class="phg">'+gk.map(g=>'<div class="phc"><b>'+esc(g)+'</b>'+groups[g].map(p=>'<div class="phr" data-act="edit" data-k="phrases" data-id="'+p.id+'"><div class="pt"><div>'+esc(p.ko)+'</div>'+(p.local?'<div class="lc">'+esc(p.local)+'</div>':'')+(p.pron?'<div class="pr">'+esc(p.pron)+'</div>':'')+'</div>'+(p.local?'<span class="phs"><button class="phb" data-act="phSay" data-id="'+p.id+'" aria-label="발음 듣기">🔊</button><button class="phb sl" data-act="phSay" data-id="'+p.id+'" data-s="1" aria-label="천천히 듣기">🐢</button></span>':'')+'</div>').join('')+'</div>').join('')+'</div>':'<div class="note">위의 "기본 넣기"로 자주 쓰는 문장을 한 번에 넣거나, ＋로 직접 추가하세요.</div>')+'</div>';
   h+='<div class="card"><h3>📝 여행 노트 <button class="btn sm" data-act="noteAdd" style="margin-left:auto">＋ 노트</button></h3>'+(nt.length?nt.map(n=>'<div class="ntrow" data-act="edit" data-k="notes" data-id="'+n.id+'"><span class="chip gray">'+(n.date?md(n.date):'메모')+'</span><div>'+(n.title?'<b>'+esc(n.title)+'</b><br>':'')+esc(n.text||'').replace(/\n/g,'<br>')+'</div></div>').join(''):'<div class="note">여행 중 기억할 일, 그날의 기록을 남겨 보세요.</div>')+'</div>';
   return h;
 }
 function infoForm(t){openForm({title:'기본 정보',v:t.info||{},fields:INFO_F.map(f=>({k:f[0],label:f[1],ph:f[2]})).concat([{k:'cover',label:'표지 사진 링크 (선택, 가이드북용)',type:'url',ph:'https://…'}]),onSave:r=>{Object.keys(r).forEach(k=>{if(!r[k])delete r[k]});put('trips/'+t.id+'/info',r)}})}
-function phraseForm(t,x){x=x||{};openForm({title:x.id?'회화 수정':'회화 추가',v:x,fields:[{k:'sit',label:'상황',type:'select',opts:['숙소','식당','쇼핑','교통','긴급','기타'],def:'식당'},{k:'ko',label:'한국어',req:1},{k:'local',label:'현지어'},{k:'pron',label:'읽는 법'}],onSave:r=>saveItem(t,'phrases',Object.assign({},x,r)),onDel:delBtn(t,'phrases',x)})}
+function phraseForm(t,x){x=x||{};openForm({title:x.id?'회화 수정':'회화 추가',v:x,fields:[{k:'sit',label:'상황',type:'select',opts:PH_ORD,def:'식당'},{k:'ko',label:'한국어',req:1},{k:'local',label:'현지어'},{k:'pron',label:'읽는 법'}],onSave:r=>saveItem(t,'phrases',Object.assign({},x,r)),onDel:delBtn(t,'phrases',x)})}
 function noteForm(t,x){x=x||{};openForm({title:x.id?'노트 수정':'여행 노트',v:Object.assign({date:tripDefaultDate(t)},x),fields:[{k:'date',label:'날짜',type:'date'},{k:'title',label:'제목 (선택)'},{k:'text',label:'내용',type:'textarea',rows:6,req:1}],onSave:r=>saveItem(t,'notes',Object.assign({},x,r)),onDel:delBtn(t,'notes',x)})}
 function shopForm(t,x){x=x||{};openForm({title:x.id?'쇼핑 수정':'쇼핑리스트 추가',v:x,fields:[{k:'name',label:'물건',req:1},{k:'where',label:'살 곳',ph:'예: 돈키호테, 공항 면세점'},{k:'price',label:'예상 가격',ph:'예: ¥1,200'},{k:'who',label:'누구 것 (선택)',ph:'예: 선물, 아이'},{k:'photo',label:'사진 링크 (선택)',type:'url'},{k:'memo',label:'메모',type:'textarea'},{k:'done',label:'구매',type:'check',text:'샀어요'}],onSave:r=>saveItem(t,'shop',Object.assign({},x,r)),onDel:delBtn(t,'shop',x)})}
 function viewShop(){
