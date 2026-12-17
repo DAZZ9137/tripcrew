@@ -34,14 +34,14 @@ a.ph.bk{background:var(--sumi);color:#fff;border-color:var(--sumi);flex-directio
 .our{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}.our b{font-size:13px;color:var(--wood)}.our small{font-size:11.5px;color:var(--sub)}
 .ourl{display:flex;flex-wrap:wrap;gap:6px}.ourl a.ph.bk{flex-direction:row;gap:6px;align-items:center}
 .icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.it{border-radius:9px;padding:5px 7px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;border:1px solid var(--line);background:var(--bg);min-height:44px}
-.it .ie{grid-row:span 2;font-size:20px;line-height:1}
+.it{border-radius:9px;padding:5px 7px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.it .ie{font-size:17px;line-height:1.1;white-space:nowrap}
 .it b{font-size:12.5px;line-height:1.25}.it small{font-size:11px;color:var(--sub);line-height:1.2}
 .it.s-ok{border-color:#1f8a4c66;background:light-dark(#eaf6ee,#16261c)}.it.s-ok b{color:light-dark(#17673a,#7fd3a0)}
 .it.s-mid{border-color:#b58a0066;background:light-dark(#fbf4e1,#2a2414)}.it.s-mid b{color:light-dark(#8a6600,#e0c060)}
 .it.s-no{border-color:#c8362e66;background:light-dark(#fbeceb,#2c1716)}.it.s-no b{color:light-dark(#a52a23,#f09890)}
 .it.s-unk{border-style:dashed}
-.it.s-lv{grid-template-columns:1fr;row-gap:2px}.it.s-lv .lv{margin:0}
+.it.s-lv{grid-template-columns:1fr;row-gap:2px}.it.s-lv .lv{margin:0;white-space:normal;flex-wrap:wrap;row-gap:2px}
 details.more{border-top:1px dashed var(--line);padding-top:6px}details.more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--sub)}details.more[open] summary{margin-bottom:6px}
 .icleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin:2px 0 10px}.icleg span{display:inline-flex;gap:5px;align-items:center}.icleg i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid}
 .gh .bd{white-space:nowrap;flex:none}
@@ -320,7 +320,9 @@ const tile=(s,e,l,sub)=>'<div class="it s-'+s+'"><span class="ie" aria-hidden="t
 const icT=x=>{const m=M[x.id];const o=[];
  o.push(x.st==='meal'?tile('no','🍽️','식사 포함만','숙박 전용 없음'):tile('ok','🛏️','숙박 전용','식사 따로'));
  if(m.c==='ck')o.push(tile('ok','🍳','주방','요리 가능'));else if(m.c==='ht')o.push(tile('ok','🍱','데워 먹기',x.cbs?'일부 객실 예약제':'전자레인지'));else if(x.cbs==='2식 포함')o.push(tile('no','🍱','전자레인지 없음','료칸 식사'));else o.push(tile('mid','🧊','냉장고만',x.id==='iroha'?'전자레인지 없음':'전자레인지 ?'));
- if(m.ro===1)o.push(tile('ok','♨️','객실 노천탕','24시간 우리만'));else if(m.ri)o.push(tile('ok','🛁','객실 실내 온천',m.ro===2?'일부 객실 노천도':'24시간 우리만'));else if(m.ro===2)o.push(tile('mid','♨️','일부 객실 노천','객실 골라야 함'));else if(m.k)o.push(tile('mid','🔑',m.k==='f'?'무료 대절탕':m.k==='p'?'유료 대절탕':'대절탕','시간 정해 사용'));else o.push(tile('no','🚫','가족탕 없음','공용 대욕장만'));
+ {const rp=[],em=[];if(m.ro)rp.push(m.ro===2?'노천(일부 객실)':'노천탕'),em.push('♨️');if(m.ri)rp.push('실내 온천'),em.push('🛁');const kt=m.k==='f'?'무료 대절탕':m.k==='p'?'유료 대절탕':m.k?'대절탕':'';if(m.k)em.push('🔑');
+  if(rp.length)o.push(tile(m.ro===1||m.ri?'ok':'mid',em.join(''),'객실 '+rp.join('+'),kt?kt+'도 있음':'24시간 우리만'));
+  else if(m.k)o.push(tile('mid','🔑',kt,'시간 정해 사용'));else o.push(tile('no','🚫','가족탕 없음','공용 대욕장만'));}
  o.push(x.p2&&!x.lo?tile('unk','👨‍👩‍👧‍👦','4인 1실 ?','2인 요금만 확인'):tile('ok','👨‍👩‍👧‍👦','4인 1실',''));
  o.push('<div class="it s-lv">'+lvB(x)+'<small>'+(x.lo?jp(x.lo)+'~':x.p2?'2인 '+jp(x.p2[0])+'~':'')+'</small></div>');
  o.push(x.st==='open'?tile('ok','📅','10월 예약 가능','지금 가능'):x.st==='meal'?tile('no','📅','10월 숙박 전용 없음',''):tile('unk','⏳','10월 오픈 전',x.op&&/\d월/.test(x.op)?'판매 '+x.op.replace(/^2027년 /,'').replace(' 추정','')+'(추정)':'판매 시점 미확인'));
