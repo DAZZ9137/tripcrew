@@ -225,7 +225,7 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
  }}]);
 
 /* ---------- ★E안(추가안, 2026-12-17): 금요일 출발 4박 5일 — 벳푸 2박 + 하카타 2박, 대중교통 ---------- */
-const D0='2027-10-15',FLY_E='2026-12-17 10/16 항공권을 위약금 0원으로 환불하고 10/15 KE787편으로 4인 재예매 완료. 좌석 가는 편 37A·37B·38A·38B, 오는 편 33G·33H·34G·34H';
+const D0='2027-10-15',FLY_E='실제 항공은 2026-12-17에 10/16(토) KE787 → 10/20(수) KE780으로 재예매됨. 이 안의 금요일 출발은 하루 뒤로 옮겨야 맞음';
 const E=[
  {date:D0,time:'08:00',title:'출국 — KE787 인천 → 후쿠오카',place:'인천국제공항 제2터미널',cat:'항공',dur:85,chk:'새 예약번호·결제 금액 확인',memo:FLY_E},
  {date:D0,time:'09:25',title:'도착 — 후쿠오카공항 국제선 터미널',place:'후쿠오카공항 국제선 터미널',cat:'항공',dur:60,memo:'입국 심사·수하물 약 1시간'},
@@ -379,25 +379,26 @@ window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
 }]);
 })();
 
-/* 항공 재예매(2026-12-17): 10/16 → 10/15(금) 출발. 여행 날짜·항공 예약만 바꾸고 확정 일정은 그대로 */
+/* 항공 재예매(2026-12-17 최종): 10/16(토) KE787 → 10/20(수) KE780, 4박 5일. 여행 날짜·항공 예약만 바꾸고 확정 일정은 그대로 */
 (function(){
-const D0='2027-10-15',MEMO='2026-12-17 재예매: 10/16 항공권(55EJNJ·DPGJ3Q·55FGA8)을 위약금 0원으로 환불하고 10/15편으로 다시 예매. 새 예약번호·결제 금액 확인 필요';
+const D1='2027-10-16',DE='2027-10-20',BASE='2026-12-17 재예매: 처음 항공권(10/16~19, 55EJNJ·DPGJ3Q·55FGA8)을 위약금 0원으로 환불하고 귀국을 10/20(수)로 늦춰 다시 예매. 예약번호 5KFYTB(PARK MIN SU)·5KGXDW(HEO JIN)·E6AY2Q(아이 2명). 결제 금액 확인 필요';
+const OLD_TODO='10/15(금) 연차·아이 체험학습 신청',TODO='10/18(월)~10/20(수) 연차·아이 체험학습 신청';
 window.TC_PATCHES=(window.TC_PATCHES||[]).concat([{
- id:'fk2027-fly2',
- title:'후쿠오카 항공 변경 — 10/15(금) 출발로 다시 예매한 내용 반영',
- items:['여행 날짜를 2027-10-15(금) ~ 10-19(화), 4박 5일로 바꿉니다','가는 편 KE787 예약을 10/15로 옮기고 새 좌석(37A·37B·38A·38B)을 적습니다. 오는 편 KE780(10/19)은 그대로이며 좌석 33G·33H·34G·34H','새 예약번호와 결제 금액은 아직 모르므로 예약 금액은 그대로 두고 메모에 \'확인 필요\'로 남깁니다','할 일에 \'10/15(금) 연차·아이 체험학습 신청\'을 추가합니다','확정 일정(★A안)은 바꾸지 않습니다. ★E안 등 어느 안으로 할지 정하면 따로 업데이트합니다'],
- match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&t.start!==D0,
+ id:'fk2027-fly3',
+ title:'후쿠오카 항공 변경 — 10/16(토)~20(수) 4박 5일로 다시 예매한 내용 반영',
+ items:['여행 날짜를 2027-10-16(토) ~ 10-20(수), 4박 5일로 바꿉니다','가는 편 KE787은 10/16 그대로, 오는 편 KE780을 10/19 → 10/20(수)로 옮기고 새 좌석과 예약번호(5KFYTB·5KGXDW·E6AY2Q)를 메모에 적습니다','결제 금액은 아직 모르므로 예약 금액은 그대로 두고 메모에 \'확인 필요\'로 남깁니다','할 일에 \'10/18(월)~10/20(수) 연차·아이 체험학습 신청\'을 추가합니다','확정 일정(★A안)은 바꾸지 않습니다. 늘어난 하루(10/19)를 어떻게 쓸지 정하면 따로 업데이트합니다'],
+ match:t=>/후쿠오카|유후인|福岡/.test((t.dest||'')+' '+(t.name||''))&&(t.patches||{})['fk2027-v1']&&(t.end!==DE||t.start!==D1),
  apply(t,H){let n=0;
-  t.start=D0;if(!t.end||t.end<'2027-10-19')t.end='2027-10-19';
-  const R=Object.values(t.res||{});
+  t.start=D1;t.end=DE;t.res=t.res||{};
+  const R=Object.values(t.res);
   const go=R.find(r=>r.type==='항공'&&r.status!=='취소'&&/KE787/.test(r.title||''));
-  if(go){go.date=D0;go.memo=MEMO+'. 좌석 37A·37B·38A·38B. 어른 2명 마일리지, 아이 2명 일반석 세이버';n++}
-  else{const id='r'+H.uid();t.res=t.res||{};t.res[id]={id,ts:Date.now(),cur:'KRW',type:'항공',title:'KE787 인천 → 후쿠오카 4인',date:D0,time:'08:00',end:'09:25',status:'예약완료',memo:MEMO};n++}
+  if(go){go.date=D1;go.memo=BASE+'. 좌석 35A·35B·36A·36B. 어른 2명 마일리지, 아이 2명 일반석 세이버';n++}
   const back=R.find(r=>r.type==='항공'&&r.status!=='취소'&&/KE780/.test(r.title||''));
-  if(back){back.memo=MEMO+'. 좌석 33G·33H·34G·34H';n++}
+  if(back){back.date=DE;back.memo=BASE+'. 좌석 35G·35H·36G·36H';n++}
+  else{const id='r'+H.uid();t.res[id]={id,ts:Date.now(),cur:'KRW',type:'항공',title:'KE780 후쿠오카 → 인천 4인',date:DE,time:'16:25',end:'18:05',status:'예약완료',memo:BASE};n++}
   const ea=Object.values(t.alts||{}).find(a=>/^★E안/.test(a.name||'')&&a.items);
-  if(ea)Object.values(ea.items).forEach(x=>{if(/KE787/.test((x.title||'')+(x.memo||''))&&x.date===D0){x.memo='2026-12-17 10/15 KE787편으로 4인 재예매 완료. 좌석 37A·37B·38A·38B';x.chk='새 예약번호·결제 금액 확인'}});
-  t.todos=t.todos||{};const tt='10/15(금) 연차·아이 체험학습 신청';
-  if(!Object.values(t.todos).some(x=>x.title===tt)){const id='t'+H.uid();t.todos[id]={id,title:tt,due:'2027-09-30',who:'공통',memo:'10/18(월)·10/19(화)와 함께 신청',ts:Date.now()}}
-  return '· 여행 날짜 10/15~19, 항공 예약 '+n+'건 수정'}}]);
+  if(ea)Object.values(ea.items).forEach(x=>{if(/KE787/.test((x.title||'')+(x.memo||''))&&x.date==='2027-10-15'){x.memo='실제 항공은 10/16(토) KE787 → 10/20(수) KE780으로 재예매됨(2026-12-17). 이 안의 금요일 출발은 하루 뒤로 옮겨야 맞음';x.chk=''}});
+  t.todos=t.todos||{};Object.keys(t.todos).forEach(k=>{if(t.todos[k].title===OLD_TODO)delete t.todos[k]});
+  if(!Object.values(t.todos).some(x=>x.title===TODO)){const id='t'+H.uid();t.todos[id]={id,title:TODO,due:'2027-09-30',who:'공통',memo:'항공 10/16~20 재예매에 따라',ts:Date.now()}}
+  return '· 여행 날짜 10/16~20, 항공 예약 '+n+'건 수정'}}]);
 })();
