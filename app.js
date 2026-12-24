@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.29', APP_BUILD='2026-12-18';
+const APP_VER='0.24.30', APP_BUILD='2026-12-24';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -1270,12 +1270,30 @@ document.addEventListener('keydown',e=>{if(!_lb)return;if(e.key==='Escape')lbClo
 document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('.gtrack img');if(!im)return;e.preventDefault();e.stopPropagation();const imgs=[...im.closest('.gtrack').querySelectorAll('img')];lbOpen(imgs.map(x=>{const u=x.currentSrc||x.src;return /upload\.wikimedia\.org/.test(u)?u.replace(/\/(\d+)px-/,'/1280px-'):u}),imgs.indexOf(im))},true);
 function galScroll(el){const i=Math.round(el.scrollLeft/el.clientWidth),c=el.parentNode.querySelector('.gcnt');if(c)c.textContent=(i+1)+'/'+el.children.length}
 function galGo(b,d){const el=b.parentNode.querySelector('.gtrack'),n=el.children.length,w=el.clientWidth;if(!n||!w)return;const i=Math.round(el.scrollLeft/w),j=((i+d)%n+n)%n;el.scrollTo({left:j*w,behavior:Math.abs(j-i)>1?'auto':'smooth'})}
+/* 할 일 묶음: 지금(기한 지남·오늘) → 7일 이내 → 그 이후(출발 전) → 여행 중(출발일부터) → 기한 없음. 완료는 따로 접어 둔다 */
+function todoGroups(t){
+  const td=today(),wk=addDays(td,7),g={now:[],week:[],later:[],trip:[],none:[],done:[]};
+  lst(t,'todos').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0)).forEach(x=>g[x.done?'done':!x.due?'none':x.due<=td?'now':t.start&&x.due>=t.start?'trip':x.due<=wk?'week':'later'].push(x));
+  return g}
+const TD_G={now:['지금 할 일','기한 지남·오늘'],week:['7일 이내','곧 챙길 일'],later:['그 이후','출발 전까지'],trip:['여행 중','출발일부터'],none:['기한 없음','날짜를 정하면 위로 올라갑니다']};
+const TD_TEL=/(^|[^\d-])(0\d{1,2}-\d{3,4}-\d{4}|1[568]\d{2}-\d{4})(?![\d-]|\s*(?:원|년))/;
+function todoRow(t,x){
+  const at='data-t="'+t.id+'" data-k="todos" data-id="'+x.id+'"',n=x.due?diffDays(today(),x.due):0,mt=TD_TEL.exec(x.title||''),m=mt||TD_TEL.exec(x.memo||''),tel=m&&m[2];
+  let ti=String(x.title||'');if(mt&&ti.trim().endsWith(tel))ti=ti.trim().slice(0,-tel.length).replace(/[\s—–:·,-]+$/,'')||ti;
+  const memo=x.auto&&/자동 할 일/.test(x.memo||'')?'':x.memo||'';
+  const sub=(x.auto?'<span class="chip auto">🔗 '+(x.auto[0]==='r'?'예약':'일정')+' 연동</span>':'')+(x.who&&x.who!=='공통'?'<span class="chip">'+esc(x.who)+'</span>':'')+esc(memo);
+  const call=tel&&!x.done?'<a class="tdtel" href="tel:'+tel.replace(/-/g,'')+'" aria-label="'+tel+' 전화 걸기">📞 '+tel+'</a>':'';
+  return '<div class="tdi2'+(x.done?' done':'')+'"><button class="cb'+(x.done?' on':'')+'" data-act="tglT" '+at+' data-f="done" aria-label="'+(x.done?'완료 취소: ':'완료: ')+esc(x.title)+'">✓</button><div class="grow"><div class="tdm" data-act="editT" '+at+'>'+
+    (x.due||call?'<div class="tdh">':'')+(x.due?'<span class="tdw'+(x.done?'':n<0?' od':n===0?' td':'')+'"><b>'+md(x.due)+'</b>'+(x.done?'':' '+(n<0?-n+'일 지남':n===0?'오늘':'D-'+n))+'</span>':'')+call+(x.due||call?'</div>':'')+'<div class="ti">'+esc(ti)+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div></div></div>'}
+const todoGrp=(t,k,L)=>L.length?'<section class="tdg '+k+'"><h3>'+TD_G[k][0]+' <em>'+L.length+'</em><small>'+TD_G[k][1]+'</small></h3><div class="tdl">'+L.map(x=>todoRow(t,x)).join('')+'</div></section>':'';
+const todoDone=(t,L)=>L.length?'<section class="tdg fin"><button class="tdf" data-act="tdDone" aria-expanded="'+!!ui.tdDone+'"><b>완료</b> <em>'+L.length+'</em><small>'+(ui.tdDone?'접기 ▴':'펼치기 ▾')+'</small></button>'+(ui.tdDone?'<div class="tdl">'+L.map(x=>todoRow(t,x)).join('')+'</div>':'')+'</section>':'';
 function viewTodo(t){
-  const xs=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.ts||0)-(b.ts||0));
-  let h=addBar('할 일 추가','addTodo')+'<div class="note" style="margin:-4px 0 8px">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 할 일에 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
-  if(!xs.length)return h+empty('여행 전 준비할 일을 정리해 보세요');
-  const n=xs.filter(x=>x.done).length;
-  return h+'<div class="card"><div class="srow"><span><b>진행</b></span><span>'+n+' / '+xs.length+'</span></div>'+prog(n,xs.length)+'</div><div class="card">'+xs.map(x=>'<div class="row '+(x.done?'done':'')+'"><button class="cb '+(x.done?'on':'')+'" data-act="tgl" data-k="todos" data-id="'+x.id+'" data-f="done">✓</button><div class="grow" data-act="edit" data-k="todos" data-id="'+x.id+'" style="cursor:pointer"><div class="ti">'+esc(x.title)+(x.auto?' <span class="chip auto">🔗 '+(x.auto[0]==='r'?'예약':'일정')+' 연동</span>':'')+'</div><div class="sub">'+(x.due?'<span class="chip '+(!x.done&&x.due<today()?'bad':'gray')+'">'+md(x.due)+' '+dday(x.due)+'</span>':'')+(x.who&&x.who!=='공통'?'<span class="chip">'+esc(x.who)+'</span>':'')+esc(x.memo||'')+'</div></div></div>').join('')+'</div>';
+  const g=todoGroups(t),n=g.done.length,all=lst(t,'todos').length,od=g.now.filter(x=>x.due<today()).length;
+  const h='<div class="card tdsum"><div class="tdp"><div class="tdpn"><b>'+(all?'남은 할 일 '+(all-n)+'건':'할 일')+'</b>'+(od?'<span class="chip bad">기한 지남 '+od+'</span>':'')+(all?'<span class="note">완료 '+n+' / '+all+'</span>':'')+'</div>'+prog(n,all)+'</div><div class="addrow tdadd"><input class="inp" placeholder="할 일 입력 후 Enter" aria-label="할 일 빠른 추가" data-todoadd="'+t.id+'"><button class="btn" data-act="addTodo">＋ 기한 넣어 추가</button></div></div>';
+  const foot='<div class="note tdnote">🔗 예약 탭의 "예약필요" 항목과 일정의 "체크할 내용"은 자동으로 올라오고, 일정이 바뀌면 함께 바뀝니다.</div>';
+  if(!all)return h+empty('여행 전 준비할 일을 정리해 보세요')+foot;
+  const rest=['later','trip','none'].map(k=>todoGrp(t,k,g[k])).join('')+todoDone(t,g.done);
+  return h+'<div class="tdcols">'+[todoGrp(t,'now',g.now),todoGrp(t,'week',g.week),rest].filter(Boolean).map(c=>'<div>'+c+'</div>').join('')+'</div>'+foot;
 }
 
 /* ---- 예산·지출 ---- */
@@ -2172,8 +2190,8 @@ function viewPrepEasy(){
   const ts=trips();if(!ts.length)return noTrip();
   const t=S.trips[ui.packTrip]||T();ui.packTrip=t.id;
   let h=ui.menu==='prep'?'':('<div class="tripbar">'+ts.map(x=>'<button class="'+(x.id===t.id?'on':'')+'" data-act="packTrip" data-v="'+x.id+'"><i style="background:'+tColor(x)+'"></i>'+esc(x.name)+'</button>').join('')+'</div>');
-  const todos=lst(t,'todos').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9'));
-  h+='<div class="card"><h3>📝 할 일 <span class="note">'+todos.filter(x=>x.done).length+'/'+todos.length+'</span></h3>'+todos.map(x=>'<div class="row '+(x.done?'done':'')+'"><button class="cb '+(x.done?'on':'')+'" data-act="tglT" data-t="'+t.id+'" data-k="todos" data-id="'+x.id+'" data-f="done">✓</button><div class="grow"><div class="ti">'+esc(x.title)+'</div>'+(x.due?'<div class="sub">'+md(x.due)+' '+dday(x.due)+'</div>':'')+'</div></div>').join('')+'<div class="addrow" style="margin-top:6px"><input class="inp" placeholder="＋ 할 일 추가 후 Enter" data-todoadd="'+t.id+'"></div></div>';
+  const tg=todoGroups(t),tn=lst(t,'todos').length;
+  h+='<div class="card tdp1"><h3>📝 할 일 <span class="note">'+tg.done.length+'/'+tn+'</span></h3>'+['now','week','later','trip','none'].map(k=>todoGrp(t,k,tg[k])).join('')+todoDone(t,tg.done)+'<div class="addrow" style="margin-top:6px"><input class="inp" placeholder="＋ 할 일 추가 후 Enter" data-todoadd="'+t.id+'"></div></div>';
   if(!t.pkInit){h+='<div class="card"><h3>🎒 짐</h3><div class="note" style="margin-bottom:8px">준비물 목록을 골라서 시작하세요</div><div class="btns"><button class="btn" data-act="pkStart" data-v="해외|all">해외 + 물놀이</button><button class="btn" data-act="pkStart" data-v="해외|nowater">해외</button><button class="btn ghost" data-act="pkStart" data-v="국내|all">국내 + 물놀이</button><button class="btn ghost" data-act="pkStart" data-v="국내|nowater">국내</button></div></div>';return h}
   const items=packList(t).filter(x=>x.st.inc),n=items.filter(x=>x.st.packed).length;
   h+='<div class="card"><h3>🎒 짐 <span class="note">'+n+'/'+items.length+' · 누르면 챙김</span></h3>'+prog(n,items.length)+'<div style="height:8px"></div>';
@@ -2390,7 +2408,7 @@ function askOpen(sc,req){const t=T();if(!t)return toast('여행을 먼저 고르
   if(!isJ()){closeModal();ui.menu='ask';render();window.scrollTo(0,0);return}
   openSheet('🤖 AI에게 부탁하기 · '+ASK[sc].t,'<div id="askBox">'+askHtml(t)+'</div>',true)}
 /* J모드: 메뉴마다 그 단계에 맞는 부탁 줄 */
-function askBar(t,s){if(seOn(t)||(ui.ab&&ui.ab.tid===t.id)||s==='share')return '';const k=askScope(s),c=ASK[k];return '<div class="askb"><button class="askm" data-act="askOpen" data-v="'+k+'"><span>🤖</span><b>'+c.t+', AI에게 부탁하기</b><em>지금 내용은 자동으로 들어갑니다</em></button><div class="chips">'+c.ex.map(x=>'<button class="fc" data-act="askOpen" data-v="'+k+'" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div></div>'}
+function askBar(t,s){if(seOn(t)||(ui.ab&&ui.ab.tid===t.id)||s==='share')return '';const k=askScope(s),c=ASK[k];return '<div class="askb'+(s==='todo'?' slim':'')+'"><button class="askm" data-act="askOpen" data-v="'+k+'"><span>🤖</span><b>'+c.t+', AI에게 부탁하기</b><em>지금 내용은 자동으로 들어갑니다</em></button><div class="chips">'+c.ex.map(x=>'<button class="fc" data-act="askOpen" data-v="'+k+'" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div></div>'}
 function akCompare(txt){const t=T(),a=askSt();if(!String(txt).trim())return toast('Claude가 준 답을 먼저 붙여넣으세요');if(String(txt).indexOf('=== 지금까지 정해진 모든 내용')>=0)return toast('보내는 내용이 붙었습니다. Claude가 준 답을 복사해 붙여넣으세요');a.json=txt;askKeep();
   const o=akRead(txt);a.raw=!o||!(Array.isArray(o.changes)||Array.isArray(o.places)||o.answer);a.ans=a.raw?String(txt).slice(0,3000):String(o.answer||o.notes||o.summary||'');a.bud=true;a.ops=a.raw?[]:akOps(t,o);askDraw();const b=$('#askBox');if(b)(b.closest('.sh-b')||{scrollTo:(x,y)=>window.scrollTo(x,y)}).scrollTo(0,0)}
 const AKA={
@@ -2691,7 +2709,7 @@ const A={
   plOrd(){ui.plOrd=ui.plOrd==='addr'?'':'addr';if(ui.plOrd)ui.plSort='';render()},pst(d){ui.pst=d.v;render()},pkf(d){ui.pkf=d.v;render()},
   fab(d){const t=T();if(d.v==='event')return eventForm();if(d.v==='doc')return A.docUp();if(t&&FORMS[d.v])FORMS[d.v](t)},
   add(){const k=FAB[ui.menu]&&FAB[ui.menu][sub()];if(k)A.fab({v:k})},
-  addPlan(){planForm(T())},addRes(){resForm(T())},addTodo(){todoForm(T())},addDep(){depForm(T())},addFxb(){fxbForm(T())},addPlace(){placeForm(T())},
+  addPlan(){planForm(T())},addRes(){resForm(T())},addTodo(){const q=document.querySelector('.tdadd input');todoForm(T(),{title:q?q.value.trim():''})},tdDone(){ui.tdDone=!ui.tdDone;render()},addDep(){depForm(T())},addFxb(){fxbForm(T())},addPlace(){placeForm(T())},
   edit(d){if(d.k==='pins'&&/^v:R:/.test(d.id)){const t=T(),x=(t.res||{})[d.id.slice(4)];if(x)FORMS.res(t,x);return}if(d.k==='pins'&&/^[vc]:/.test(d.id)){const t=T(),r=pinRef(t,d.id);if(!r)return;if(r.k==='home')return openSettings();const id=String(d.id).startsWith('v:')?d.id.slice(2):r.id,k=String(d.id).startsWith('v:')?'plan':'places';const x=(t[k]||{})[id];if(x)FORMS[k](t,x);return}const t=T(),src=d.k==='plan'&&seOn(t)?ui.se.plan:t[d.k];const x=src&&src[d.id];if(x)FORMS[d.k](t,x)},
   seOpen(){const t=T();ui.menu='plan';ui.sub.plan='sch';ui.schV='list';seStart(t)},
   seSave(){const t=T();if(!seOn(t))return;const at=Date.now();put('trips/'+t.id+'/planDraft',{plan:seClone(ui.se.plan),at,start:ui.se.start||t.start,end:ui.se.end||t.end,map:seClone(ui.se.map||{}),resMove:!!ui.se.resMove},true);ui.se.dirty=false;ui.se.savedAt=at;seKeep();toast('임시저장했습니다 · 다른 기기에서도 이어서 편집할 수 있습니다');render()},

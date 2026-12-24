@@ -824,3 +824,23 @@ html[data-theme=dark] .ptb{background:#2a2110}
 .mys button{background:none;border:0;padding:0 2px;font-size:19px;line-height:1;color:#cbd5e1;cursor:pointer;min-width:24px;min-height:26px}
 .mys button.on{color:#f59e0b}
 .pltab .mys{margin-left:0}.pltab td.rkc .rkb{display:inline-block;margin-bottom:2px}
+
+/* 할 일: 급한 순서 묶음. 넓은 화면은 나란히, 한 묶음만 넓게 남으면 목록이 여러 단으로 흐른다 */
+.tdsum{display:grid;gap:10px;padding:12px 14px}.tdpn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tdpn b{font-size:16px}.tdpn .note{margin-left:auto}
+.tdadd{display:flex;gap:8px}.tdadd .inp{flex:1;min-width:0;font-size:16px;padding:8px 11px}.tdadd .btn{flex:none;padding:8px 13px}
+@media(min-width:760px){.tdsum{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center}}
+.tdcols{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.tdcols>div{flex:1 1 330px;min-width:0;display:grid;gap:12px}
+.tdg{--gc:var(--sub);min-width:0}.tdg.now{--gc:var(--bad)}.tdg.week{--gc:var(--warn)}.tdg.later{--gc:var(--ac)}.tdg.trip{--gc:var(--sat)}
+.tdcols .tdg{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:12px 14px 4px}
+.tdg h3,.tdf{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:15.5px;color:var(--tx);line-height:1.4}
+.tdg h3:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gc);flex:none}
+.tdg em{font-style:normal;color:var(--gc);font-weight:800}.tdg h3 small,.tdf small{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--sub)}
+.tdf{width:100%;min-height:36px;border:0;background:none;padding:0;text-align:left}.tdcols .tdg.fin{padding:6px 14px}
+.tdl{columns:300px auto;column-gap:28px}
+.tdi2{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);break-inside:avoid}
+.tdh{display:flex;align-items:center;gap:8px;min-height:26px;margin-bottom:2px}.tdm{cursor:pointer}.tdi2 .ti{line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.tdw{font-size:12.5px;color:var(--sub);line-height:1.5}.tdw b{color:var(--tx)}.tdw.od,.tdw.od b{color:var(--bad)}.tdw.td,.tdw.td b{color:var(--warn)}
+.tdi2.done .ti{text-decoration:line-through;color:var(--sub);font-weight:500}
+.tdtel{flex:none;margin-left:auto;font-size:12.5px;font-weight:700;white-space:nowrap;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-variant-numeric:tabular-nums}
+.tdnote{margin-top:12px}.tdp1 .tdg{margin-top:12px}
+@media(max-width:1023px){.askb.slim{padding:4px 10px;display:flex;align-items:center;gap:8px}.askb.slim .askm{width:auto;flex:none}.askb.slim .askm b,.askb.slim .askm em{display:none}.askb.slim .chips{margin:0;padding:0;flex:1;min-width:0}}
