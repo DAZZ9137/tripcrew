@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 기본 정보 ================= */
-const APP_VER='0.24.30', APP_BUILD='2026-12-24';
+const APP_VER='0.24.31', APP_BUILD='2026-12-28';
 const DATA_VER=7;
 const ED=window.EDITION==='DALA'?'DALA':'public',IS_DALA=ED==='DALA',KP=IS_DALA?'dala.':'';
 const LS=KP+'travelnote.data.v1', LSC=KP+'travelnote.cfg.v1', LSK=KP+'tripcrew.cache.v1';
@@ -2089,8 +2089,10 @@ function patchApply(id){const pt=patchList().find(x=>x.id===id),t=pt&&patchTarge
   t2.patches=Object.assign({},t2.patches,{[id]:Date.now()});put('trips/'+t.id,t2,true);cfg.cur=t.id;saveCfg();render();toast('적용했습니다 '+msg)}
 /* ---- 고정 바로가기: 누르면 새 창(새 탭)으로 열림 ---- */
 const APP_BASE=((document.currentScript&&document.currentScript.src)||location.href).replace(/[^/]*$/,'');
-const PIN_LINKS=[{name:'후쿠오카·유후인 가족여행 일정',ic:'🗾',url:APP_BASE+'board/fukuoka-plan.html',rx:/후쿠오카|유후인/},{name:'후쿠오카·유후인 숙소·온천 비교',ic:'♨️',url:APP_BASE+'board/fukuoka-stay.html',rx:/후쿠오카|유후인/},{name:'유명산 자연휴양림 가족여행 웹보드',ic:'🌲',url:'https://claude.ai/artifact/8aNWbrYawfgfPb5Gi9w7am',rx:/유명산/}];
-const pinA=(l,c)=>'<a class="'+(c||'fc pin')+'" href="'+esc(l.url)+'" target="_blank" rel="noopener" title="새 창으로 열기">'+l.ic+' '+esc(l.name)+' ↗</a>';
+const PIN_LINKS=[{name:'후쿠오카·유후인 가족여행 일정',ic:'🗾',url:APP_BASE+'board/fukuoka-plan.html',rx:/후쿠오카|유후인/},{name:'후쿠오카·유후인 숙소·온천 비교',ic:'♨️',url:APP_BASE+'board/fukuoka-stay.html',rx:/후쿠오카|유후인/},{name:'유명산 자연휴양림 가족여행 웹보드',ic:'🌲',url:IS_DALA?APP_BASE+'board/yumyeongsan.html':'https://claude.ai/artifact/8aNWbrYawfgfPb5Gi9w7am',live:IS_DALA,rx:/유명산/}];
+/* 함께 편집하는 웹보드: 이 기기의 방 연결 정보를 # 뒤에 붙여 열어 준다(# 뒤는 서버로 전송되지 않음) */
+const boardTok=()=>{const m=/^https:\/\/([a-z0-9-]+)-default-rtdb\.(?:([a-z0-9-]+)\.firebasedatabase\.app|firebaseio\.com)\/*$/.exec((cfg.fb&&cfg.fb.databaseURL)||'');return m&&cfg.room?'#b='+m[1]+'.'+(m[2]||'us')+'.'+cfg.room:''};
+const pinA=(l,c)=>'<a class="'+(c||'fc pin')+'" href="'+esc(l.url+(l.live?boardTok():''))+'" target="_blank" rel="noopener" title="새 창으로 열기">'+l.ic+' '+esc(l.name)+' ↗</a>';
 const pinFor=t=>PIN_LINKS.filter(l=>l.rx&&l.rx.test(String((t&&t.dest)||'')+' '+String((t&&t.name)||'')));
 /* ---- 자료함 ---- */
 function viewDocs(){
